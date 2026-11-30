@@ -72,6 +72,18 @@ describe('placeholders', () => {
   it('returns [] for plain text', () => {
     expect(placeholders('no tokens')).toEqual([]);
   });
+  it('records ICU plural and select arguments, ignoring branch labels', () => {
+    expect(placeholders('{count, plural, one {# item} other {# items}} in your cart')).toEqual(['{count, plural}']);
+    expect(placeholders('{n,plural,one{# Artikel} few{# Artikel} other{# Artikel}}')).toEqual(['{n, plural}']);
+    expect(placeholders('{gender, select, male {He liked {name}} other {They liked {name}}}')).toEqual(['{gender, select}', '{name}']);
+    expect(placeholders('{rank, selectordinal, one {#st} other {#th}}')).toEqual(['{rank, selectordinal}']);
+    expect(placeholders('{{count, number}} and {count} stay as before')).toEqual(['{count}', '{{count, number}}']);
+  });
+  it('does not mistake plural branch text for placeholders, and handles nesting', () => {
+    expect(placeholders('{count, plural, one {item} other {items}}')).toEqual(['{count, plural}']);
+    expect(placeholders('{g, select, f {{n, plural, one {her item} other {her {c} items}}} other {their stuff}}')).toEqual(['{c}', '{g, select}', '{n, plural}']);
+    expect(placeholders('{count, plural, one {# item}')).toEqual([]);
+  });
 });
 
 describe('loadLocale', () => {
@@ -97,6 +109,17 @@ describe('loadLocale', () => {
     expect(f.duplicateCount).toBe(1);
     expect(f.duplicates[0].key).toBe('a');
     expect(f.duplicates[0].line).toBe(3);
+  });
+});
+
+describe('analyzeLocales with ICU plural', () => {
+  it('flags a translation that dropped the plural argument, but not different plural categories', () => {
+    const en = load('en.json', { cart: '{count, plural, one {# item} other {# items}}', ok: '{n, plural, one {# day} other {# days}}' });
+    const ru = load('ru.json', { cart: '# товаров', ok: '{n, plural, one {# день} few {# дня} many {# дней} other {# дня}}' });
+    const r = analyzeLocales([en, ru], 'en') as LocaleReport;
+    const ph = r.issues.filter((i) => i.kind === 'placeholder');
+    expect(ph.map((i) => i.key)).toEqual(['cart']);
+    expect(ph[0].detail).toContain('{count, plural}');
   });
 });
 

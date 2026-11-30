@@ -111,16 +111,65 @@ export function flattenLocale(value: Record<string, unknown>): { keys: Record<st
 
 /**
  * Placeholder tokens in a string: i18next-style {{name}} (including formats
- * like {{count, number}}) and ICU-style {name}. Compared as sorted sets.
+ * like {{count, number}}), ICU-style {name}, and the argument of an ICU
+ * plural, select or selectordinal block, kept as "{count, plural}". The
+ * branch labels (one, other, few...) are not compared, because languages
+ * differ in which plural categories they use. Compared as sorted sets.
  */
 export function placeholders(text: string): string[] {
   const found = new Set<string>();
-  const rest = text.replace(/\{\{[^{}]+\}\}/g, (m) => {
-    found.add(m.replace(/\s+/g, ' '));
-    return '';
-  });
+  const rest = stripIcuBlocks(
+    text.replace(/\{\{[^{}]+\}\}/g, (m) => {
+      found.add(m.replace(/\s+/g, ' '));
+      return '';
+    }),
+    found,
+  );
   for (const m of rest.matchAll(/\{[a-zA-Z_][^{}]*\}/g)) found.add(m[0].replace(/\s+/g, ' '));
   return [...found].sort();
+}
+
+const ICU_HEAD = /^\{\s*([a-zA-Z_][\w.]*)\s*,\s*(plural|selectordinal|select)\s*,/;
+
+/** Index of the "}" that closes the "{" at `open`, or -1 when unbalanced. */
+function closingBrace(text: string, open: number): number {
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    else if (text[i] === '}' && --depth === 0) return i;
+  }
+  return -1;
+}
+
+/**
+ * Remove ICU plural/select blocks from `text`, recording each as "{name, kind}".
+ * The text inside each branch is processed the same way, so a {name} or a
+ * nested block inside a branch is still recorded, while branch labels and the
+ * branch text itself are not mistaken for placeholders. Unbalanced blocks are left as they are.
+ */
+function stripIcuBlocks(text: string, found: Set<string>): string {
+  let out = '';
+  for (let i = 0; i < text.length; i++) {
+    const head = text[i] === '{' && text[i - 1] !== '{' ? ICU_HEAD.exec(text.slice(i)) : null;
+    const end = head ? closingBrace(text, i) : -1;
+    if (!head || end < 0) {
+      out += text[i];
+      continue;
+    }
+    found.add(`{${head[1]}, ${head[2]}}`);
+    let j = i + head[0].length;
+    while (j < end) {
+      const label = /^\s*[^\s{}]+\s*\{/.exec(text.slice(j, end));
+      if (!label) break;
+      const open = j + label[0].length - 1;
+      const close = closingBrace(text, open);
+      if (close < 0 || close > end) break;
+      out += stripIcuBlocks(text.slice(open + 1, close), found);
+      j = close + 1;
+    }
+    i = end;
+  }
+  return out;
 }
 
 /** Load and parse one file. Invalid JSON or a non-object root yields error, not a throw. */

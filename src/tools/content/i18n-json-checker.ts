@@ -13,7 +13,7 @@ const content: ToolContent = {
     { q: 'Does it translate anything?', a: 'No. Filling a missing key inserts an empty string, or a copy of the base text if you choose that. Base-filled values still count as untranslated in the re-check, so nothing looks translated that isn’t.' },
     { q: 'Are my files uploaded anywhere?', a: 'No. The files are read in your browser tab and never sent to a server or saved. Closing the tab discards them.' },
     { q: 'Will it delete keys on its own?', a: 'No. Extra keys are listed for review and removed only where you tick them. Duplicate keys are reported with their line numbers but never merged automatically.' },
-    { q: 'Which placeholder styles are compared?', a: 'i18next-style {{name}} (including formats like {{count, number}}) and ICU-style {name}. printf-style %s placeholders are not compared yet.' },
+    { q: 'Which placeholder styles are compared?', a: 'i18next-style {{name}} (including formats like {{count, number}}) ICU-style {name}, and the argument of ICU plural, select and selectordinal blocks, such as {count, plural, ...}. For those blocks the checker compares the argument name and type, not the branch labels (one, few, other), because languages use different plural categories. It does not validate the ICU syntax or check that each language has the categories it needs. printf-style %s placeholders are not compared yet.' },
     { q: 'Which file format is supported?', a: 'JSON locale files with a flat or nested key structure, as used by i18next, react-intl (compiled), vue-i18n and similar libraries. YAML, ARB, PO and XLIFF are not supported yet.' },
   ],
   mistakes: [
