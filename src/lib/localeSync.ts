@@ -209,7 +209,7 @@ export function loadLocale(input: LocaleFileInput): LoadedLocale {
   };
 }
 
-export type IssueKind = 'missing' | 'extra' | 'empty' | 'untranslated' | 'placeholder' | 'type';
+export type IssueKind = 'missing' | 'extra' | 'empty' | 'untranslated' | 'placeholder' | 'type' | 'html';
 
 export interface LocaleIssue {
   lang: string;
@@ -226,6 +226,7 @@ export interface LangSummary {
   untranslated: number;
   placeholder: number;
   type: number;
+  html: number;
 }
 
 export interface LocaleReport {
@@ -245,6 +246,20 @@ export interface AnalyzeOptions {
 /** Stable id for one issue in one language ( lang + key). */
 export const localeIssueId = (lang: string, key: string): string => `${lang}\u0001${key}`;
 
+/**
+ * HTML tag names in a string, lowercased, one entry per opening or closing
+ * tag (so "<b>x</b>" yields ["b", "b"]). Compared as sorted multisets: a
+ * translation should carry the same tags as the base, in any order.
+ */
+export function htmlTags(text: string): string[] {
+  const tags: string[] = [];
+  for (const m of text.matchAll(/<\/?\s*([a-zA-Z][a-zA-Z0-9-]*)[^<>]*?>/g)) tags.push(m[1].toLowerCase());
+  return tags.sort();
+}
+
+/** Render a tag multiset for an issue detail, e.g. "<b> <i>" or "no tags". */
+const showTags = (tags: string[]): string => (tags.length ? tags.map((t) => `<${t}>`).join(' ') : 'no tags');
+
 const leafType = (v: LeafValue): string =>
   v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v;
 
@@ -261,7 +276,7 @@ export function analyzeLocales(files: LoadedLocale[], baseLang: string, opts: An
   const summary: Record<string, LangSummary> = {};
   for (const file of files) {
     if (file.lang === baseLang || !file.value) continue;
-    const s: LangSummary = { total: file.order.length, missing: 0, extra: 0, empty: 0, untranslated: 0, placeholder: 0, type: 0 };
+    const s: LangSummary = { total: file.order.length, missing: 0, extra: 0, empty: 0, untranslated: 0, placeholder: 0, type: 0, html: 0 };
     const push = (key: string, kind: IssueKind, detail: string) => {
       issues.push({ lang: file.lang, key, kind, detail });
       s[kind === 'placeholder' ? 'placeholder' : kind]++;
@@ -282,6 +297,11 @@ export function analyzeLocales(files: LoadedLocale[], baseLang: string, opts: An
         const fp = placeholders(fv);
         if (bp.join('|') !== fp.join('|')) {
           push(key, 'placeholder', `${baseLang} has ${bp.join(' ') || 'no placeholders'}, ${file.lang} has ${fp.join(' ') || 'none'}`);
+        }
+        const bt = htmlTags(bv);
+        const ft = htmlTags(fv);
+        if (bt.join('|') !== ft.join('|')) {
+          push(key, 'html', `${baseLang} has ${showTags(bt)}, ${file.lang} has ${showTags(ft)}`);
         }
       }
       if (typeof fv === 'string' && fv.trim() === '') push(key, 'empty', 'empty string');

@@ -9,7 +9,7 @@ const content: ToolContent = {
     { title: 'Fix and download', body: 'Preview what changes, then download each fixed file. Missing keys are filled with empty strings (or the base text, still marked untranslated), keys are sorted like the base, and extra keys are removed only where you ticked them.' },
   ],
   faq: [
-    { q: 'What does the checker look for?', a: 'Missing keys versus the base file, extra keys, empty strings, values identical to the base (usually untranslated), placeholder mismatches like {{name}} versus {{username}}, value type mismatches, and duplicate keys inside one file. Identical-to-base values that are intentional, like brand names or "OK", can be ignored per key with the ignore button next to the flag; ignored keys move to their own list and stay visible.' },
+    { q: 'What does the checker look for?', a: 'Missing keys versus the base file, extra keys, empty strings, values identical to the base (usually untranslated), placeholder mismatches like {{name}} versus {{username}}, HTML tag mismatches like <b> in the base but <i> in a translation, value type mismatches, and duplicate keys inside one file. Identical-to-base values that are intentional, like brand names or "OK", can be ignored per key with the ignore button next to the flag; ignored keys move to their own list and stay visible.' },
     { q: 'Does it translate anything?', a: 'No. Filling a missing key inserts an empty string, or a copy of the base text if you choose that. Base-filled values still count as untranslated in the re-check, so nothing looks translated that isn’t.' },
     { q: 'Are my files uploaded anywhere?', a: 'No. The files are read in your browser tab and never sent to a server or saved. Closing the tab discards them.' },
     { q: 'Will it delete keys on its own?', a: 'No. Extra keys are listed for review and removed only where you tick them. Duplicate keys are reported with their line numbers but never merged automatically.' },
@@ -17,7 +17,7 @@ const content: ToolContent = {
     { q: 'Which file format is supported?', a: 'JSON locale files with a flat or nested key structure, as used by i18next, react-intl (compiled), vue-i18n and similar libraries. YAML, ARB, PO and XLIFF are not supported yet.' },
   ],
   mistakes: [
-    { title: 'Shipping a placeholder mismatch', body: 'A translation with {{username}} where the base has {{name}} renders a broken string at runtime. The checker compares placeholders per key so these show up before release.' },
+    { title: 'Shipping a placeholder mismatch', body: 'A translation with {{username}} where the base has {{name}} renders a broken string at runtime. The checker compares placeholders per key so these show up before release. HTML tags are compared the same way, so a <b> that became an <i> shows up too.' },
     { title: 'Deleting extra keys without reviewing them', body: 'An extra key can be a leftover, or a translation the base file lost. Review the list and tick only the keys you actually want removed.' },
     { title: 'Counting base-filled keys as done', body: 'Copying the base text into a missing key is a placeholder, not a translation. The re-check keeps counting those values as untranslated so they stay on the list.' },
   ],
