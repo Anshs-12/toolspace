@@ -243,7 +243,7 @@ export interface AnalyzeOptions {
 }
 
 /** Stable id for one issue in one language ( lang + key). */
-export const localeIssueId = (lang: string, key: string): string => `${lang}${key}`;
+export const localeIssueId = (lang: string, key: string): string => `${lang}\u0001${key}`;
 
 const leafType = (v: LeafValue): string =>
   v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v;
