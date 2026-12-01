@@ -60,12 +60,14 @@ const KIND_LABEL: Record<IssueKind, string> = {
   untranslated: 'untranslated?',
   placeholder: 'placeholder',
   type: 'type mismatch',
+  html: 'html tags',
 };
 
 const KIND_CLASS: Record<IssueKind, string> = {
   missing: 'text-red-600 dark:text-red-400',
   placeholder: 'text-red-600 dark:text-red-400',
   type: 'text-red-600 dark:text-red-400',
+  html: 'text-red-600 dark:text-red-400',
   untranslated: 'text-amber-600 dark:text-amber-400',
   empty: 'text-amber-600 dark:text-amber-400',
   extra: 'text-muted-foreground',
@@ -261,6 +263,7 @@ export default function I18nJsonCheckerTool() {
                 {s.untranslated > 0 && <> · {s.untranslated} untranslated</>}
                 {s.empty > 0 && <> · {s.empty} empty</>}
                 {s.placeholder > 0 && <> · <b className="font-medium text-red-600 dark:text-red-400">{s.placeholder} placeholder</b></>}
+                {s.html > 0 && <> · <b className="font-medium text-red-600 dark:text-red-400">{s.html} html</b></>}
                 {s.type > 0 && <> · {s.type} type</>}
                 {s.extra > 0 && <> · {s.extra} extra</>}
               </span>
