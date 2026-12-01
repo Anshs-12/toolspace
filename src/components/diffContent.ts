@@ -69,10 +69,15 @@ export const DIFF_CONTENT: Record<Variant, DiffPageContent> = {
         title: 'Format and sort keys',
         body: 'Minified JSON and keys in a different order would otherwise look like changes. Format JSON & sort keys pretty-prints both sides with keys A–Z, leaving only real differences.',
       },
+      {
+        title: 'Ignore array order only when it means nothing',
+        body: 'Arrays are ordered in JSON, so [1,2] and [2,1] are different by default. When the order carries no meaning (tags, IDs, records an API returns in any order), turn on Ignore array order and format again: both sides put every array in a fixed order, so reordered items stop showing as changes. Duplicates still count, so [1,1,2] and [1,2] differ.',
+      },
       { title: 'Read the changes', body: 'Changed values are marked word by word, added keys in green, removed keys in red. Invalid JSON is flagged with the exact line and column.' },
     ],
     faq: [
       { q: 'Does key order count as a change?', a: 'Not after Format JSON & sort keys: both sides are sorted A–Z, so reordered keys line up and only real changes show.' },
+      { q: 'Does array order count as a change?', a: 'By default, yes: arrays are ordered in JSON, so a moved item shows as removed in one place and added in another. Turn on Ignore array order when the order means nothing: Format then sorts array items on both sides (the button reads \'Format JSON, sort keys & arrays\'), and Changes by path compares arrays as unordered lists with duplicates counted, shown as [*]. Sorting hides real order changes too, so leave it off for steps, rankings or coordinates.' },
       { q: 'What kinds of JSON work?', a: 'API responses, config files, package.json, translation files and any other JSON, up to hundreds of thousands of lines.' },
       { q: 'Is my JSON uploaded?', a: 'No. Everything happens in this tab; your JSON is never sent anywhere.' },
     ],
