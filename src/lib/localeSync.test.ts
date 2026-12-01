@@ -7,6 +7,7 @@ import {
   langOf,
   loadLocale,
   localeIssueId,
+  htmlTags,
   placeholders,
   splitPath,
   type LoadedLocale,
@@ -110,6 +111,40 @@ describe('loadLocale', () => {
     expect(f.duplicateCount).toBe(1);
     expect(f.duplicates[0].key).toBe('a');
     expect(f.duplicates[0].line).toBe(3);
+  });
+});
+
+describe('htmlTags', () => {
+  it('collects opening and closing tags as a sorted multiset', () => {
+    expect(htmlTags('<b>Save</b> now <i>please</i>')).toEqual(['b', 'b', 'i', 'i']);
+  });
+  it('ignores attributes and letter case, keeps self-closing tags once', () => {
+    expect(htmlTags('<BR class="x">a<br/>')).toEqual(['br', 'br']);
+    expect(htmlTags('plain text')).toEqual([]);
+  });
+});
+
+describe('analyzeLocales HTML tags', () => {
+  const files = () => [
+    load('en.json', { msg: 'Click <b>here</b> to continue', plain: 'No tags' }),
+    load('de.json', { msg: '<b>Hier</b> klicken', plain: 'Keine Tags' }),
+    load('fr.json', { msg: 'Cliquez <i>ici</i>', plain: 'Sans balises' }),
+  ];
+  it('flags a translation whose tags differ from the base', () => {
+    const r = analyzeLocales(files(), 'en') as LocaleReport;
+    const html = r.issues.filter((i) => i.kind === 'html');
+    expect(html.map((i) => i.lang)).toEqual(['fr']);
+    expect(html[0].detail).toContain('<b>');
+    expect(html[0].detail).toContain('<i>');
+    expect(r.summary.fr.html).toBe(1);
+    expect(r.summary.de.html).toBe(0);
+  });
+  it('does not flag matching tags in a different order or with attributes', () => {
+    const r = analyzeLocales(
+      [load('en.json', { m: '<b>a</b><i>b</i>' }), load('de.json', { m: '<i class="x">b</i> <b>a</b>' })],
+      'en',
+    ) as LocaleReport;
+    expect(r.issues.filter((i) => i.kind === 'html')).toEqual([]);
   });
 });
 
