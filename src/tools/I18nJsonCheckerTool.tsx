@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import {
   analyzeLocales,
+  localeIssueId,
   fixLocale,
   loadLocale,
   type FixResult,
@@ -128,7 +129,7 @@ export default function I18nJsonCheckerTool() {
     });
     setFixes(null);
   };
-  const extraId = (lang: string, key: string) => `${lang}${key}`;
+  const extraId = localeIssueId;
 
   const prepareFixes = () => {
     if (!report) return;
