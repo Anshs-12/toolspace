@@ -15,6 +15,7 @@ import ToolBar from './ToolBar';
 import OptionSwitch from './OptionSwitch';
 import { copyText, downloadFile, readTextFile } from './shared';
 import { useToolRun } from '@/lib/analytics';
+import { hasPlaceholders, renderPreview } from '@/lib/icuPreview';
 
 const EXAMPLE_FILES = [
   {
@@ -79,6 +80,8 @@ export default function I18nJsonCheckerTool() {
   const [baseLang, setBaseLang] = useState<string>('');
   const [fillMissing, setFillMissing] = useState<'empty' | 'base'>('empty');
   const [sortToBase, setSortToBase] = useState(true);
+  const [showPreview, setShowPreview] = useState(true);
+  const [sampleCount, setSampleCount] = useState(2);
   const [approvedExtras, setApprovedExtras] = useState<Set<string>>(new Set());
   const [ignoredKeys, setIgnoredKeys] = useState<Set<string>>(new Set());
   const [fixes, setFixes] = useState<Record<string, FixResult> | null>(null);
@@ -118,6 +121,17 @@ export default function I18nJsonCheckerTool() {
   };
 
   const extras = useMemo(() => (report ? report.issues.filter((i) => i.kind === 'extra') : []), [report]);
+
+  // Rendered sample for a flagged key, e.g. en: "2 items" · de: "2 Artikel".
+  const previewFor = (lang: string, key: string): string | null => {
+    if (!showPreview) return null;
+    const bv = parsed.find((f) => f.lang === base)?.keys[key];
+    const lv = parsed.find((f) => f.lang === lang)?.keys[key];
+    const parts: string[] = [];
+    if (typeof bv === 'string' && hasPlaceholders(bv)) parts.push(`${base}: "${renderPreview(bv, base, { count: sampleCount })}"`);
+    if (typeof lv === 'string' && hasPlaceholders(lv) && lv !== bv) parts.push(`${lang}: "${renderPreview(lv, lang, { count: sampleCount })}"`);
+    return parts.length ? parts.join(' · ') : null;
+  };
 
   const ignoreKey = (lang: string, key: string) => {
     setIgnoredKeys((prev) => new Set(prev).add(extraId(lang, key)));
@@ -164,6 +178,21 @@ export default function I18nJsonCheckerTool() {
         }}
       >
         <OptionSwitch id="i18n-sort" label="Sort keys like the base file" checked={sortToBase} onChange={(v) => { setSortToBase(v); setFixes(null); }} />
+        <OptionSwitch id="i18n-preview" label="Preview messages" checked={showPreview} onChange={setShowPreview} />
+        {showPreview && (
+          <label className="flex items-center gap-1 text-[13px] text-muted-foreground">
+            count
+            <input
+              type="number"
+              min={0}
+              max={999}
+              value={sampleCount}
+              onChange={(e) => setSampleCount(Math.max(0, Math.min(999, Number(e.target.value) || 0)))}
+              aria-label="Preview sample count"
+              className="h-8 w-16 rounded-md border bg-background px-2 text-[13px]"
+            />
+          </label>
+        )}
         <select
           value={fillMissing}
           onChange={(e) => { setFillMissing(e.target.value as 'empty' | 'base'); setFixes(null); }}
@@ -291,6 +320,9 @@ export default function I18nJsonCheckerTool() {
                             ignore
                           </button>
                         )}
+                        {previewFor(i.lang, i.key) && (
+                          <div className="mt-0.5 text-[12px] text-faint">preview: {previewFor(i.lang, i.key)}</div>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -317,6 +349,14 @@ export default function I18nJsonCheckerTool() {
                   );
                 })}
               </div>
+              {showPreview && (
+                <div className="mt-1 space-y-0.5 text-[12px] text-faint">
+                  {report.ignoredUntranslated.map((i) => {
+                    const p = previewFor(i.lang, i.key);
+                    return p ? <div key={`prev-${i.lang}-${i.key}`}>{i.key} → {p}</div> : null;
+                  })}
+                </div>
+              )}
             </div>
           )}
 
