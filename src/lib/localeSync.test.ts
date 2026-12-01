@@ -6,6 +6,7 @@ import {
   joinPath,
   langOf,
   loadLocale,
+  localeIssueId,
   placeholders,
   splitPath,
   type LoadedLocale,
@@ -138,6 +139,23 @@ describe('analyzeLocales', () => {
   it('flags untranslated strings identical to the base', () => {
     const un = report.issues.filter((i) => i.kind === 'untranslated').map((i) => i.key);
     expect(un).toEqual(['common.cancel']);
+  });
+  it('moves ignored identical-to-base keys out of the issues list', () => {
+    const r = analyzeLocales([load('en.json', EN), load('de.json', DE)], 'en', {
+      ignoreUntranslated: [localeIssueId('de', 'common.cancel')],
+    }) as LocaleReport;
+    expect(r.issues.filter((i) => i.kind === 'untranslated')).toEqual([]);
+    expect(r.ignoredUntranslated.map((i) => i.key)).toEqual(['common.cancel']);
+    expect(r.summary.de.untranslated).toBe(0);
+  });
+  it('ignores per language: the same key in another language still flags', () => {
+    const fr = load('fr.json', { common: { save: 'Enregistrer', cancel: 'Cancel', greeting: 'Bonjour, {{name}} !' }, nav: { home: 'Accueil', about: 'À propos' } });
+    const r = analyzeLocales([load('en.json', EN), load('de.json', DE), fr], 'en', {
+      ignoreUntranslated: [localeIssueId('de', 'common.cancel')],
+    }) as LocaleReport;
+    const un = r.issues.filter((i) => i.kind === 'untranslated');
+    expect(un.map((i) => i.lang)).toEqual(['fr']);
+    expect(r.ignoredUntranslated.map((i) => i.lang)).toEqual(['de']);
   });
   it('flags placeholder mismatches with both sides named', () => {
     const ph = report.issues.filter((i) => i.kind === 'placeholder');
