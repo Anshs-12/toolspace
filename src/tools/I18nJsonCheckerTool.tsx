@@ -77,6 +77,7 @@ export default function I18nJsonCheckerTool() {
   const [fillMissing, setFillMissing] = useState<'empty' | 'base'>('empty');
   const [sortToBase, setSortToBase] = useState(true);
   const [approvedExtras, setApprovedExtras] = useState<Set<string>>(new Set());
+  const [ignoredKeys, setIgnoredKeys] = useState<Set<string>>(new Set());
   const [fixes, setFixes] = useState<Record<string, FixResult> | null>(null);
   const [over, setOver] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -86,9 +87,9 @@ export default function I18nJsonCheckerTool() {
 
   const report = useMemo(() => {
     if (parsed.length < 2 || !base) return null;
-    const r = analyzeLocales(parsed, base);
+    const r = analyzeLocales(parsed, base, { ignoreUntranslated: [...ignoredKeys] });
     return 'error' in r ? null : r;
-  }, [files, base]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [files, base, ignoredKeys]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useToolRun(report ? `${report.issues.length}` : null);
 
@@ -103,15 +104,30 @@ export default function I18nJsonCheckerTool() {
       const names = new Set(loaded.map((f) => f.name));
       return [...prev.filter((f) => !names.has(f.name)), ...loaded];
     });
+    setIgnoredKeys(new Set());
     setFixes(null);
   };
 
   const removeFile = (name: string) => {
     setFiles((prev) => prev.filter((f) => f.name !== name));
+    setIgnoredKeys(new Set());
     setFixes(null);
   };
 
   const extras = useMemo(() => (report ? report.issues.filter((i) => i.kind === 'extra') : []), [report]);
+
+  const ignoreKey = (lang: string, key: string) => {
+    setIgnoredKeys((prev) => new Set(prev).add(extraId(lang, key)));
+    setFixes(null);
+  };
+  const unignoreKey = (id: string) => {
+    setIgnoredKeys((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+    setFixes(null);
+  };
   const extraId = (lang: string, key: string) => `${lang}${key}`;
 
   const prepareFixes = () => {
@@ -140,6 +156,7 @@ export default function I18nJsonCheckerTool() {
           setFiles(EXAMPLE_FILES.map((f) => loadLocale(f)));
           setBaseLang('en');
           setApprovedExtras(new Set());
+          setIgnoredKeys(new Set());
           setFixes(null);
         }}
       >
@@ -259,11 +276,43 @@ export default function I18nJsonCheckerTool() {
                       <td className="py-1 pr-2 font-mono text-muted-foreground">{i.lang}</td>
                       <td className={cn('py-1 pr-2 whitespace-nowrap', KIND_CLASS[i.kind])}>{KIND_LABEL[i.kind]}</td>
                       <td className="py-1 pr-2 font-mono">{i.key}</td>
-                      <td className="py-1 text-muted-foreground">{i.detail}</td>
+                      <td className="py-1 text-muted-foreground">
+                        {i.detail}
+                        {i.kind === 'untranslated' && (
+                          <button
+                            className="ml-2 rounded border px-1.5 py-px text-[11px] text-muted-foreground hover:text-foreground"
+                            onClick={() => ignoreKey(i.lang, i.key)}
+                            aria-label={`Ignore ${i.key} in ${i.lang}`}
+                          >
+                            ignore
+                          </button>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+
+          {report.ignoredUntranslated.length > 0 && (
+            <div className="border-b px-4 py-2">
+              <div className="mb-1 text-[13px] font-medium">
+                Ignored as intentional ({report.ignoredUntranslated.length})
+              </div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1">
+                {report.ignoredUntranslated.map((i) => {
+                  const id = extraId(i.lang, i.key);
+                  return (
+                    <span key={id} className="flex items-center gap-1.5 font-mono text-[12.5px] text-muted-foreground">
+                      {i.lang}: {i.key}
+                      <button className="text-muted-foreground hover:text-foreground" onClick={() => unignoreKey(id)} aria-label={`Stop ignoring ${i.key} in ${i.lang}`}>
+                        ×
+                      </button>
+                    </span>
+                  );
+                })}
+              </div>
             </div>
           )}
 
