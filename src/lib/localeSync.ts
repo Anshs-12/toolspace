@@ -232,8 +232,18 @@ export interface LocaleReport {
   base: string;
   baseKeys: number;
   issues: LocaleIssue[];
+  /** Identical-to-base values the user marked as intentional; not counted as issues. */
+  ignoredUntranslated: LocaleIssue[];
   summary: Record<string, LangSummary>;
 }
+
+export interface AnalyzeOptions {
+  /** localeIssueId entries whose identical-to-base flag is suppressed. */
+  ignoreUntranslated?: readonly string[];
+}
+
+/** Stable id for one issue in one language ( lang + key). */
+export const localeIssueId = (lang: string, key: string): string => `${lang}${key}`;
 
 const leafType = (v: LeafValue): string =>
   v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v;
@@ -242,9 +252,11 @@ const sameLeaf = (a: LeafValue, b: LeafValue): boolean =>
   Array.isArray(a) || Array.isArray(b) ? JSON.stringify(a) === JSON.stringify(b) : a === b;
 
 /** Compare every file against the base language. The base itself is not summarized. */
-export function analyzeLocales(files: LoadedLocale[], baseLang: string): LocaleReport | { error: string } {
+export function analyzeLocales(files: LoadedLocale[], baseLang: string, opts: AnalyzeOptions = {}): LocaleReport | { error: string } {
   const base = files.find((f) => f.lang === baseLang);
   if (!base || !base.value) return { error: `Base language "${baseLang}" has no parsed file.` };
+  const ignored = new Set(opts.ignoreUntranslated ?? []);
+  const ignoredUntranslated: LocaleIssue[] = [];
   const issues: LocaleIssue[] = [];
   const summary: Record<string, LangSummary> = {};
   for (const file of files) {
@@ -273,15 +285,18 @@ export function analyzeLocales(files: LoadedLocale[], baseLang: string): LocaleR
         }
       }
       if (typeof fv === 'string' && fv.trim() === '') push(key, 'empty', 'empty string');
-      if (typeof bv === 'string' && typeof fv === 'string' && fv.trim() !== '' && sameLeaf(bv, fv))
-        push(key, 'untranslated', `same as ${baseLang}: ${JSON.stringify(bv.length > 40 ? bv.slice(0, 40) + '…' : bv)}`);
+      if (typeof bv === 'string' && typeof fv === 'string' && fv.trim() !== '' && sameLeaf(bv, fv)) {
+        const detail = `same as ${baseLang}: ${JSON.stringify(bv.length > 40 ? bv.slice(0, 40) + '…' : bv)}`;
+        if (ignored.has(localeIssueId(file.lang, key))) ignoredUntranslated.push({ lang: file.lang, key, kind: 'untranslated', detail });
+        else push(key, 'untranslated', detail);
+      }
     }
     for (const key of file.order) {
       if (!(key in base.keys)) push(key, 'extra', `in ${file.lang} but not in ${baseLang}`);
     }
     summary[file.lang] = s;
   }
-  return { base: baseLang, baseKeys: base.order.length, issues, summary };
+  return { base: baseLang, baseKeys: base.order.length, issues, ignoredUntranslated, summary };
 }
 
 export interface FixOptions {
