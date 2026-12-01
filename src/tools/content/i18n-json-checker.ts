@@ -5,11 +5,11 @@ const content: ToolContent = {
   lede: 'Drop in your JSON locale files, one per language, and see what has drifted: missing keys, extra keys, empty or untranslated strings, placeholder mismatches and duplicate keys. Fix the gaps and download the synced files. Runs in your browser; files are never uploaded or saved.',
   steps: [
     { title: 'Add your locale files', body: 'Drop in the JSON files, one per language (en.json, de.json, ...), or pick them from your disk. They are read in this tab only.' },
-    { title: 'Read the report', body: 'Each language is compared against the base: which keys are missing, which are extra, which values are empty, identical to the base, or use different {{placeholders}}.' },
+    { title: 'Read the report', body: 'Each language is compared against the base: which keys are missing, which are extra, which values are empty, identical to the base, or use different {{placeholders}}. Values that are identical on purpose (brand names, "OK") can be ignored per key.' },
     { title: 'Fix and download', body: 'Preview what changes, then download each fixed file. Missing keys are filled with empty strings (or the base text, still marked untranslated), keys are sorted like the base, and extra keys are removed only where you ticked them.' },
   ],
   faq: [
-    { q: 'What does the checker look for?', a: 'Missing keys versus the base file, extra keys, empty strings, values identical to the base (usually untranslated), placeholder mismatches like {{name}} versus {{username}}, value type mismatches, and duplicate keys inside one file.' },
+    { q: 'What does the checker look for?', a: 'Missing keys versus the base file, extra keys, empty strings, values identical to the base (usually untranslated), placeholder mismatches like {{name}} versus {{username}}, value type mismatches, and duplicate keys inside one file. Identical-to-base values that are intentional, like brand names or "OK", can be ignored per key with the ignore button next to the flag; ignored keys move to their own list and stay visible.' },
     { q: 'Does it translate anything?', a: 'No. Filling a missing key inserts an empty string, or a copy of the base text if you choose that. Base-filled values still count as untranslated in the re-check, so nothing looks translated that isn’t.' },
     { q: 'Are my files uploaded anywhere?', a: 'No. The files are read in your browser tab and never sent to a server or saved. Closing the tab discards them.' },
     { q: 'Will it delete keys on its own?', a: 'No. Extra keys are listed for review and removed only where you tick them. Duplicate keys are reported with their line numbers but never merged automatically.' },
