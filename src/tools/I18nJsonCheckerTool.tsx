@@ -137,6 +137,15 @@ export default function I18nJsonCheckerTool() {
     return parts.length ? parts.join(' · ') : null;
   };
 
+  // Plain-text rows for pasting into a PR: language, kind, key, detail, and the rendered sample with its count.
+  const issuesText = (): string =>
+    (report?.issues ?? [])
+      .map((i) => {
+        const pv = previewFor(i.lang, i.key);
+        return `${i.lang} | ${KIND_LABEL[i.kind]} | ${i.key} | ${i.detail}` + (pv ? ` | preview (count ${sampleCount}): ${pv}` : '');
+      })
+      .join('\n');
+
   const ignoreKey = (lang: string, key: string) => {
     setIgnoredKeys((prev) => new Set(prev).add(extraId(lang, key)));
     setFixes(null);
@@ -307,6 +316,14 @@ export default function I18nJsonCheckerTool() {
           </div>
 
           {issueCount > 0 && (
+            <div className="flex justify-end border-b px-4 pt-2">
+              <Button variant="outline" size="xs" onClick={() => copyText(issuesText(), 'issues copied')} aria-label="Copy issues as text">
+                Copy issues
+              </Button>
+            </div>
+          )}
+
+          {issueCount > 0 && (
             <div className="max-h-72 overflow-auto border-b px-4 py-2" aria-label="Issues">
               <table className="w-full text-[12.5px]">
                 <tbody>
@@ -327,7 +344,7 @@ export default function I18nJsonCheckerTool() {
                           </button>
                         )}
                         {previewFor(i.lang, i.key) && (
-                          <div className="mt-0.5 text-[12px] text-faint">preview: {previewFor(i.lang, i.key)}</div>
+                          <div className="mt-0.5 text-[12px] text-faint">preview (count {sampleCount}): {previewFor(i.lang, i.key)}</div>
                         )}
                       </td>
                     </tr>
