@@ -8,6 +8,8 @@ import {
   loadLocale,
   localeIssueId,
   htmlTags,
+  icuBlocks,
+  icuProblems,
   placeholders,
   splitPath,
   type LoadedLocale,
@@ -145,6 +147,56 @@ describe('analyzeLocales HTML tags', () => {
       'en',
     ) as LocaleReport;
     expect(r.issues.filter((i) => i.kind === 'html')).toEqual([]);
+  });
+});
+
+describe('icuProblems', () => {
+  const base = '{count, plural, one {# item} other {# items}}';
+  it('collects blocks including nested ones', () => {
+    const b = icuBlocks('{n, plural, one {{g, select, a {x} other {y}}} other {z}}');
+    expect(b.map((x) => x.arg).sort()).toEqual(['g', 'n']);
+  });
+  it('flags a block with no other branch', () => {
+    expect(icuProblems(base, '{count, plural, one {# Artikel}}', 'de')[0]).toContain('no "other" branch');
+  });
+  it('flags translated keywords in a plural', () => {
+    const p = icuProblems(base, '{count, plural, eins {# Artikel} other {# Artikel}}', 'de');
+    expect(p.join(' ')).toContain('eins');
+  });
+  it('accepts exact =N labels and categories the language uses', () => {
+    expect(icuProblems(base, '{count, plural, =0 {kein} one {# Artikel} other {# Artikel}}', 'de')).toEqual([]);
+    expect(icuProblems('{n, plural, one {a} other {b}}', '{n, plural, one {a} few {b} many {c} other {d}}', 'pl')).toEqual([]);
+  });
+  it('flags select labels that are not in the base', () => {
+    const b = '{g, select, male {He} female {She} other {They}}';
+    expect(icuProblems(b, '{g, select, mann {Er} frau {Sie} other {Sie}}', 'de').join(' ')).toContain('mann');
+    expect(icuProblems(b, '{g, select, male {Er} female {Sie} other {Es}}', 'de')).toEqual([]);
+  });
+  it('does not throw on an unknown language tag', () => {
+    expect(icuProblems(base, '{count, plural, other {x}}', 'not a lang')).toEqual([]);
+  });
+});
+
+describe('analyzeLocales ICU and length', () => {
+  it('reports icu and length issues in the summary', () => {
+    const r = analyzeLocales(
+      [
+        load('en.json', { n: '{count, plural, one {# item} other {# items}}', btn: 'Save changes' }),
+        load('de.json', { n: '{count, plural, one {# Artikel}}', btn: 'Änderungen jetzt speichern und schließen' }),
+      ],
+      'en',
+    ) as LocaleReport;
+    expect(r.issues.filter((i) => i.kind === 'icu')).toHaveLength(1);
+    expect(r.issues.filter((i) => i.kind === 'length')).toHaveLength(1);
+    expect(r.summary.de.icu).toBe(1);
+    expect(r.summary.de.length).toBe(1);
+  });
+  it('skips the length warning for short base strings and small differences', () => {
+    const r = analyzeLocales(
+      [load('en.json', { a: 'OK', b: 'Save changes' }), load('de.json', { a: 'Okay, alles klar', b: 'Speichern bitte' })],
+      'en',
+    ) as LocaleReport;
+    expect(r.issues.filter((i) => i.kind === 'length')).toEqual([]);
   });
 });
 
