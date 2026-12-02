@@ -172,6 +172,82 @@ function stripIcuBlocks(text: string, found: Set<string>): string {
   return out;
 }
 
+
+interface IcuBlock {
+  arg: string;
+  kind: string;
+  labels: string[];
+}
+
+/** Every ICU plural/select/selectordinal block in `text` (nested ones included), in order. */
+export function icuBlocks(text: string): IcuBlock[] {
+  const blocks: IcuBlock[] = [];
+  const scan = (t: string) => {
+    for (let i = 0; i < t.length; i++) {
+      const head = t[i] === '{' && t[i - 1] !== '{' ? ICU_HEAD.exec(t.slice(i)) : null;
+      const end = head ? closingBrace(t, i) : -1;
+      if (!head || end < 0) continue;
+      const labels: string[] = [];
+      let j = i + head[0].length;
+      while (j < end) {
+        const label = /^\s*([^\s{}]+)\s*\{/.exec(t.slice(j, end));
+        if (!label) break;
+        const open = j + label[0].length - 1;
+        const close = closingBrace(t, open);
+        if (close < 0 || close > end) break;
+        labels.push(label[1]);
+        scan(t.slice(open + 1, close));
+        j = close + 1;
+      }
+      blocks.push({ arg: head[1], kind: head[2], labels });
+      i = end;
+    }
+  };
+  scan(text);
+  return blocks;
+}
+
+/** Plural categories a language uses, or null when the language tag is not recognised. */
+function pluralCategories(lang: string, ordinal: boolean): string[] | null {
+  try {
+    return new Intl.PluralRules(lang, ordinal ? { type: 'ordinal' } : undefined).resolvedOptions().pluralCategories as string[];
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Problems in the ICU blocks of a translated string: a block with no "other"
+ * branch, a plural label the language does not use (often a translated
+ * keyword), or a select label that is not in the base string's block.
+ */
+export function icuProblems(base: string, translated: string, lang: string): string[] {
+  const problems: string[] = [];
+  const baseBlocks = icuBlocks(base);
+  for (const b of icuBlocks(translated)) {
+    const name = `{${b.arg}, ${b.kind}}`;
+    if (!b.labels.includes('other')) problems.push(`${name} has no "other" branch`);
+    if (b.kind === 'select') {
+      const ref = baseBlocks.find((x) => x.arg === b.arg && x.kind === 'select');
+      if (ref) {
+        const odd = b.labels.filter((l) => !ref.labels.includes(l));
+        if (odd.length) problems.push(`${name} has labels not in the base: ${odd.join(', ')}`);
+      }
+    } else {
+      const cats = pluralCategories(lang, b.kind === 'selectordinal');
+      if (cats) {
+        const odd = b.labels.filter((l) => !/^=\d+$/.test(l) && !cats.includes(l));
+        if (odd.length) problems.push(`${name} uses labels ${lang} does not use: ${odd.join(', ')} (valid: ${cats.join(', ')})`);
+      }
+    }
+  }
+  return problems;
+}
+
+/** A translation longer than the base by more than this share gets a length warning. */
+export const LENGTH_WARN_RATIO = 1.3;
+const LENGTH_MIN_BASE = 10;
+
 /** Load and parse one file. Invalid JSON or a non-object root yields error, not a throw. */
 export function loadLocale(input: LocaleFileInput): LoadedLocale {
   const base: LoadedLocale = {
@@ -209,7 +285,7 @@ export function loadLocale(input: LocaleFileInput): LoadedLocale {
   };
 }
 
-export type IssueKind = 'missing' | 'extra' | 'empty' | 'untranslated' | 'placeholder' | 'type' | 'html';
+export type IssueKind = 'missing' | 'extra' | 'empty' | 'untranslated' | 'placeholder' | 'type' | 'html' | 'icu' | 'length';
 
 export interface LocaleIssue {
   lang: string;
@@ -227,6 +303,8 @@ export interface LangSummary {
   placeholder: number;
   type: number;
   html: number;
+  icu: number;
+  length: number;
 }
 
 export interface LocaleReport {
@@ -276,7 +354,7 @@ export function analyzeLocales(files: LoadedLocale[], baseLang: string, opts: An
   const summary: Record<string, LangSummary> = {};
   for (const file of files) {
     if (file.lang === baseLang || !file.value) continue;
-    const s: LangSummary = { total: file.order.length, missing: 0, extra: 0, empty: 0, untranslated: 0, placeholder: 0, type: 0, html: 0 };
+    const s: LangSummary = { total: file.order.length, missing: 0, extra: 0, empty: 0, untranslated: 0, placeholder: 0, type: 0, html: 0, icu: 0, length: 0 };
     const push = (key: string, kind: IssueKind, detail: string) => {
       issues.push({ lang: file.lang, key, kind, detail });
       s[kind === 'placeholder' ? 'placeholder' : kind]++;
@@ -302,6 +380,11 @@ export function analyzeLocales(files: LoadedLocale[], baseLang: string, opts: An
         const ft = htmlTags(fv);
         if (bt.join('|') !== ft.join('|')) {
           push(key, 'html', `${baseLang} has ${showTags(bt)}, ${file.lang} has ${showTags(ft)}`);
+        }
+        for (const p of icuProblems(bv, fv, file.lang)) push(key, 'icu', p);
+        if (bv.length >= LENGTH_MIN_BASE && fv.length > bv.length * LENGTH_WARN_RATIO) {
+          const pct = Math.round((fv.length / bv.length - 1) * 100);
+          push(key, 'length', `${pct}% longer than ${baseLang} (${fv.length} vs ${bv.length} characters), may overflow a button or label`);
         }
       }
       if (typeof fv === 'string' && fv.trim() === '') push(key, 'empty', 'empty string');
