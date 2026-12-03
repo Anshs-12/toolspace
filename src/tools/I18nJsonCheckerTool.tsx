@@ -6,6 +6,7 @@ import {
   analyzeLocales,
   localeIssueId,
   fixLocale,
+  fixedLines,
   loadLocale,
   type FixResult,
   type IssueKind,
@@ -471,6 +472,18 @@ export default function I18nJsonCheckerTool() {
                         <Download /> Download
                       </Button>
                     </span>
+                    <details className="basis-full">
+                      <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+                        Show {lang}.json{r.filled.length > 0 ? ` (${r.filled.length} added ${r.filled.length === 1 ? 'key' : 'keys'} highlighted)` : ''}
+                      </summary>
+                      <pre className="mt-1 max-h-72 overflow-auto rounded-md border bg-muted/30 py-2 font-mono text-[12px] leading-5" aria-label={`Fixed ${lang}.json`} tabIndex={0}>
+                        {fixedLines(r.text, r.filled).map((l, n) => (
+                          <div key={n} className={cn('px-3 whitespace-pre', l.added && 'bg-green-500/15 text-green-700 dark:text-green-300')}>
+                            {l.line || ' '}
+                          </div>
+                        ))}
+                      </pre>
+                    </details>
                   </li>
                 ))}
               </ul>
