@@ -23,7 +23,7 @@ const EXAMPLE_FILES = [
     name: 'en.json',
     text: JSON.stringify(
       {
-        common: { save: 'Save', cancel: 'Cancel', greeting: 'Hello, {{name}}!', items: '{count} items' },
+        common: { save: 'Save', cancel: 'Cancel', greeting: 'Hello, {{name}}!', items: '{count, plural, one {# item} other {# items}}' },
         nav: { home: 'Home', about: 'About', settings: 'Settings' },
       },
       null,
