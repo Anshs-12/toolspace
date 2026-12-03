@@ -111,7 +111,13 @@ export default function I18nJsonCheckerTool() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const parsed = files.filter((f) => f.value);
-  const base = baseLang || (parsed.length ? parsed.reduce((a, b) => (a.order.length >= b.order.length ? a : b)).lang : '');
+  // The chosen base, if that file is still loaded and parsed; otherwise the file with the most keys.
+  const base = parsed.some((f) => f.lang === baseLang)
+    ? baseLang
+    : parsed.length
+      ? parsed.reduce((a, b) => (a.order.length >= b.order.length ? a : b)).lang
+      : '';
+  const [baseNote, setBaseNote] = useState('');
 
   const report = useMemo(() => {
     if (parsed.length < 2 || !base) return null;
@@ -128,6 +134,7 @@ export default function I18nJsonCheckerTool() {
       if (text != null) loaded.push(loadLocale({ name: file.name, text }));
     }
     if (!loaded.length) return;
+    setBaseNote('');
     setFiles((prev) => {
       const names = new Set(loaded.map((f) => f.name));
       return [...prev.filter((f) => !names.has(f.name)), ...loaded];
@@ -137,7 +144,15 @@ export default function I18nJsonCheckerTool() {
   };
 
   const removeFile = (name: string) => {
-    setFiles((prev) => prev.filter((f) => f.name !== name));
+    const removed = files.find((f) => f.name === name);
+    const rest = files.filter((f) => f.name !== name);
+    if (removed && removed.lang === base) {
+      // The base file was removed: use the first remaining file that parsed, and say so.
+      const next = rest.find((f) => f.value);
+      setBaseLang(next ? next.lang : '');
+      setBaseNote(next && rest.filter((f) => f.value).length > 1 ? `${next.name} is now the base file, because ${name} was removed. Change it with the base buttons.` : '');
+    } else setBaseNote('');
+    setFiles(rest);
     setIgnoredKeys(new Set());
     setFixes(null);
   };
@@ -205,6 +220,7 @@ export default function I18nJsonCheckerTool() {
         onExample={() => {
           setFiles(EXAMPLE_FILES.map((f) => loadLocale(f)));
           setBaseLang('en');
+          setBaseNote('');
           setApprovedExtras(new Set());
           setIgnoredKeys(new Set());
           setFixes(null);
@@ -310,6 +326,12 @@ export default function I18nJsonCheckerTool() {
       {parsed.length < 2 && (
         <div className="px-4 py-3 text-[13px] text-faint" aria-live="polite">
           Add at least two locale files to compare them, or load the example.
+        </div>
+      )}
+
+      {baseNote && parsed.length >= 2 && (
+        <div className="px-4 py-2 text-[12.5px] text-muted-foreground" aria-live="polite">
+          {baseNote}
         </div>
       )}
 
