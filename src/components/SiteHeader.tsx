@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Menu, Moon, Search, Sun } from 'lucide-react';
+import { Menu, Moon, Search, Star, Sun } from 'lucide-react';
 import type { ResolvedTheme, ThemeChoice } from '@/lib/theme';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -104,20 +104,6 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ current, app = false, resolvedT
           </TooltipTrigger>
           <TooltipContent className="max-w-60 text-center">Your input never leaves this tab: no uploads, no accounts.</TooltipContent>
         </Tooltip>
-        <a
-          href={REPO_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="-ml-1 hidden h-7 items-center gap-1.5 rounded-full border px-3 font-mono text-[11.5px] text-foreground transition-colors hover:bg-muted md:inline-flex"
-        >
-          <GitHubIcon className="size-3" />
-          open source
-          {stars && (
-            <span className="text-muted-foreground" aria-label={`${stars} stars on GitHub`}>
-              · ★ {stars}
-            </span>
-          )}
-        </a>
 
         <button
           type="button"
@@ -143,9 +129,20 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ current, app = false, resolvedT
 
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button asChild variant="outline" size="icon-sm" className="hidden bg-card sm:inline-flex">
-              <a href={REPO_URL} target="_blank" rel="noopener noreferrer" aria-label="toolspace on GitHub">
+            <Button asChild variant="outline" size="icon-sm" className={cn('hidden bg-card sm:inline-flex', stars && 'w-auto gap-1.5 px-2.5')}>
+              <a
+                href={REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={stars ? `toolspace on GitHub, ${stars} stars` : 'toolspace on GitHub'}
+              >
                 <GitHubIcon className="size-4" />
+                {stars && (
+                  <span className="inline-flex items-center gap-0.5 font-mono text-[12px] text-muted-foreground">
+                    <Star className="size-3" aria-hidden="true" />
+                    {stars}
+                  </span>
+                )}
               </a>
             </Button>
           </TooltipTrigger>
