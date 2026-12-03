@@ -250,7 +250,7 @@ export default function I18nJsonCheckerTool() {
             <Upload /> Add locale files
           </Button>
           <span className="text-[12.5px] text-muted-foreground">
-            Drop your JSON locale files here (one per language, like en.json, de.json). They are read in this tab and never uploaded or saved.
+            Compares each language file with a base file and lists missing keys, extra keys and placeholder problems. Add or drop one JSON file per language (en.json, de.json). Files are read in this tab and never uploaded or saved.
           </span>
         </div>
         {files.length > 0 && (
@@ -324,8 +324,17 @@ export default function I18nJsonCheckerTool() {
           )}
 
           {issueCount > 0 && (
-            <div className="max-h-72 overflow-auto border-b px-4 py-2" aria-label="Issues">
+            <div className="max-h-72 overflow-auto border-b px-4 py-2" role="region" tabIndex={0} aria-label="Issues">
               <table className="w-full text-[12.5px]">
+                <caption className="sr-only">Differences found between the locale files and the base file</caption>
+                <thead className="sr-only">
+                  <tr>
+                    <th scope="col">Language</th>
+                    <th scope="col">Problem</th>
+                    <th scope="col">Key</th>
+                    <th scope="col">Details</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {report.issues.map((i, n) => (
                     <tr key={n} className="border-b border-border/50 last:border-0">
