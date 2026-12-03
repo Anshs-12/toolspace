@@ -139,7 +139,7 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ current, app = false, resolvedT
                 <GitHubIcon className="size-4" />
                 {stars && (
                   <span className="inline-flex items-center gap-0.5 font-mono text-[12px] text-muted-foreground">
-                    <Star className="size-3" aria-hidden="true" />
+                    <Star className="size-3 fill-yellow-400 text-yellow-400" aria-hidden="true" />
                     {stars}
                   </span>
                 )}
