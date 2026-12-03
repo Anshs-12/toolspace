@@ -9,6 +9,7 @@ import {
   loadLocale,
   localeIssueId,
   htmlTags,
+  usesCountWithoutPlural,
   icuBlocks,
   icuProblems,
   placeholders,
@@ -343,5 +344,25 @@ describe('fixedLines', () => {
     const lines = fixedLines(fixed.text, fixed.filled);
     expect(lines.filter((l) => l.added).map((l) => l.line.trim())).toEqual(['"c": "",', '"d.e": ""']);
     expect(lines.find((l) => l.line.includes('"a"'))?.added).toBe(false);
+  });
+});
+
+describe('usesCountWithoutPlural', () => {
+  it('flags a bare {count} and accepts plural blocks, numbers and i18next counts', () => {
+    expect(usesCountWithoutPlural('{count} items')).toBe(true);
+    expect(usesCountWithoutPlural('You have { count } new messages')).toBe(true);
+    expect(usesCountWithoutPlural('{count, plural, one {# item} other {# items}}')).toBe(false);
+    expect(usesCountWithoutPlural('{count, plural, one {{count} item} other {{count} items}}')).toBe(false);
+    expect(usesCountWithoutPlural('{count, number} items')).toBe(false);
+    expect(usesCountWithoutPlural('{{count}} items')).toBe(false);
+    expect(usesCountWithoutPlural('no placeholders')).toBe(false);
+  });
+
+  it('reports it once, on the base file', () => {
+    const base = load('en.json', { n: '{count} items', ok: '{count, plural, one {# a} other {# as}}' });
+    const de = load('de.json', { n: '{count} Artikel', ok: '{count, plural, one {# a} other {# as}}' });
+    const r = analyzeLocales([base, de], 'en') as LocaleReport;
+    const hits = r.issues.filter((i) => i.detail.includes('without a plural form'));
+    expect(hits.map((i) => [i.lang, i.key])).toEqual([['en', 'n']]);
   });
 });
