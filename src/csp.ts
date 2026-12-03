@@ -4,7 +4,8 @@ export const UMAMI_HOST = 'https://gateway.umami.is';
 
 /**
  * Production Content Security Policy, injected into index.html at build time and
- * quoted on the page. The only outside hosts are the two analytics services:
+ * quoted on the page. The only outside hosts are the two analytics services and
+ * GitHub's public API (the star count in the header, src/lib/repoStars.ts):
  * Umami's endpoint (cookieless counts; public/umami-config.js allowlists every
  * payload), and Microsoft Clarity's scripts and endpoints (src/lib/clarity.ts).
  * Outside images stay blocked, which also stops the Bing pixel Clarity's tag
@@ -22,8 +23,8 @@ export const CSP_DIRECTIVES = [
   // The web app manifest (public/site.webmanifest), which lists the icons
   "manifest-src 'self'",
   "font-src 'self'",
-  // Umami's endpoint, and Clarity's, whose host differs per project (a.clarity.ms, h.clarity.ms ...)
-  `connect-src ${UMAMI_HOST} https://*.clarity.ms`,
+  // Umami's endpoint, Clarity's (whose host differs per project: a.clarity.ms, h.clarity.ms ...), and GitHub's API for the star count
+  `connect-src ${UMAMI_HOST} https://*.clarity.ms https://api.github.com`,
   "base-uri 'none'",
   "form-action 'none'",
 ];
