@@ -344,6 +344,17 @@ const leafType = (v: LeafValue): string =>
 const sameLeaf = (a: LeafValue, b: LeafValue): boolean =>
   Array.isArray(a) || Array.isArray(b) ? JSON.stringify(a) === JSON.stringify(b) : a === b;
 
+/**
+ * True when a message uses a bare ICU {count} but has no plural form for it, so it
+ * reads "1 items". A {count} inside a plural block, {count, number}, and i18next
+ * {{count}} (which uses key suffixes for plurals) are not flagged.
+ */
+export function usesCountWithoutPlural(text: string): boolean {
+  if (icuBlocks(text).some((b) => b.arg === 'count' && (b.kind === 'plural' || b.kind === 'selectordinal'))) return false;
+  const rest = stripIcuBlocks(text.replace(/\{\{[^{}]+\}\}/g, ''), new Set());
+  return /\{\s*count\s*\}/.test(rest);
+}
+
 /** Compare every file against the base language. The base itself is not summarized. */
 export function analyzeLocales(files: LoadedLocale[], baseLang: string, opts: AnalyzeOptions = {}): LocaleReport | { error: string } {
   const base = files.find((f) => f.lang === baseLang);
@@ -352,6 +363,17 @@ export function analyzeLocales(files: LoadedLocale[], baseLang: string, opts: An
   const ignoredUntranslated: LocaleIssue[] = [];
   const issues: LocaleIssue[] = [];
   const summary: Record<string, LangSummary> = {};
+  for (const key of base.order) {
+    const bv = base.keys[key];
+    if (typeof bv === 'string' && usesCountWithoutPlural(bv)) {
+      issues.push({
+        lang: baseLang,
+        key,
+        kind: 'icu',
+        detail: `${baseLang} uses {count} without a plural form, so 1 reads "1 items". Use {count, plural, one {# item} other {# items}}`,
+      });
+    }
+  }
   for (const file of files) {
     if (file.lang === baseLang || !file.value) continue;
     const s: LangSummary = { total: file.order.length, missing: 0, extra: 0, empty: 0, untranslated: 0, placeholder: 0, type: 0, html: 0, icu: 0, length: 0 };
