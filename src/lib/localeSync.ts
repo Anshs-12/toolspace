@@ -506,3 +506,27 @@ export function fixLocale(file: LoadedLocale, base: LoadedLocale, opts: FixOptio
   result.text = JSON.stringify(finalValue, null, 2) + '\n';
   return result;
 }
+
+/** The lines of a fixed file's JSON, each marked when it holds a key that was added. Keys are matched by their path, from the indent. */
+export function fixedLines(text: string, added: string[]): { line: string; added: boolean }[] {
+  const addedSet = new Set(added);
+  const stack: string[] = [];
+  return text
+    .replace(/\n$/, '')
+    .split('\n')
+    .map((line) => {
+      const m = /^( *)"((?:[^"\\]|\\.)*)"\s*:/.exec(line);
+      if (!m) return { line, added: false };
+      let key = m[2];
+      try {
+        key = JSON.parse(`"${m[2]}"`) as string;
+      } catch {
+        /* keep the raw key */
+      }
+      const depth = Math.floor(m[1].length / 2) - 1;
+      stack.length = Math.max(0, depth);
+      stack[depth] = key;
+      const path = stack.slice(0, depth + 1).reduce((acc, k) => joinPath(acc, k), '');
+      return { line, added: addedSet.has(path) };
+    });
+}
