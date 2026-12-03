@@ -13,6 +13,19 @@ export interface PreviewOptions {
   count?: number;
   /** Sample values for named placeholders, e.g. { name: 'Sam' }. */
   values?: Record<string, string>;
+  /**
+   * Placeholder names that may be filled in. A name outside this set stays in the
+   * output exactly as written, so a translation that uses {username} where the base
+   * has {name} still shows {username} instead of a made-up value. Omit to fill all.
+   */
+  known?: ReadonlySet<string>;
+}
+
+/** Names used by the placeholders in a message, e.g. "Hi {{name}}, {count, plural, ...}" gives name and count. */
+export function placeholderNames(text: string): Set<string> {
+  const names = new Set<string>();
+  for (const m of text.matchAll(/\{\{\s*([A-Za-z0-9_.-]+)\s*[,}]|(?<!\{)\{\s*([A-Za-z_][\w.-]*)\s*[,}]/g)) names.add(m[1] ?? m[2]);
+  return names;
 }
 
 const DEFAULT_VALUES: Record<string, string> = { name: 'Sam', user: 'Sam', username: 'Sam' };
@@ -55,10 +68,10 @@ const parseOptions = (body: string): Map<string, string> => {
 /** Render one message string for `lang` with the sample values. */
 export function renderPreview(message: string, lang: string, opts: PreviewOptions = {}): string {
   const count = opts.count ?? 2;
-  return render(message, lang, count, opts.values);
+  return render(message, lang, count, opts.values, opts.known);
 }
 
-const render = (text: string, lang: string, count: number, values?: Record<string, string>): string => {
+const render = (text: string, lang: string, count: number, values?: Record<string, string>, known?: ReadonlySet<string>): string => {
   let out = '';
   let i = 0;
   while (i < text.length) {
@@ -74,7 +87,8 @@ const render = (text: string, lang: string, count: number, values?: Record<strin
         i++;
         continue;
       }
-      out += argValue(text.slice(i + 2, end), count, values);
+      const inner = text.slice(i + 2, end);
+      out += known && !known.has(inner.split(',')[0].trim()) ? text.slice(i, end + 2) : argValue(inner, count, values);
       i = end + 2;
       continue;
     }
@@ -86,7 +100,7 @@ const render = (text: string, lang: string, count: number, values?: Record<strin
     }
     const arg = head[1];
     if (head[2] === '}') {
-      out += argValue(arg, count, values);
+      out += known && !known.has(arg) ? head[0] : argValue(arg, count, values);
       i += head[0].length;
       continue;
     }
@@ -112,6 +126,11 @@ const render = (text: string, lang: string, count: number, values?: Record<strin
       i++;
       continue;
     }
+    if (known && !known.has(arg)) {
+      out += text.slice(i, bodyEnd + 1);
+      i = bodyEnd + 1;
+      continue;
+    }
     const options = parseOptions(text.slice(bodyStart, bodyEnd));
     let label: string;
     if (type === 'select') {
@@ -122,7 +141,7 @@ const render = (text: string, lang: string, count: number, values?: Record<strin
       label = options.has(`=${count}`) ? `=${count}` : options.has(cat) ? cat : 'other';
     }
     const content = (options.get(label) ?? options.get('other') ?? '').replace(/#/g, String(count));
-    out += render(content, lang, count, values);
+    out += render(content, lang, count, values, known);
     i = bodyEnd + 1;
   }
   return out;
