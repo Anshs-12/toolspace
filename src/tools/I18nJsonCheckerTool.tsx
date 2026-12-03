@@ -15,7 +15,7 @@ import ToolBar from './ToolBar';
 import OptionSwitch from './OptionSwitch';
 import { copyText, downloadFile, readTextFile } from './shared';
 import { useToolRun } from '@/lib/analytics';
-import { hasPlaceholders, renderPreview } from '@/lib/icuPreview';
+import { hasPlaceholders, placeholderNames, renderPreview } from '@/lib/icuPreview';
 
 const EXAMPLE_FILES = [
   {
@@ -53,6 +53,23 @@ const EXAMPLE_FILES = [
     ),
   },
 ];
+
+/** Shows a preview line with any placeholder that was left unfilled (not in the base file) in red. */
+function PreviewText({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(\{\{[^{}]+\}\}|\{[^{}]+\})/).map((part, n) =>
+        n % 2 === 1 ? (
+          <span key={n} className="font-mono text-red-600 dark:text-red-400">
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
 
 const KIND_LABEL: Record<IssueKind, string> = {
   missing: 'missing',
@@ -133,7 +150,9 @@ export default function I18nJsonCheckerTool() {
     const lv = parsed.find((f) => f.lang === lang)?.keys[key];
     const parts: string[] = [];
     if (typeof bv === 'string' && hasPlaceholders(bv)) parts.push(`${base}: "${renderPreview(bv, base, { count: sampleCount })}"`);
-    if (typeof lv === 'string' && hasPlaceholders(lv) && lv !== bv) parts.push(`${lang}: "${renderPreview(lv, lang, { count: sampleCount })}"`);
+    // Only the base file's placeholders are filled in; any other name in a translation stays as written, so a mismatch is not hidden.
+    const known = typeof bv === 'string' ? placeholderNames(bv) : new Set<string>();
+    if (typeof lv === 'string' && hasPlaceholders(lv) && lv !== bv) parts.push(`${lang}: "${renderPreview(lv, lang, { count: sampleCount, known })}"`);
     return parts.length ? parts.join(' · ') : null;
   };
 
@@ -353,7 +372,7 @@ export default function I18nJsonCheckerTool() {
                           </button>
                         )}
                         {previewFor(i.lang, i.key) && (
-                          <div className="mt-0.5 text-[12px] text-faint">preview (count {sampleCount}): {previewFor(i.lang, i.key)}</div>
+                          <div className="mt-0.5 text-[12px] text-faint">preview (count {sampleCount}): <PreviewText text={previewFor(i.lang, i.key) ?? ''} /></div>
                         )}
                       </td>
                     </tr>
@@ -385,7 +404,7 @@ export default function I18nJsonCheckerTool() {
                 <div className="mt-1 space-y-0.5 text-[12px] text-faint">
                   {report.ignoredUntranslated.map((i) => {
                     const p = previewFor(i.lang, i.key);
-                    return p ? <div key={`prev-${i.lang}-${i.key}`}>{i.key} → {p}</div> : null;
+                    return p ? <div key={`prev-${i.lang}-${i.key}`}>{i.key} → <PreviewText text={p} /></div> : null;
                   })}
                 </div>
               )}
