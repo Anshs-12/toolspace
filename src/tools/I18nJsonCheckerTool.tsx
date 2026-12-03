@@ -16,44 +16,8 @@ import ToolBar from './ToolBar';
 import OptionSwitch from './OptionSwitch';
 import { copyText, downloadFile, readTextFile } from './shared';
 import { useToolRun } from '@/lib/analytics';
+import { EXAMPLE_FILES } from '@/lib/localeExample';
 import { hasPlaceholders, placeholderNames, renderPreview } from '@/lib/icuPreview';
-
-const EXAMPLE_FILES = [
-  {
-    name: 'en.json',
-    text: JSON.stringify(
-      {
-        common: { save: 'Save', cancel: 'Cancel', greeting: 'Hello, {{name}}!', items: '{count, plural, one {# item} other {# items}}' },
-        nav: { home: 'Home', about: 'About', settings: 'Settings' },
-      },
-      null,
-      2,
-    ),
-  },
-  {
-    name: 'de.json',
-    text: JSON.stringify(
-      {
-        common: { save: 'Speichern', cancel: 'Cancel', greeting: 'Hallo, {{username}}!' },
-        nav: { home: 'Startseite', about: 'Über uns' },
-        legacy: { oldKey: 'Nicht mehr benutzt' },
-      },
-      null,
-      2,
-    ),
-  },
-  {
-    name: 'fr.json',
-    text: JSON.stringify(
-      {
-        common: { save: 'Enregistrer', cancel: 'Annuler', greeting: 'Bonjour, {{name}} !', items: '' },
-        nav: { home: 'Accueil', about: 'À propos', settings: 'Paramètres' },
-      },
-      null,
-      2,
-    ),
-  },
-];
 
 /** Shows a preview line with any placeholder that was left unfilled (not in the base file) in red. */
 function PreviewText({ text }: { text: string }) {
