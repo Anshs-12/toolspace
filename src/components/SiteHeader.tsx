@@ -17,6 +17,7 @@ import { pageById, REPO_URL, type PageId } from '@/site';
 import CommandPalette from './CommandPalette';
 import { TOOL_GROUPS } from './ToolShell';
 import { GitHubIcon, LogoMark } from './Icons';
+import { formatStars, useRepoStars } from '@/lib/repoStars';
 
 const SITE_LINKS: PageId[] = ['home', 'about', 'contact'];
 
@@ -58,6 +59,8 @@ interface SiteHeaderProps {
 
 const SiteHeader: React.FC<SiteHeaderProps> = ({ current, app = false, resolvedTheme, onThemeChange }) => {
   const [paletteOpen, setPaletteOpen] = useState(false);
+  // Filled in after load from GitHub's public API; stays null (no count shown) if it can't be read
+  const stars = formatStars(useRepoStars());
   // Prerendered pages don't know the platform; ⌘ is the guess until the browser says otherwise
   const [mod, setMod] = useState('⌘');
   // Set once the keyboard shortcut is listening (pages are prerendered, so the HTML arrives first)
@@ -109,6 +112,11 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ current, app = false, resolvedT
         >
           <GitHubIcon className="size-3" />
           open source
+          {stars && (
+            <span className="text-muted-foreground" aria-label={`${stars} stars on GitHub`}>
+              · ★ {stars}
+            </span>
+          )}
         </a>
 
         <button
