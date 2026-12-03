@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   analyzeLocales,
   fixLocale,
+  fixedLines,
   flattenLocale,
   joinPath,
   langOf,
@@ -331,5 +332,16 @@ describe('fixLocale', () => {
     const r = fixLocale(de, en, baseOpts);
     expect(r.text.endsWith('\n')).toBe(true);
     expect(r.text).toContain('\n  "common": {');
+  });
+});
+
+describe('fixedLines', () => {
+  it('marks only the lines of added keys, including nested and dotted keys', () => {
+    const base = load('en.json', { a: 'A', b: { c: 'C', 'd.e': 'D' } });
+    const file = load('de.json', { a: 'A2' });
+    const fixed = fixLocale(file, base, { fillMissing: 'empty', sortToBase: true, removeExtras: [] });
+    const lines = fixedLines(fixed.text, fixed.filled);
+    expect(lines.filter((l) => l.added).map((l) => l.line.trim())).toEqual(['"c": "",', '"d.e": ""']);
+    expect(lines.find((l) => l.line.includes('"a"'))?.added).toBe(false);
   });
 });
