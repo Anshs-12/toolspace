@@ -560,6 +560,10 @@ df.to_csv("data.csv", index=False, encoding="utf-8-sig")`}</Code>
             it.
           </p>
           <p>If your browser sends Do Not Track, neither Umami nor Clarity runs.</p>
+          <p>
+            The GitHub star count in the header is read from GitHub’s public API by your browser and kept for an hour on your
+            device. Like any web request, it reaches GitHub with your IP address and browser details, and nothing you enter in a tool.
+          </p>
         </details>
 
         <details>
