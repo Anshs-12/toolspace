@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasPlaceholders, renderPreview } from './icuPreview';
+import { hasPlaceholders, placeholderNames, renderPreview } from './icuPreview';
 
 describe('renderPreview', () => {
   it('substitutes i18next-style and simple placeholders with sample values', () => {
@@ -56,5 +56,24 @@ describe('hasPlaceholders', () => {
     expect(hasPlaceholders('Hi {{name}}')).toBe(true);
     expect(hasPlaceholders('{count} items')).toBe(true);
     expect(hasPlaceholders('plain text')).toBe(false);
+  });
+});
+
+describe('renderPreview with known names', () => {
+  it('fills only the names the base message uses and leaves the rest as written', () => {
+    const known = placeholderNames('Hello, {{name}}!');
+    expect(renderPreview('Hallo, {{username}}!', 'de', { known })).toBe('Hallo, {{username}}!');
+    expect(renderPreview('Hallo, {{name}}!', 'de', { known })).toBe('Hallo, Sam!');
+    expect(renderPreview('Hi {user} and {name}', 'de', { known })).toBe('Hi {user} and Sam');
+  });
+
+  it('leaves a plural block literal when its argument is not in the base', () => {
+    const known = placeholderNames('{count} items');
+    expect(renderPreview('{n, plural, one {# x} other {# xs}}', 'de', { known })).toBe('{n, plural, one {# x} other {# xs}}');
+    expect(renderPreview('{count, plural, one {# x} other {# xs}}', 'de', { known })).toBe('2 xs');
+  });
+
+  it('collects names from both brace styles and plural arguments', () => {
+    expect([...placeholderNames('{{a}} {b} {c, plural, one {# x} other {# y}} {{d, number}}')].sort()).toEqual(['a', 'b', 'c', 'd']);
   });
 });
