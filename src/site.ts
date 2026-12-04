@@ -72,6 +72,7 @@ export type PageId =
   | 'serp-preview'
   | 'json-ld'
   | 'utm-builder'
+  | 'exif-remover'
   | 'ab-test'
   | 'spf-dmarc'
   | 'csp-builder'
@@ -545,6 +546,17 @@ export const PAGES: Page[] = [
     blurb: 'Shrink images without uploading them.',
     priority: 0.7,
     lastmod: '2026-11-21',
+  },
+  {
+    id: 'exif-remover',
+    path: '/exif-remover/',
+    title: 'EXIF remover - strip photo metadata and GPS | toolspace',
+    description:
+      'See what a JPG or PNG carries, then remove EXIF, GPS, XMP and comments without re-encoding the picture. Keeps the rotation tag if you want. No uploads.',
+    name: 'EXIF remover',
+    blurb: 'Remove photo metadata and GPS without uploading.',
+    priority: 0.7,
+    lastmod: '2026-12-04',
   },
   {
     id: 'image-resizer',
@@ -1096,6 +1108,7 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
   'csp-builder': ['csp', 'content security policy', 'security headers', 'unsafe-inline', 'script-src'],
   'spf-dmarc': ['spf', 'dmarc', 'email authentication', 'txt record', 'spf record'],
   'ab-test': ['ab test', 'a/b test', 'significance', 'conversion rate', 'p-value', 'sample size'],
+  'exif-remover': ['exif', 'remove metadata', 'gps', 'strip exif', 'photo privacy'],
   'utm-builder': ['utm', 'utm builder', 'campaign url', 'utm_source', 'google analytics'],
   'json-ld': ['json-ld', 'json ld', 'schema markup', 'structured data', 'schema.org'],
   'serp-preview': ['serp', 'snippet preview', 'title length', 'meta description length', 'google preview'],
