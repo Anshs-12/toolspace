@@ -68,6 +68,7 @@ export type PageId =
   | 'meta-tag-generator'
   | 'robots-txt'
   | 'llms-txt'
+  | 'sitemap-xml'
   | 'http-status'
   | 'subnet-calculator'
   | 'chmod-calculator'
@@ -661,6 +662,17 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-04',
   },
   {
+    id: 'sitemap-xml',
+    path: '/sitemap-generator/',
+    title: 'XML sitemap generator - build and check | toolspace',
+    description:
+      'Paste a list of URLs to get a valid sitemap.xml, or paste a sitemap to check its limits and fields. Splits past 50,000 URLs. Free, in your browser.',
+    name: 'XML sitemap generator',
+    blurb: 'Build and check an XML sitemap from a URL list.',
+    priority: 0.6,
+    lastmod: '2026-12-04',
+  },
+  {
     id: 'http-status',
     path: '/http-status-codes/',
     title: 'HTTP status codes - list and meanings | toolspace',
@@ -1009,6 +1021,7 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
   'mock-json': ['fake data', 'test data', 'dummy json', 'mock api', 'faker'],
   'meta-tag-generator': ['open graph', 'og tags', 'twitter card', 'meta description'],
   'robots-txt': ['robots', 'crawler', 'disallow', 'user-agent'],
+  'sitemap-xml': ['sitemap', 'sitemap.xml', 'xml sitemap', 'sitemap index', 'seo'],
   'llms-txt': ['llms txt', 'llms.txt', 'ai crawler', 'llmstxt', 'ai agents'],
   'http-status': ['404', '500', '301 redirect', 'status code', 'http error'],
   'subnet-calculator': ['cidr', 'ip calculator', 'netmask', 'ipv4', 'subnet mask'],
