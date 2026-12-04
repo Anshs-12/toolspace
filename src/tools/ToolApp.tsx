@@ -43,6 +43,7 @@ const TOOLS = {
   'spf-dmarc': lazy(() => import('./MailAuthTool')),
   'ab-test': lazy(() => import('./AbTestTool')),
   'exif-remover': lazy(() => import('./ExifTool')),
+  'startup-metrics': lazy(() => import('./StartupMetricsTool')),
   'utm-builder': lazy(() => import('./UtmTool')),
   'slug-generator': lazy(() => import('./SlugTool')),
   'number-base-converter': lazy(() => import('./NumberBaseTool')),
