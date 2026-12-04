@@ -40,6 +40,7 @@ const TOOLS = {
   'serp-preview': lazy(() => import('./SerpPreviewTool')),
   'json-ld': lazy(() => import('./JsonLdTool')),
   'csp-builder': lazy(() => import('./CspTool')),
+  'spf-dmarc': lazy(() => import('./MailAuthTool')),
   'utm-builder': lazy(() => import('./UtmTool')),
   'slug-generator': lazy(() => import('./SlugTool')),
   'number-base-converter': lazy(() => import('./NumberBaseTool')),
