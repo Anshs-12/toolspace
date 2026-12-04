@@ -3,6 +3,7 @@ import type { ToolContent } from '../content';
 import uuid_generator from './uuid-generator';
 import hash_generator from './hash-generator';
 import cron_generator from './cron-generator';
+import sitemap_xml from './sitemap-xml';
 import slug_generator from './slug-generator';
 import number_base_converter from './number-base-converter';
 import html_entities from './html-entities';
@@ -41,6 +42,7 @@ export const NEW_TOOL_CONTENT = {
   'uuid-generator': uuid_generator,
   'hash-generator': hash_generator,
   'cron-generator': cron_generator,
+  'sitemap-xml': sitemap_xml,
   'slug-generator': slug_generator,
   'number-base-converter': number_base_converter,
   'html-entities': html_entities,
