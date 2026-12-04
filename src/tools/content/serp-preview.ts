@@ -16,12 +16,12 @@ const content: ToolContent = {
     { q: 'Where do the title and description go?', a: 'The title goes in the <title> tag and the description in <meta name="description"> in the head of the page. The meta tag generator on this site writes both.' },
   ],
   example: {
-    intro: 'A long title and description that both get cut.',
+    intro: 'A title that fits and a description that is too long.',
     inputLabel: 'page',
     input: 'title: Anvil sizing guide: which weight fits which work | Acme Anvils\nurl: https://acme.example/guides/anvil-sizing\ndescription: Choosing an anvil weight comes down to the work you do. This guide compares 50, 100 and 150 pound anvils for farrier work, blacksmithing and bladesmithing, with a table of hammer weights, face sizes and prices.',
     outputLabel: 'result',
-    output: 'The title is a little wider than 600px, so the end is replaced by an ellipsis on desktop. The description needs more than two lines, so it is cut too. A warning shows how wide each one is.',
-    note: 'Shorten both and the warnings go away.',
+    output: 'On desktop the title fits on one line. The description needs more than two lines, so its end is replaced by an ellipsis, and a warning shows how wide it is and how much fits. On mobile the title wraps to two lines and the description is cut sooner.',
+    note: 'Shorten the description and the warning goes away.',
   },
   mistakes: [
     { title: 'Counting characters instead of width', body: 'Ten wide letters take more room than ten narrow ones. Check the pixel width, not only the character count.' },
