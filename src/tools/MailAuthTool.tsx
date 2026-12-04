@@ -127,9 +127,6 @@ export default function MailAuthTool() {
                     <option value="reject">reject</option>
                   </select>
                 </Field>
-                <Field id="ma-pct" label="Percent (pct)" hint="0 to 100, blank means 100">
-                  <input id="ma-pct" value={dmarc.pct} onChange={(e) => setD('pct', e.target.value)} inputMode="numeric" className={inputClass} />
-                </Field>
                 <Field id="ma-rua" label="Aggregate reports (rua)" hint="email addresses, one per line">
                   <textarea id="ma-rua" value={dmarc.rua} onChange={(e) => setD('rua', e.target.value)} spellCheck={false} className={areaClass} />
                 </Field>
