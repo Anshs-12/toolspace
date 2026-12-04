@@ -72,6 +72,7 @@ export type PageId =
   | 'serp-preview'
   | 'json-ld'
   | 'utm-builder'
+  | 'csp-builder'
   | 'http-status'
   | 'subnet-calculator'
   | 'chmod-calculator'
@@ -709,6 +710,17 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-04',
   },
   {
+    id: 'csp-builder',
+    path: '/csp-builder/',
+    title: 'CSP header builder and checker | toolspace',
+    description:
+      'Build a Content-Security-Policy or paste yours to check it. Flags unsafe-inline, wildcards and missing directives. Copy as header, nginx or Apache. Free.',
+    name: 'CSP header builder',
+    blurb: 'Build and check a Content-Security-Policy header.',
+    priority: 0.6,
+    lastmod: '2026-12-04',
+  },
+  {
     id: 'http-status',
     path: '/http-status-codes/',
     title: 'HTTP status codes - list and meanings | toolspace',
@@ -1057,6 +1069,7 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
   'mock-json': ['fake data', 'test data', 'dummy json', 'mock api', 'faker'],
   'meta-tag-generator': ['open graph', 'og tags', 'twitter card', 'meta description'],
   'robots-txt': ['robots', 'crawler', 'disallow', 'user-agent'],
+  'csp-builder': ['csp', 'content security policy', 'security headers', 'unsafe-inline', 'script-src'],
   'utm-builder': ['utm', 'utm builder', 'campaign url', 'utm_source', 'google analytics'],
   'json-ld': ['json-ld', 'json ld', 'schema markup', 'structured data', 'schema.org'],
   'serp-preview': ['serp', 'snippet preview', 'title length', 'meta description length', 'google preview'],

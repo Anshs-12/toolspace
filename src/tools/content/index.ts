@@ -6,6 +6,7 @@ import cron_generator from './cron-generator';
 import sitemap_xml from './sitemap-xml';
 import serp_preview from './serp-preview';
 import json_ld from './json-ld';
+import csp_builder from './csp-builder';
 import utm_builder from './utm-builder';
 import slug_generator from './slug-generator';
 import number_base_converter from './number-base-converter';
@@ -48,6 +49,7 @@ export const NEW_TOOL_CONTENT = {
   'sitemap-xml': sitemap_xml,
   'serp-preview': serp_preview,
   'json-ld': json_ld,
+  'csp-builder': csp_builder,
   'utm-builder': utm_builder,
   'slug-generator': slug_generator,
   'number-base-converter': number_base_converter,
