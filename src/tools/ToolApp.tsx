@@ -39,6 +39,7 @@ const TOOLS = {
   'sitemap-xml': lazy(() => import('./SitemapTool')),
   'serp-preview': lazy(() => import('./SerpPreviewTool')),
   'json-ld': lazy(() => import('./JsonLdTool')),
+  'utm-builder': lazy(() => import('./UtmTool')),
   'slug-generator': lazy(() => import('./SlugTool')),
   'number-base-converter': lazy(() => import('./NumberBaseTool')),
   'html-entities': lazy(() => import('./HtmlEntityTool')),
