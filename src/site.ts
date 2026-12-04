@@ -70,6 +70,7 @@ export type PageId =
   | 'llms-txt'
   | 'sitemap-xml'
   | 'serp-preview'
+  | 'json-ld'
   | 'http-status'
   | 'subnet-calculator'
   | 'chmod-calculator'
@@ -685,6 +686,17 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-04',
   },
   {
+    id: 'json-ld',
+    path: '/json-ld-schema-generator/',
+    title: 'JSON-LD schema generator - build and check | toolspace',
+    description:
+      'Build schema.org JSON-LD for an article, product, organization, app, local business or breadcrumbs, and check pasted markup for missing fields. Free.',
+    name: 'JSON-LD schema generator',
+    blurb: 'Build and check schema.org JSON-LD.',
+    priority: 0.6,
+    lastmod: '2026-12-04',
+  },
+  {
     id: 'http-status',
     path: '/http-status-codes/',
     title: 'HTTP status codes - list and meanings | toolspace',
@@ -1033,6 +1045,7 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
   'mock-json': ['fake data', 'test data', 'dummy json', 'mock api', 'faker'],
   'meta-tag-generator': ['open graph', 'og tags', 'twitter card', 'meta description'],
   'robots-txt': ['robots', 'crawler', 'disallow', 'user-agent'],
+  'json-ld': ['json-ld', 'json ld', 'schema markup', 'structured data', 'schema.org'],
   'serp-preview': ['serp', 'snippet preview', 'title length', 'meta description length', 'google preview'],
   'sitemap-xml': ['sitemap', 'sitemap.xml', 'xml sitemap', 'sitemap index', 'seo'],
   'llms-txt': ['llms txt', 'llms.txt', 'ai crawler', 'llmstxt', 'ai agents'],
