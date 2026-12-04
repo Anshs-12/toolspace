@@ -42,6 +42,7 @@ const TOOLS = {
   'csp-builder': lazy(() => import('./CspTool')),
   'spf-dmarc': lazy(() => import('./MailAuthTool')),
   'ab-test': lazy(() => import('./AbTestTool')),
+  'exif-remover': lazy(() => import('./ExifTool')),
   'utm-builder': lazy(() => import('./UtmTool')),
   'slug-generator': lazy(() => import('./SlugTool')),
   'number-base-converter': lazy(() => import('./NumberBaseTool')),
