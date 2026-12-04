@@ -71,6 +71,7 @@ export type PageId =
   | 'sitemap-xml'
   | 'serp-preview'
   | 'json-ld'
+  | 'utm-builder'
   | 'http-status'
   | 'subnet-calculator'
   | 'chmod-calculator'
@@ -697,6 +698,17 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-04',
   },
   {
+    id: 'utm-builder',
+    path: '/utm-builder/',
+    title: 'UTM builder - tag URLs for campaigns | toolspace',
+    description:
+      'Add utm_source, utm_medium and utm_campaign to one URL or a list. Keeps other parameters, cleans the values and warns about naming mistakes. Free.',
+    name: 'UTM builder',
+    blurb: 'Tag URLs with UTM campaign parameters.',
+    priority: 0.6,
+    lastmod: '2026-12-04',
+  },
+  {
     id: 'http-status',
     path: '/http-status-codes/',
     title: 'HTTP status codes - list and meanings | toolspace',
@@ -1045,6 +1057,7 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
   'mock-json': ['fake data', 'test data', 'dummy json', 'mock api', 'faker'],
   'meta-tag-generator': ['open graph', 'og tags', 'twitter card', 'meta description'],
   'robots-txt': ['robots', 'crawler', 'disallow', 'user-agent'],
+  'utm-builder': ['utm', 'utm builder', 'campaign url', 'utm_source', 'google analytics'],
   'json-ld': ['json-ld', 'json ld', 'schema markup', 'structured data', 'schema.org'],
   'serp-preview': ['serp', 'snippet preview', 'title length', 'meta description length', 'google preview'],
   'sitemap-xml': ['sitemap', 'sitemap.xml', 'xml sitemap', 'sitemap index', 'seo'],
