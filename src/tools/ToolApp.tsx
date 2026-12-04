@@ -36,6 +36,7 @@ const TOOLS = {
   'uuid-generator': lazy(() => import('./UuidTool')),
   'hash-generator': lazy(() => import('./HashTool')),
   'cron-generator': lazy(() => import('./CronTool')),
+  'sitemap-xml': lazy(() => import('./SitemapTool')),
   'slug-generator': lazy(() => import('./SlugTool')),
   'number-base-converter': lazy(() => import('./NumberBaseTool')),
   'html-entities': lazy(() => import('./HtmlEntityTool')),
