@@ -9,6 +9,7 @@ import json_ld from './json-ld';
 import csp_builder from './csp-builder';
 import spf_dmarc from './spf-dmarc';
 import ab_test from './ab-test';
+import exif_remover from './exif-remover';
 import utm_builder from './utm-builder';
 import slug_generator from './slug-generator';
 import number_base_converter from './number-base-converter';
@@ -54,6 +55,7 @@ export const NEW_TOOL_CONTENT = {
   'csp-builder': csp_builder,
   'spf-dmarc': spf_dmarc,
   'ab-test': ab_test,
+  'exif-remover': exif_remover,
   'utm-builder': utm_builder,
   'slug-generator': slug_generator,
   'number-base-converter': number_base_converter,
