@@ -8,6 +8,7 @@ import serp_preview from './serp-preview';
 import json_ld from './json-ld';
 import csp_builder from './csp-builder';
 import spf_dmarc from './spf-dmarc';
+import ab_test from './ab-test';
 import utm_builder from './utm-builder';
 import slug_generator from './slug-generator';
 import number_base_converter from './number-base-converter';
@@ -52,6 +53,7 @@ export const NEW_TOOL_CONTENT = {
   'json-ld': json_ld,
   'csp-builder': csp_builder,
   'spf-dmarc': spf_dmarc,
+  'ab-test': ab_test,
   'utm-builder': utm_builder,
   'slug-generator': slug_generator,
   'number-base-converter': number_base_converter,
