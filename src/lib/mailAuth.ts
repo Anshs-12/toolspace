@@ -1,4 +1,4 @@
-/** Build, read and check SPF and DMARC TXT records. Rules follow RFC 7208 (SPF) and RFC 7489 (DMARC). */
+/** Build, read and check SPF and DMARC TXT records. Rules follow RFC 7208 (SPF) and RFC 7489 (DMARC; RFC 9989 replaced RFC 7489). */
 
 export type Level = 'error' | 'warn' | 'note';
 export interface Finding {
@@ -127,23 +127,20 @@ export function checkSpf(text: string): Finding[] {
 export interface DmarcForm {
   p: 'none' | 'quarantine' | 'reject';
   sp: '' | 'none' | 'quarantine' | 'reject';
-  pct: string;
   rua: string; // addresses, one per line
   ruf: string;
   adkim: '' | 'r' | 's';
   aspf: '' | 'r' | 's';
   fo: string;
-  ri: string;
 }
-export const DMARC_EMPTY: DmarcForm = { p: 'none', sp: '', pct: '', rua: '', ruf: '', adkim: '', aspf: '', fo: '', ri: '' };
-export const DMARC_EXAMPLE: DmarcForm = { p: 'quarantine', sp: '', pct: '25', rua: 'dmarc-reports@example.com', ruf: '', adkim: '', aspf: '', fo: '', ri: '' };
+export const DMARC_EMPTY: DmarcForm = { p: 'none', sp: '', rua: '', ruf: '', adkim: '', aspf: '', fo: '' };
+export const DMARC_EXAMPLE: DmarcForm = { p: 'quarantine', sp: '', rua: 'dmarc-reports@example.com', ruf: '', adkim: '', aspf: '', fo: '' };
 
 const uri = (a: string) => (/^[a-z][a-z0-9+.-]*:/i.test(a) ? a : `mailto:${a}`);
 
 export function buildDmarc(d: DmarcForm): string {
   const parts = ['v=DMARC1', `p=${d.p}`];
   if (d.sp) parts.push(`sp=${d.sp}`);
-  if (d.pct.trim() !== '') parts.push(`pct=${d.pct.trim()}`);
   const rua = lines(d.rua).map(uri);
   const ruf = lines(d.ruf).map(uri);
   if (rua.length) parts.push(`rua=${rua.join(',')}`);
@@ -151,7 +148,6 @@ export function buildDmarc(d: DmarcForm): string {
   if (d.adkim) parts.push(`adkim=${d.adkim}`);
   if (d.aspf) parts.push(`aspf=${d.aspf}`);
   if (d.fo.trim()) parts.push(`fo=${d.fo.trim()}`);
-  if (d.ri.trim()) parts.push(`ri=${d.ri.trim()}`);
   return parts.join('; ');
 }
 
@@ -176,17 +172,21 @@ export function readDmarc(text: string): DmarcForm | null {
   return {
     p: pol(get('p'), false) as DmarcForm['p'],
     sp: pol(get('sp'), true) as DmarcForm['sp'],
-    pct: get('pct'),
     rua: get('rua').split(',').map((x) => x.trim().replace(/^mailto:/i, '')).filter(Boolean).join('\n'),
     ruf: get('ruf').split(',').map((x) => x.trim().replace(/^mailto:/i, '')).filter(Boolean).join('\n'),
     adkim: (['r', 's'].includes(get('adkim').toLowerCase()) ? get('adkim').toLowerCase() : '') as DmarcForm['adkim'],
     aspf: (['r', 's'].includes(get('aspf').toLowerCase()) ? get('aspf').toLowerCase() : '') as DmarcForm['aspf'],
     fo: get('fo'),
-    ri: get('ri'),
   };
 }
 
-const KNOWN_TAGS = ['v', 'p', 'sp', 'pct', 'rua', 'ruf', 'adkim', 'aspf', 'fo', 'ri', 'rf'];
+const KNOWN_TAGS = ['v', 'p', 'sp', 'rua', 'ruf', 'adkim', 'aspf', 'fo', 'np', 'psd', 't'];
+/** Tags RFC 7489 defined that RFC 9989 dropped; IANA lists them as historic. */
+const HISTORIC_TAGS: Record<string, string> = {
+  pct: 'pct (sampling rate) is listed as historic. RFC 9989, which replaces RFC 7489, removed it. Do not count on it to apply the policy to only part of your mail. The t tag (t=y) is the test mode it defines instead.',
+  ri: 'ri (report interval) is listed as historic. RFC 9989 removed it.',
+  rf: 'rf (failure report format) is listed as historic. RFC 9989 removed it.',
+};
 
 export function checkDmarc(text: string): Finding[] {
   const f: Finding[] = [];
@@ -203,11 +203,6 @@ export function checkDmarc(text: string): Finding[] {
   else if (p.toLowerCase() === 'none') f.push({ level: 'note', message: 'p=none asks receivers to take no action. It is what people use to collect reports first. It does not protect your domain from spoofing yet.' });
   const sp = get('sp');
   if (sp !== undefined && !['none', 'quarantine', 'reject'].includes(sp.toLowerCase())) f.push({ level: 'error', message: `sp=${sp} is not a valid policy. Use none, quarantine or reject.` });
-  const pct = get('pct');
-  if (pct !== undefined) {
-    if (!/^\d+$/.test(pct) || Number(pct) > 100) f.push({ level: 'error', message: 'pct must be a whole number from 0 to 100.' });
-    else if (Number(pct) < 100) f.push({ level: 'note', message: `pct=${pct} applies the policy to ${pct}% of mail that fails. RFC 7489 describes pct as a way to roll enforcement out slowly.` });
-  }
   for (const k of ['adkim', 'aspf']) {
     const v = get(k);
     if (v !== undefined && !['r', 's'].includes(v.toLowerCase())) f.push({ level: 'error', message: `${k} must be r (relaxed) or s (strict).` });
@@ -221,9 +216,8 @@ export function checkDmarc(text: string): Finding[] {
   }
   if (get('rua') === undefined) f.push({ level: 'note', message: 'No rua. Without it receivers do not send aggregate reports, so you will not see who sends as your domain.' });
   if (get('fo') !== undefined && get('ruf') === undefined) f.push({ level: 'warn', message: 'fo is ignored when there is no ruf address.' });
-  const ri = get('ri');
-  if (ri !== undefined && !/^\d+$/.test(ri)) f.push({ level: 'error', message: 'ri must be a number of seconds.' });
-  for (const x of t) if (!KNOWN_TAGS.includes(x.k)) f.push({ level: 'note', message: `Tag "${x.k}" is not one this tool knows. Receivers ignore unknown tags.` });
+  for (const x of t) if (HISTORIC_TAGS[x.k]) f.push({ level: 'warn', message: HISTORIC_TAGS[x.k] });
+  for (const x of t) if (!KNOWN_TAGS.includes(x.k) && !HISTORIC_TAGS[x.k]) f.push({ level: 'note', message: `Tag "${x.k}" is not one this tool knows. Receivers ignore unknown tags.` });
   if (!f.some((x) => x.level !== 'note')) f.unshift({ level: 'note', message: 'No errors or warnings in the record text.' });
   return f;
 }
