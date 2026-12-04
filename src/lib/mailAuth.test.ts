@@ -46,11 +46,11 @@ describe('spf', () => {
 describe('dmarc', () => {
   it('builds with defaults left out', () => {
     expect(buildDmarc(DMARC_EMPTY)).toBe('v=DMARC1; p=none');
-    expect(buildDmarc(DMARC_EXAMPLE)).toBe('v=DMARC1; p=quarantine; pct=25; rua=mailto:dmarc-reports@example.com');
+    expect(buildDmarc(DMARC_EXAMPLE)).toBe('v=DMARC1; p=quarantine; rua=mailto:dmarc-reports@example.com');
     expect(buildDmarc({ ...DMARC_EMPTY, p: 'reject', rua: 'a@x.com\nb@x.com', adkim: 's', fo: '1', ruf: 'f@x.com' })).toBe('v=DMARC1; p=reject; rua=mailto:a@x.com,mailto:b@x.com; ruf=mailto:f@x.com; adkim=s; fo=1');
   });
   it('reads a record back', () => {
-    expect(readDmarc('v=DMARC1; p=reject; sp=none; pct=50; rua=mailto:a@x.com,mailto:b@x.com; aspf=s')).toMatchObject({ p: 'reject', sp: 'none', pct: '50', rua: 'a@x.com\nb@x.com', aspf: 's' });
+    expect(readDmarc('v=DMARC1; p=reject; sp=none; rua=mailto:a@x.com,mailto:b@x.com; aspf=s')).toMatchObject({ p: 'reject', sp: 'none', rua: 'a@x.com\nb@x.com', aspf: 's' });
     expect(readDmarc('p=none')).toBeNull();
   });
   it('requires v first and p', () => {
@@ -58,9 +58,16 @@ describe('dmarc', () => {
     expect(has(checkDmarc('v=DMARC1; rua=mailto:a@x.com'), /p is required/)).toBe(true);
     expect(has(checkDmarc('v=DMARC1; p=block'), /not a valid policy/)).toBe(true);
   });
-  it('checks pct, alignment, reporting', () => {
-    expect(has(checkDmarc('v=DMARC1; p=none; pct=150'), /0 to 100/)).toBe(true);
-    expect(has(checkDmarc('v=DMARC1; p=quarantine; pct=25; rua=mailto:a@x.com'), /25%/)).toBe(true);
+  it('warns on historic tags without dropping them from the text', () => {
+    for (const k of ['pct=25', 'ri=86400', 'rf=afrf']) {
+      const out = checkDmarc(`v=DMARC1; p=quarantine; ${k}; rua=mailto:a@x.com`);
+      expect(out.some((x) => x.level === 'warn' && /historic/.test(x.message))).toBe(true);
+      expect(has(out, /not one this tool knows/)).toBe(false);
+    }
+    expect(has(checkDmarc('v=DMARC1; p=none; rua=mailto:a@x.com'), /historic/)).toBe(false);
+    expect(buildDmarc({ ...DMARC_EMPTY, p: 'quarantine' })).not.toMatch(/pct|ri=/);
+  });
+  it('checks alignment, reporting', () => {
     expect(has(checkDmarc('v=DMARC1; p=none; adkim=x'), /adkim must be/)).toBe(true);
     expect(has(checkDmarc('v=DMARC1; p=none; rua=https://x.com/r'), /mailto/)).toBe(true);
     expect(has(checkDmarc('v=DMARC1; p=none; fo=1'), /fo is ignored/)).toBe(true);
