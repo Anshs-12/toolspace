@@ -38,6 +38,7 @@ const TOOLS = {
   'cron-generator': lazy(() => import('./CronTool')),
   'sitemap-xml': lazy(() => import('./SitemapTool')),
   'serp-preview': lazy(() => import('./SerpPreviewTool')),
+  'json-ld': lazy(() => import('./JsonLdTool')),
   'slug-generator': lazy(() => import('./SlugTool')),
   'number-base-converter': lazy(() => import('./NumberBaseTool')),
   'html-entities': lazy(() => import('./HtmlEntityTool')),
