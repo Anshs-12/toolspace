@@ -69,6 +69,7 @@ export type PageId =
   | 'robots-txt'
   | 'llms-txt'
   | 'sitemap-xml'
+  | 'serp-preview'
   | 'http-status'
   | 'subnet-calculator'
   | 'chmod-calculator'
@@ -673,6 +674,17 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-04',
   },
   {
+    id: 'serp-preview',
+    path: '/serp-snippet-preview/',
+    title: 'SERP snippet preview - title and description | toolspace',
+    description:
+      'See how a title and meta description look as a search result on desktop and mobile, with the cut-off measured in pixels. Free, in your browser.',
+    name: 'SERP snippet preview',
+    blurb: 'Preview a title and meta description as a search result.',
+    priority: 0.6,
+    lastmod: '2026-12-04',
+  },
+  {
     id: 'http-status',
     path: '/http-status-codes/',
     title: 'HTTP status codes - list and meanings | toolspace',
@@ -1021,6 +1033,7 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
   'mock-json': ['fake data', 'test data', 'dummy json', 'mock api', 'faker'],
   'meta-tag-generator': ['open graph', 'og tags', 'twitter card', 'meta description'],
   'robots-txt': ['robots', 'crawler', 'disallow', 'user-agent'],
+  'serp-preview': ['serp', 'snippet preview', 'title length', 'meta description length', 'google preview'],
   'sitemap-xml': ['sitemap', 'sitemap.xml', 'xml sitemap', 'sitemap index', 'seo'],
   'llms-txt': ['llms txt', 'llms.txt', 'ai crawler', 'llmstxt', 'ai agents'],
   'http-status': ['404', '500', '301 redirect', 'status code', 'http error'],
