@@ -177,6 +177,7 @@ export const GROUP_COLORS: Record<string, { text: string; tile: string }> = {
   Code: { text: 'text-indigo-600 dark:text-indigo-400', tile: 'bg-indigo-100 dark:bg-indigo-500/15' },
   Image: { text: 'text-fuchsia-600 dark:text-fuchsia-400', tile: 'bg-fuchsia-100 dark:bg-fuchsia-500/15' },
   Web: { text: 'text-teal-600 dark:text-teal-400', tile: 'bg-teal-100 dark:bg-teal-500/15' },
+  Business: { text: 'text-orange-600 dark:text-orange-400', tile: 'bg-orange-100 dark:bg-orange-500/15' },
   Formatters: { text: 'text-cyan-600 dark:text-cyan-400', tile: 'bg-cyan-100 dark:bg-cyan-500/15' },
   Guides: { text: 'text-slate-600 dark:text-slate-300', tile: 'bg-slate-100 dark:bg-slate-500/15' },
 };
