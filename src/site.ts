@@ -72,6 +72,7 @@ export type PageId =
   | 'serp-preview'
   | 'json-ld'
   | 'utm-builder'
+  | 'spf-dmarc'
   | 'csp-builder'
   | 'http-status'
   | 'subnet-calculator'
@@ -721,6 +722,17 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-04',
   },
   {
+    id: 'spf-dmarc',
+    path: '/spf-dmarc-generator/',
+    title: 'SPF and DMARC record generator and checker | toolspace',
+    description:
+      'Build an SPF or DMARC TXT record, or paste yours to check it. Counts SPF lookups against the limit of 10 and flags weak settings. Free, in your browser.',
+    name: 'SPF and DMARC generator',
+    blurb: 'Build and check SPF and DMARC records.',
+    priority: 0.6,
+    lastmod: '2026-12-04',
+  },
+  {
     id: 'http-status',
     path: '/http-status-codes/',
     title: 'HTTP status codes - list and meanings | toolspace',
@@ -1070,6 +1082,7 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
   'meta-tag-generator': ['open graph', 'og tags', 'twitter card', 'meta description'],
   'robots-txt': ['robots', 'crawler', 'disallow', 'user-agent'],
   'csp-builder': ['csp', 'content security policy', 'security headers', 'unsafe-inline', 'script-src'],
+  'spf-dmarc': ['spf', 'dmarc', 'email authentication', 'txt record', 'spf record'],
   'utm-builder': ['utm', 'utm builder', 'campaign url', 'utm_source', 'google analytics'],
   'json-ld': ['json-ld', 'json ld', 'schema markup', 'structured data', 'schema.org'],
   'serp-preview': ['serp', 'snippet preview', 'title length', 'meta description length', 'google preview'],
