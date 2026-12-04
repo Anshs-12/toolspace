@@ -72,6 +72,7 @@ export type PageId =
   | 'serp-preview'
   | 'json-ld'
   | 'utm-builder'
+  | 'startup-metrics'
   | 'exif-remover'
   | 'ab-test'
   | 'spf-dmarc'
@@ -757,6 +758,17 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-04',
   },
   {
+    id: 'startup-metrics',
+    path: '/startup-metrics-calculator/',
+    title: 'Startup metrics calculator: runway, LTV, churn | toolspace',
+    description:
+      'Runway and burn, MRR and ARR, churn, LTV, break-even and margin in one place. Each card shows its formula. Free, in your browser.',
+    name: 'Startup metrics calculator',
+    blurb: 'Runway, burn, MRR, churn, LTV, break-even and margin.',
+    priority: 0.6,
+    lastmod: '2026-12-04',
+  },
+  {
     id: 'http-status',
     path: '/http-status-codes/',
     title: 'HTTP status codes - list and meanings | toolspace',
@@ -1109,6 +1121,7 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
   'spf-dmarc': ['spf', 'dmarc', 'email authentication', 'txt record', 'spf record'],
   'ab-test': ['ab test', 'a/b test', 'significance', 'conversion rate', 'p-value', 'sample size'],
   'exif-remover': ['exif', 'remove metadata', 'gps', 'strip exif', 'photo privacy'],
+  'startup-metrics': ['runway', 'burn rate', 'mrr', 'arr', 'churn', 'ltv', 'break even', 'saas metrics', 'margin vs markup'],
   'utm-builder': ['utm', 'utm builder', 'campaign url', 'utm_source', 'google analytics'],
   'json-ld': ['json-ld', 'json ld', 'schema markup', 'structured data', 'schema.org'],
   'serp-preview': ['serp', 'snippet preview', 'title length', 'meta description length', 'google preview'],
