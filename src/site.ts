@@ -67,6 +67,7 @@ export type PageId =
   | 'mock-json'
   | 'meta-tag-generator'
   | 'robots-txt'
+  | 'llms-txt'
   | 'http-status'
   | 'subnet-calculator'
   | 'chmod-calculator'
@@ -649,6 +650,17 @@ export const PAGES: Page[] = [
     lastmod: '2026-11-21',
   },
   {
+    id: 'llms-txt',
+    path: '/llms-txt-generator/',
+    title: 'llms.txt generator - build and check a file | toolspace',
+    description:
+      'Build an llms.txt file from a form: name, summary and sections of links for AI agents. Paste a file to check its format. Free, in your browser.',
+    name: 'llms.txt generator',
+    blurb: 'Build and check an llms.txt file.',
+    priority: 0.6,
+    lastmod: '2026-12-04',
+  },
+  {
     id: 'http-status',
     path: '/http-status-codes/',
     title: 'HTTP status codes - list and meanings | toolspace',
@@ -997,6 +1009,7 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
   'mock-json': ['fake data', 'test data', 'dummy json', 'mock api', 'faker'],
   'meta-tag-generator': ['open graph', 'og tags', 'twitter card', 'meta description'],
   'robots-txt': ['robots', 'crawler', 'disallow', 'user-agent'],
+  'llms-txt': ['llms txt', 'llms.txt', 'ai crawler', 'llmstxt', 'ai agents'],
   'http-status': ['404', '500', '301 redirect', 'status code', 'http error'],
   'subnet-calculator': ['cidr', 'ip calculator', 'netmask', 'ipv4', 'subnet mask'],
   'chmod-calculator': ['755', '644', 'file permissions', 'rwx', 'unix permissions'],

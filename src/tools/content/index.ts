@@ -21,6 +21,7 @@ import list_to_sql from './list-to-sql';
 import mock_json from './mock-json';
 import meta_tag_generator from './meta-tag-generator';
 import robots_txt from './robots-txt';
+import llms_txt from './llms-txt';
 import http_status from './http-status';
 import subnet_calculator from './subnet-calculator';
 import chmod_calculator from './chmod-calculator';
@@ -58,6 +59,7 @@ export const NEW_TOOL_CONTENT = {
   'mock-json': mock_json,
   'meta-tag-generator': meta_tag_generator,
   'robots-txt': robots_txt,
+  'llms-txt': llms_txt,
   'http-status': http_status,
   'subnet-calculator': subnet_calculator,
   'chmod-calculator': chmod_calculator,

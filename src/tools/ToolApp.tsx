@@ -53,6 +53,7 @@ const TOOLS = {
   'mock-json': lazy(() => import('./MockDataTool')),
   'meta-tag-generator': lazy(() => import('./MetaTagTool')),
   'robots-txt': lazy(() => import('./RobotsTool')),
+  'llms-txt': lazy(() => import('./LlmsTxtTool')),
   'http-status': lazy(() => import('./HttpStatusTool')),
   'subnet-calculator': lazy(() => import('./SubnetTool')),
   'chmod-calculator': lazy(() => import('./ChmodTool')),
