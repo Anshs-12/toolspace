@@ -180,7 +180,7 @@ export default function MailAuthTool() {
           </StatusLine>
         ))}
         <p className="px-4 py-3 text-[12px] text-faint">
-          The check reads the record text only. It does not look up DNS, so it cannot count the lookups inside included domains or see records you already publish. Rules follow RFC 7208 and RFC 7489. Runs in your browser; nothing is uploaded.
+          The check reads the record text only. It does not look up DNS, so it cannot count the lookups inside included domains or see records you already publish. Rules follow RFC 7208 and RFC 9989. Runs in your browser; nothing is uploaded.
         </p>
       </div>
     </>
