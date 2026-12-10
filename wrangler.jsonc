@@ -2,7 +2,10 @@
 // behind a small worker that redirects the old workers.dev address.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "diffdrop",
+  // The name the deployed Worker actually has. It was "diffdrop" before the
+  // site moved to toolspace.tech; the build was overriding it on every deploy,
+  // so it lives here under the real name now.
+  "name": "toolspace",
   "compatibility_date": "2025-09-01",
   // Nothing about a request is recorded: MCP v1 handles text people paste, so
   // logs, invocation logs and issue reporting are all off. The dashboard's own
