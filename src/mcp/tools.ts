@@ -124,7 +124,15 @@ const CORE_TOOLS: ToolDefinition[] = [
       type: 'object',
       properties: {
         text: { type: 'string', description: 'The JSON text to format.', maxLength: LIMITS.textChars },
-        indent: { type: ['integer', 'string'], enum: [2, 4, 'tab', 'minify'], description: 'Spaces, "tab", or "minify" for one line. Default 2.' },
+        indent: {
+          // anyOf rather than type: ['integer', 'string']: a client that maps schemas onto a
+          // single-type dialect (Gemini function declarations) can reject an array-typed "type".
+          anyOf: [
+            { type: 'integer', enum: [2, 4] },
+            { type: 'string', enum: ['tab', 'minify'] },
+          ],
+          description: 'Spaces, "tab", or "minify" for one line. Default 2.',
+        },
         sortKeys: { type: 'boolean', description: 'Sort object keys. Default true.' },
       },
       required: ['text'],
@@ -283,7 +291,11 @@ const CORE_TOOLS: ToolDefinition[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        value: { type: ['string', 'number'], description: 'A Unix timestamp or a date such as 2026-12-10T09:00:00Z.' },
+        value: {
+          // anyOf for the same reason as json_format's indent: no array-typed "type".
+          anyOf: [{ type: 'string' }, { type: 'number' }],
+          description: 'A Unix timestamp or a date such as 2026-12-10T09:00:00Z.',
+        },
         unit: { type: 'string', enum: TIME_UNITS, description: 'Unit of a numeric timestamp. Default "auto".' },
         timeZone: { type: 'string', description: 'IANA time zone for the local line, such as Asia/Kolkata.' },
       },

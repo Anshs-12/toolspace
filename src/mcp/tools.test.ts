@@ -207,3 +207,41 @@ describe('input bounds', () => {
     expect(result.text).toMatch(/over the 5000 row limit/);
   });
 });
+
+describe('schema portability', () => {
+  // A client that maps tool schemas onto a single-type dialect (Gemini function
+  // declarations are the named case) can reject an array-typed "type", so no
+  // schema the endpoint publishes may contain one.
+  const walk = (node: unknown, path: string, found: string[]): void => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) {
+      node.forEach((item, i) => walk(item, `${path}[${i}]`, found));
+      return;
+    }
+    for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
+      if (key === 'type' && Array.isArray(value)) found.push(`${path}.type`);
+      walk(value, `${path}.${key}`, found);
+    }
+  };
+
+  it('never declares "type" as an array, in any tool', () => {
+    const found: string[] = [];
+    for (const tool of TOOLS) walk(tool.inputSchema, tool.name, found);
+    expect(found).toEqual([]);
+  });
+
+  it('still accepts the same indent values on json_format', () => {
+    expect(text('json_format', { text: '{"a":1}', indent: 2 })).toMatch(/\n {2}"a"/);
+    expect(text('json_format', { text: '{"a":1}', indent: 4 })).toMatch(/\n {4}"a"/);
+    expect(text('json_format', { text: '{"a":1}', indent: 'tab' })).toMatch(/\n\t"a"/);
+    expect(text('json_format', { text: '{"a":1}', indent: 'minify' })).toBe('{"a":1}\n');
+    expect(() => run('json_format', { text: '{"a":1}', indent: 3 })).toThrow(InvalidParams);
+    expect(() => run('json_format', { text: '{"a":1}', indent: 'spaces' })).toThrow(InvalidParams);
+  });
+
+  it('still accepts a string or a number timestamp', () => {
+    expect(text('timestamp_convert', { value: '2026-12-10T09:00:00Z' })).toMatch(/ISO 8601 \(UTC\)/);
+    expect(text('timestamp_convert', { value: 1765357200 })).toMatch(/ISO 8601 \(UTC\)/);
+    expect(() => run('timestamp_convert', { value: true })).toThrow(InvalidParams);
+  });
+});
