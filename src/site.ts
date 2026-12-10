@@ -96,6 +96,7 @@ export type PageId =
   | 'merge-pdf'
   | 'split-pdf'
   | 'organize-pdf'
+  | 'rotate-pdf'
   | 'about'
   | 'contact';
 
@@ -983,6 +984,17 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-10',
   },
   {
+    id: 'rotate-pdf',
+    path: '/rotate-pdf/',
+    title: 'Rotate PDF - turn pages a quarter or half turn | toolspace',
+    description:
+      'Rotate PDF pages a quarter turn left or right, or upside down, all of them or just the ones you list. Pages are copied as they are and it runs in your browser.',
+    name: 'Rotate PDF',
+    blurb: 'Turn pages left, right or upside down.',
+    priority: 0.9,
+    lastmod: '2026-12-10',
+  },
+  {
     id: 'about',
     path: '/about/',
     title: 'About toolspace - free, open source developer tools',
@@ -1223,6 +1235,14 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
     'delete pages from pdf',
     'rotate pdf pages',
     'duplicate pdf page'
+  ],
+  'rotate-pdf': [
+    'rotate pdf',
+    'turn pdf pages',
+    'rotate pdf online',
+    'pdf sideways',
+    'rotate scanned pdf',
+    'upside down pdf'
   ],
   'pdf-page-counter': [
     'pdf page count',

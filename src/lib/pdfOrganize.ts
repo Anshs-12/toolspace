@@ -82,3 +82,15 @@ export async function organizePdf(bytes: Uint8Array, slots: Slot[], opts: { now?
   out.setModificationDate(now);
   return out.save();
 }
+
+/**
+ * The plan for turning a PDF: `ranges` empty turns every page, otherwise only
+ * the pages it lists ("2-4, 7"). Reads the ranges with the splitter's parser so
+ * a typo gets the same plain message.
+ */
+export function rotateSlots(pageCount: number, turn: number, ranges: string, parse: (input: string, pageCount: number) => number[]): Slot[] {
+  const slots = defaultSlots(pageCount);
+  if (!ranges.trim()) return slots.map((slot) => ({ ...slot, turn }));
+  const pages = new Set(parse(ranges, pageCount));
+  return slots.map((slot) => (pages.has(slot.source) ? { ...slot, turn } : slot));
+}

@@ -245,3 +245,29 @@ test('organize PDF deletes, duplicates and turns pages, then saves the result', 
   expect(outgoing).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('rotate PDF turns every page, or only the pages listed', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/rotate-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('rotate-source')).toContainText('5 pages');
+  await expect(page.getByText('Turns 5 pages a quarter turn to the right')).toBeVisible();
+
+  const [all] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
+  expect(all.suggestedFilename()).toBe('report-rotated.pdf');
+  const every = await readPdfInfo(new Uint8Array(readFileSync((await all.path())!)));
+  expect(every.pageCount).toBe(5);
+
+  await page.getByLabel('Only these pages').fill('2-3');
+  await expect(page.getByText('Turns 2 pages a quarter turn to the right')).toBeVisible();
+  await page.getByRole('button', { name: 'Upside down' }).click();
+  await expect(page.getByText('Turns 2 pages upside down')).toBeVisible();
+
+  await page.getByLabel('Only these pages').fill('9');
+  await expect(page.getByText('Those pages are not in this PDF')).toBeVisible();
+
+  expect(outgoing).toEqual([]);
+  expect(errors).toEqual([]);
+});
