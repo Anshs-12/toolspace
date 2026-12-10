@@ -4,6 +4,14 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "diffdrop",
   "compatibility_date": "2025-09-01",
+  // Nothing about a request is recorded: MCP v1 handles text people paste, so
+  // logs, invocation logs and issue reporting are all off. The dashboard's own
+  // settings can differ from this file; check it after every deploy.
+  "observability": {
+    "enabled": false,
+    "logs": { "enabled": false, "invocation_logs": false },
+    "issues": { "enabled": false }
+  },
   // Redirects diffdrop.anshx12.workers.dev to https://toolspace.tech (301)
   "main": "./src/worker.ts",
   // Keep the workers.dev address reachable, so old links hit the redirect

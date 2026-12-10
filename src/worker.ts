@@ -13,6 +13,7 @@
 import { OLD_HOST, PAGES, SITE_URL } from './site';
 import { CATALOG_PATH, markdownFile, pageForApiPath, pageForMarkdownPath, prefersMarkdown } from './lib/md/negotiate';
 import { CORS, MARKDOWN_CACHE, markdownNotFound, markdownResponse, optionsResponse } from './lib/md/http';
+import { MCP_PATH, handleMcp } from './mcp/server';
 
 interface Env {
   ASSETS: { fetch: (request: Request) => Promise<Response> };
@@ -53,6 +54,8 @@ export default {
       return Response.redirect(`${SITE_URL}${url.pathname}${url.search}`, 301);
     }
     const { pathname } = url;
+    // The MCP endpoint (src/mcp/server.ts): stateless, JSON in and out, no assets involved
+    if (pathname === MCP_PATH) return handleMcp(request);
     const read = request.method === 'GET' || request.method === 'HEAD';
 
     // Markdown: /api/md/…, then anything ending in .md (the site has no real .md files)
