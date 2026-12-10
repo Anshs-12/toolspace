@@ -46,6 +46,8 @@ import email_extractor from './email-extractor';
 import user_agent_parser from './user-agent-parser';
 import jsonpath_tester from './jsonpath-tester';
 import image_to_pdf from './image-to-pdf';
+import pdf_page_counter from './pdf-page-counter';
+import merge_pdf from './merge-pdf';
 
 export const NEW_TOOL_CONTENT = {
   'uuid-generator': uuid_generator,
@@ -94,4 +96,6 @@ export const NEW_TOOL_CONTENT = {
   'user-agent-parser': user_agent_parser,
   'jsonpath-tester': jsonpath_tester,
   'image-to-pdf': image_to_pdf,
+  'pdf-page-counter': pdf_page_counter,
+  'merge-pdf': merge_pdf,
 } satisfies Record<string, ToolContent>;

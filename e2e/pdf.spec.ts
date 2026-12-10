@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { trackErrors, trackOutgoing } from './helpers';
+import { readPdfInfo } from '../src/lib/pdfInfo';
 
 /**
  * Adds pictures through the file input, drawn here so the test needs no files.
@@ -94,5 +95,69 @@ test('image to PDF builds a PDF from the example pictures, and pages can be reor
 
   const bytes = await downloadPdf(page);
   expect(bytes.toString('latin1').match(/\/Type \/Page\b/g)).toHaveLength(2);
+  expect(errors).toEqual([]);
+});
+
+test('PDF page counter reads a PDF made in the browser', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/pdf-page-counter/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  const file = page.getByTestId('pdf-file');
+  await expect(file).toHaveCount(1);
+  await expect(file).toContainText('sample.pdf');
+  await expect(file).toContainText('3 pages');
+  await expect(file).toContainText('PDF 1.4');
+  await expect(file).toContainText('Encrypted');
+  await expect(file).toContainText('PDF/ANot stated');
+  // A4 both ways up, because the sample pictures are wide, tall and square
+  await expect(file).toContainText('595.3 × 841.9 pt');
+  await expect(file).toContainText('841.9 × 595.3 pt');
+  await expect(file.getByRole('row')).toHaveCount(4); // header plus three pages
+  await expect(file).toContainText('toolspace.tech');
+
+  expect(outgoing).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('PDF page counter says so when a file is not a PDF', async ({ page }) => {
+  await page.goto('/pdf-page-counter/', { waitUntil: 'networkidle' });
+  await page.getByLabel('Choose a PDF').setInputFiles({ name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('this is not a pdf at all') });
+  const file = page.getByTestId('pdf-file');
+  await expect(file).toContainText('notes.pdf');
+  await expect(file).toContainText('does not start like a PDF');
+});
+
+async function downloadMerged(page: Page): Promise<Buffer> {
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download merged PDF' }).click()]);
+  const path = await download.path();
+  expect(path).toBeTruthy();
+  return readFileSync(path!);
+}
+
+test('merge PDF joins the files in the order they are listed', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/merge-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('merge-item')).toHaveCount(2);
+  await expect(page.getByTestId('merge-summary')).toContainText('2 files · 5 pages');
+
+  const first = await downloadMerged(page);
+  // pdf-lib writes compressed object streams, so the pages are read back with the reader
+  const merged = await readPdfInfo(new Uint8Array(first));
+  expect(merged.pageCount).toBe(5);
+  expect(merged.sizes.map((s) => Math.round(s.width)).sort()).toEqual([595, 842]);
+
+  // Moving a file changes the order but not the count
+  await page.getByRole('button', { name: 'Move second.pdf up' }).click();
+  await expect(page.getByTestId('merge-item').first()).toContainText('second.pdf');
+  await expect(page.getByTestId('merge-summary')).toContainText('2 files · 5 pages');
+  const reordered = await downloadMerged(page);
+  expect((await readPdfInfo(new Uint8Array(reordered))).pageCount).toBe(5);
+
+  expect(outgoing).toEqual([]);
   expect(errors).toEqual([]);
 });

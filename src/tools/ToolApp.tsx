@@ -78,6 +78,8 @@ const TOOLS = {
   'user-agent-parser': lazy(() => import('./UserAgentTool')),
   'jsonpath-tester': lazy(() => import('./JsonPathTool')),
   'image-to-pdf': lazy(() => import('./ImageToPdfTool')),
+  'pdf-page-counter': lazy(() => import('./PdfPageCounterTool')),
+  'merge-pdf': lazy(() => import('./MergePdfTool')),
 } satisfies Record<ToolId, unknown>;
 
 /** Keeps a failing tool from blanking the page: shows what happened and a way back. */

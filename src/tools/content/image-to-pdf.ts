@@ -47,7 +47,7 @@ const content: ToolContent = {
       about: 'the A4, Letter and Legal measurements the page sizes come from',
     },
   ],
-  related: ['image-compressor', 'image-resizer', 'exif-remover'],
+  related: ['pdf-page-counter', 'image-compressor', 'image-resizer', 'exif-remover'],
 };
 
 export default content;
