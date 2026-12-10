@@ -4,6 +4,8 @@
  * into the file unchanged, and everything else is re-encoded before it gets here.
  */
 
+import { planGrid, type GridFit } from './pdfGrid';
+
 /** Page sizes in PDF points (1/72 inch): ISO A4 and the two US sheets. */
 export const PAGE_SIZES = {
   a4: { width: 595.28, height: 841.89 },
@@ -182,6 +184,8 @@ export interface PdfOptions {
   title?: string;
   /** For /CreationDate; a fixed date makes the output reproducible. */
   now?: Date;
+  /** Several pictures per sheet, in a grid. Ignored when the page is cut to the picture. */
+  grid?: { columns: number; rows: number; fit: GridFit };
 }
 
 const ENCODER = new TextEncoder();
@@ -208,13 +212,66 @@ export function pdfDate(d: Date): string {
   return `D:${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}+00'00'`;
 }
 
+/** One picture on a page: where it goes, and the cell it is clipped to when it overflows. */
+interface PlacedImage {
+  img: PdfImage;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  clip?: { x: number; y: number; width: number; height: number };
+}
+
+interface PlannedPage {
+  width: number;
+  height: number;
+  items: PlacedImage[];
+}
+
 /**
- * Builds a PDF with one page per image. Structure objects come first (catalog,
- * info, page tree), then three objects per page: the page, its content stream
- * and the image itself.
+ * Works out the pages: one page per picture by default, or a grid of pictures
+ * per sheet when `grid` is set, flowing onto further pages as needed. A page
+ * cut to the picture cannot hold a grid, so the grid is ignored there.
+ */
+function planPages(images: PdfImage[], opts: PdfOptions): PlannedPage[] {
+  const grid = opts.grid;
+  if (grid && opts.size !== 'fit') {
+    const perPage = grid.columns * grid.rows;
+    // 'auto' has no picture to follow in a grid, so it means portrait
+    return planGrid(images, {
+      columns: grid.columns,
+      rows: grid.rows,
+      fit: grid.fit,
+      size: opts.size,
+      orientation: opts.orientation,
+      margin: opts.margin,
+    }).map((page, p) => ({
+      width: page.width,
+      height: page.height,
+      items: page.slots.map((slot, i) => ({
+        img: images[p * perPage + i]!,
+        x: slot.image.x,
+        y: slot.image.y,
+        width: slot.image.width,
+        height: slot.image.height,
+        clip: slot.clip ? slot.cell : undefined,
+      })),
+    }));
+  }
+  return images.map((img) => {
+    const at = placeImage(img.width, img.height, opts);
+    return { width: at.pageWidth, height: at.pageHeight, items: [{ img, x: at.x, y: at.y, width: at.width, height: at.height }] };
+  });
+}
+
+/**
+ * Builds a PDF from the pictures. Structure objects come first (catalog, info,
+ * page tree), then for each page its page object, its content stream and the
+ * image objects the page draws.
  */
 export function buildImagePdf(images: PdfImage[], opts: PdfOptions): Uint8Array {
   if (!images.length) throw new Error('There is nothing to put in the PDF');
+  const pages = planPages(images, opts);
   const parts: Uint8Array[] = [];
   let length = 0;
   const push = (b: Uint8Array) => {
@@ -227,10 +284,17 @@ export function buildImagePdf(images: PdfImage[], opts: PdfOptions): Uint8Array 
     offsets[num] = length;
     text(`${num} 0 obj\n`);
   };
-  const pageNum = (i: number) => 4 + i * 3;
-  const contentNum = (i: number) => 5 + i * 3;
-  const imageNum = (i: number) => 6 + i * 3;
-  const total = 3 + images.length * 3;
+
+  // Number the objects: 1 catalog, 2 info, 3 page tree, then page, content and
+  // one object per picture on that page, in that order.
+  let next = 4;
+  const numbered = pages.map((page) => {
+    const pageNum = next++;
+    const contentNum = next++;
+    const imageNums = page.items.map(() => next++);
+    return { page, pageNum, contentNum, imageNums };
+  });
+  const total = next - 1;
 
   text('%PDF-1.4\n');
   // The four bytes over 127 that tell tools this file is binary
@@ -245,30 +309,38 @@ export function buildImagePdf(images: PdfImage[], opts: PdfOptions): Uint8Array 
   text(`<< ${info.join(' ')} >>\nendobj\n`);
 
   object(3);
-  const kids = images.map((_, i) => `${pageNum(i)} 0 R`).join(' ');
-  text(`<< /Type /Pages /Kids [${kids}] /Count ${images.length} >>\nendobj\n`);
+  const kids = numbered.map((n) => `${n.pageNum} 0 R`).join(' ');
+  text(`<< /Type /Pages /Kids [${kids}] /Count ${numbered.length} >>\nendobj\n`);
 
-  images.forEach((img, i) => {
-    const at = placeImage(img.width, img.height, opts);
-
-    object(pageNum(i));
+  numbered.forEach(({ page, pageNum, contentNum, imageNums }) => {
+    object(pageNum);
+    const xobjects = imageNums.map((num, i) => `/Im${i} ${num} 0 R`).join(' ');
     text(
-      `<< /Type /Page /Parent 3 0 R /MediaBox [0 0 ${two(at.pageWidth)} ${two(at.pageHeight)}] ` +
-        `/Resources << /XObject << /Im0 ${imageNum(i)} 0 R >> >> /Contents ${contentNum(i)} 0 R >>\nendobj\n`,
+      `<< /Type /Page /Parent 3 0 R /MediaBox [0 0 ${two(page.width)} ${two(page.height)}] ` +
+        `/Resources << /XObject << ${xobjects} >> >> /Contents ${contentNum} 0 R >>\nendobj\n`,
     );
 
-    const content = `q\n${two(at.width)} 0 0 ${two(at.height)} ${two(at.x)} ${two(at.y)} cm\n/Im0 Do\nQ\n`;
-    object(contentNum(i));
+    // Each picture is drawn in its own graphics state, clipped to its cell when
+    // it is larger than the cell.
+    const content = page.items
+      .map((item, i) => {
+        const clip = item.clip ? `${two(item.clip.x)} ${two(item.clip.y)} ${two(item.clip.width)} ${two(item.clip.height)} re W n\n` : '';
+        return `q\n${clip}${two(item.width)} 0 0 ${two(item.height)} ${two(item.x)} ${two(item.y)} cm\n/Im${i} Do\nQ\n`;
+      })
+      .join('');
+    object(contentNum);
     text(`<< /Length ${content.length} >>\nstream\n${content}endstream\nendobj\n`);
 
-    object(imageNum(i));
-    const space = img.components === 1 ? '/DeviceGray' : '/DeviceRGB';
-    text(
-      `<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace ${space} ` +
-        `/BitsPerComponent 8 /Filter /${img.filter ?? 'DCTDecode'} /Length ${img.data.length} >>\nstream\n`,
-    );
-    push(img.data);
-    text('\nendstream\nendobj\n');
+    page.items.forEach((item, i) => {
+      object(imageNums[i]!);
+      const space = item.img.components === 1 ? '/DeviceGray' : '/DeviceRGB';
+      text(
+        `<< /Type /XObject /Subtype /Image /Width ${item.img.width} /Height ${item.img.height} /ColorSpace ${space} ` +
+          `/BitsPerComponent 8 /Filter /${item.img.filter ?? 'DCTDecode'} /Length ${item.img.data.length} >>\nstream\n`,
+      );
+      push(item.img.data);
+      text('\nendstream\nendobj\n');
+    });
   });
 
   const xref = length;
