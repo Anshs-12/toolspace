@@ -271,3 +271,28 @@ test('rotate PDF turns every page, or only the pages listed', async ({ page }) =
   expect(outgoing).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('delete PDF pages removes the pages listed, or keeps only them', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/delete-pdf-pages/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('delete-source')).toContainText('5 pages');
+  await page.getByRole('textbox', { name: 'Pages' }).fill('2, 4-5');
+  await expect(page.getByText('2 of 5 pages kept')).toBeVisible();
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
+  expect(download.suggestedFilename()).toBe('report-edited.pdf');
+  expect((await readPdfInfo(new Uint8Array(readFileSync((await download.path())!)))).pageCount).toBe(2);
+
+  await page.getByRole('radio', { name: 'Keep only these pages' }).click();
+  await expect(page.getByText('3 of 5 pages kept')).toBeVisible();
+  await page.getByRole('radio', { name: 'Delete these pages' }).click();
+  await page.getByRole('textbox', { name: 'Pages' }).fill('1-5');
+  await expect(page.getByText('That would leave no pages')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save PDF' })).toBeDisabled();
+
+  expect(outgoing).toEqual([]);
+  expect(errors).toEqual([]);
+});

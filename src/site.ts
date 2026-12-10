@@ -97,6 +97,7 @@ export type PageId =
   | 'split-pdf'
   | 'organize-pdf'
   | 'rotate-pdf'
+  | 'delete-pdf-pages'
   | 'about'
   | 'contact';
 
@@ -988,10 +989,21 @@ export const PAGES: Page[] = [
     path: '/rotate-pdf/',
     title: 'Rotate PDF - turn pages a quarter or half turn | toolspace',
     description:
-      'Rotate PDF pages a quarter turn left or right, or upside down, all of them or just the ones you list. Pages are copied as they are and it runs in your browser.',
+      'Rotate PDF pages a quarter turn left or right, or upside down: all of them, or just the ones you list. Runs in your browser, nothing is uploaded.',
     name: 'Rotate PDF',
     blurb: 'Turn pages left, right or upside down.',
     priority: 0.9,
+    lastmod: '2026-12-10',
+  },
+  {
+    id: 'delete-pdf-pages',
+    path: '/delete-pdf-pages/',
+    title: 'Delete PDF pages - remove or keep pages | toolspace',
+    description:
+      'Delete pages from a PDF, or keep only the ones you want, and save a new file. Pages are copied as they are, so nothing is re-encoded. Runs in your browser.',
+    name: 'Delete PDF pages',
+    blurb: 'Remove pages, or keep only the ones you want.',
+    priority: 0.85,
     lastmod: '2026-12-10',
   },
   {
@@ -1243,6 +1255,14 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
     'pdf sideways',
     'rotate scanned pdf',
     'upside down pdf'
+  ],
+  'delete-pdf-pages': [
+    'delete pdf pages',
+    'remove pages from pdf',
+    'delete page from pdf',
+    'remove pdf page',
+    'keep only some pages pdf',
+    'cut pages out of pdf'
   ],
   'pdf-page-counter': [
     'pdf page count',

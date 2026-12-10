@@ -51,6 +51,7 @@ import merge_pdf from './merge-pdf';
 import split_pdf from './split-pdf';
 import organize_pdf from './organize-pdf';
 import rotate_pdf from './rotate-pdf';
+import delete_pdf_pages from './delete-pdf-pages';
 
 export const NEW_TOOL_CONTENT = {
   'uuid-generator': uuid_generator,
@@ -104,4 +105,5 @@ export const NEW_TOOL_CONTENT = {
   'split-pdf': split_pdf,
   'organize-pdf': organize_pdf,
   'rotate-pdf': rotate_pdf,
+  'delete-pdf-pages': delete_pdf_pages,
 } satisfies Record<string, ToolContent>;
