@@ -94,6 +94,7 @@ export type PageId =
   | 'image-to-pdf'
   | 'pdf-page-counter'
   | 'merge-pdf'
+  | 'split-pdf'
   | 'about'
   | 'contact';
 
@@ -959,6 +960,17 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-10',
   },
   {
+    id: 'split-pdf',
+    path: '/split-pdf/',
+    title: 'Split PDF - ranges, every N pages, extract pages | toolspace',
+    description:
+      'Split a PDF into separate files by page ranges, every N pages or one file per page, or extract chosen pages into one PDF. Runs in your browser.',
+    name: 'Split PDF',
+    blurb: 'Split by ranges, every N pages, or one file per page.',
+    priority: 0.9,
+    lastmod: '2026-12-10',
+  },
+  {
     id: 'about',
     path: '/about/',
     title: 'About toolspace - free, open source developer tools',
@@ -1183,6 +1195,14 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
     'pdf merger',
     'append pdf',
     'two pdfs into one'
+  ],
+  'split-pdf': [
+    'split pdf',
+    'pdf splitter',
+    'split pdf pages',
+    'extract pages from pdf',
+    'separate pdf pages',
+    'pdf page ranges'
   ],
   'pdf-page-counter': [
     'pdf page count',
