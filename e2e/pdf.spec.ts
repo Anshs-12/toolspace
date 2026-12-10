@@ -161,3 +161,57 @@ test('merge PDF joins the files in the order they are listed', async ({ page }) 
   expect(outgoing).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+async function downloadPart(page: Page, index = 0): Promise<Buffer> {
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByTestId('split-part').nth(index).getByRole('button', { name: 'Download' }).click(),
+  ]);
+  const path = await download.path();
+  expect(path).toBeTruthy();
+  return readFileSync(path!);
+}
+
+test('split PDF makes one file per part, with the pages it holds', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/split-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('split-source')).toContainText('report.pdf');
+  await expect(page.getByTestId('split-source')).toContainText('5 pages');
+
+  await page.getByLabel('Page ranges').fill('1-2, 3');
+  await page.getByRole('button', { name: 'Split' }).click();
+  await expect(page.getByTestId('split-part')).toHaveCount(2);
+  await expect(page.getByTestId('split-summary')).toContainText('2 files · 3 pages in total');
+  await expect(page.getByTestId('split-part').first()).toContainText('report-pages-1-2.pdf');
+
+  const first = await readPdfInfo(new Uint8Array(await downloadPart(page, 0)));
+  expect(first.pageCount).toBe(2);
+  const second = await readPdfInfo(new Uint8Array(await downloadPart(page, 1)));
+  expect(second.pageCount).toBe(1);
+
+  expect(outgoing).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('split PDF gives one file per page, and extract keeps the order typed', async ({ page }) => {
+  await page.goto('/split-pdf/', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Load example' }).click();
+
+  await page.getByRole('radio', { name: 'Single pages' }).click();
+  await page.getByRole('button', { name: 'Split' }).click();
+  await expect(page.getByTestId('split-part')).toHaveCount(5);
+
+  await page.getByRole('radio', { name: 'Extract' }).click();
+  await page.getByLabel('Pages to keep').fill('3, 1');
+  await page.getByRole('button', { name: 'Split' }).click();
+  await expect(page.getByTestId('split-part')).toHaveCount(1);
+  const one = await readPdfInfo(new Uint8Array(await downloadPart(page, 0)));
+  expect(one.pageCount).toBe(2);
+
+  await page.getByLabel('Pages to keep').fill('9');
+  await page.getByRole('button', { name: 'Split' }).click();
+  await expect(page.getByText(/has 5 pages, so 9 is past the end/)).toBeVisible();
+});

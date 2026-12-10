@@ -48,7 +48,21 @@ export function trackOutgoing(page: Page): string[] {
 /** Collect console errors and uncaught exceptions for the whole test. */
 export function trackErrors(page: Page): string[] {
   const errors: string[] = [];
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('console', (m) => {
+    if (m.type() !== 'error') return;
+    const text = m.text();
+    // A resource on someone else's server failing (GitHub's API rate-limits anonymous
+    // requests, for one) is not an error of ours; keep only our own resources' failures.
+    const from = m.location()?.url;
+    if (/Failed to load resource/.test(text) && from) {
+      try {
+        if (new URL(from).host !== new URL(page.url()).host) return;
+      } catch {
+        // A location that will not parse is kept as an error
+      }
+    }
+    errors.push(text);
+  });
   page.on('pageerror', (e) => errors.push(e.message));
   return errors;
 }
