@@ -615,6 +615,79 @@ df.to_csv("data.csv", index=False, encoding="utf-8-sig")`}</Code>
       </>
     ),
   },
+  mcp: {
+    ...GUIDE_META.mcp,
+    body: (
+      <>
+        <p>
+          toolspace has an MCP endpoint. An AI client that speaks the Model Context Protocol can list the tools and call them
+          without opening the site: the work happens on the server for that one request and nothing is stored.
+        </p>
+
+        <h2>The endpoint</h2>
+        <p>
+          <code>https://toolspace.tech/mcp</code>, over Streamable HTTP. There is no key, no account and no session: POST one
+          JSON-RPC 2.0 message with <code>Content-Type: application/json</code> and read the answer from the same response. GET
+          is refused, there is no event stream to keep open, and every response is <code>Cache-Control: no-store</code>.
+        </p>
+
+        <h2>Connect a client</h2>
+        <p>
+          Any client that accepts a remote MCP URL, including MCP Inspector, Cursor, VS Code and connector screens that take a
+          server URL, needs three things and nothing else:
+        </p>
+        <ul>
+          <li>
+            the URL: <code>https://toolspace.tech/mcp</code>
+          </li>
+          <li>transport: Streamable HTTP</li>
+          <li>authentication: none</li>
+        </ul>
+        <p>
+          A client that only launches a local command, such as Claude Desktop, reaches the same endpoint through a small
+          bridge:
+        </p>
+        <Code>{'npx mcp-remote https://toolspace.tech/mcp'}</Code>
+
+        <h2>One example call</h2>
+        <p>
+          Counting the words in a sentence, straight from a shell:
+        </p>
+        <Code>{`curl -s https://toolspace.tech/mcp \\
+  -H 'content-type: application/json' \\
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"word_count","arguments":{"text":"hello world"}}}'`}</Code>
+        <p>The answer carries the tool's own output:</p>
+        <Code>{`Words: 2
+Characters: 11 (10 without spaces)
+Letters: 10
+Sentences: 1
+Paragraphs: 1
+Lines: 1
+Average word length: 5
+Reading time: 1 sec
+Speaking time: 1 sec
+Longest word: hello
+Most frequent: hello (1), world (1)`}</Code>
+
+        <h2>Tools that need a secret</h2>
+        <p>
+          Some pages need something an endpoint should never receive: a password, an API key or a file. Those are registered as
+          handoff tools. They take no arguments, they process nothing, and calling one returns a line pointing at the page that
+          does the work on the visitor's device. Nothing sent with such a call is read, used or stored.
+        </p>
+
+        <h2>What is recorded</h2>
+        <p>
+          Each call is counted as the tool name, whether it worked and how long it took. The input, the output and anything
+          about the caller, such as an IP address, are not recorded. The endpoint is the one place where text leaves the
+          visitor's browser: it is processed for that request only.
+        </p>
+        <p>
+          The full tool list, with one line per tool, is in <a href="/llms.txt">llms.txt</a>.
+        </p>
+      </>
+    ),
+  },
   contact: {
     ...GUIDE_META.contact,
     body: (

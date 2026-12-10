@@ -99,6 +99,7 @@ export type PageId =
   | 'rotate-pdf'
   | 'delete-pdf-pages'
   | 'about'
+  | 'mcp'
   | 'contact';
 
 export interface Page {
@@ -1016,6 +1017,17 @@ export const PAGES: Page[] = [
     blurb: 'What toolspace is, how your input stays on your device, and what Umami and Clarity record.',
     priority: 0.4,
     lastmod: '2026-11-24',
+  },
+  {
+    id: 'mcp',
+    path: '/mcp/',
+    title: 'MCP server for toolspace - connect an AI client to the tools',
+    description:
+      'The toolspace MCP endpoint: one URL over Streamable HTTP, no key, no account, no session, and one worked example call from any MCP client.',
+    name: 'MCP server',
+    blurb: 'The MCP endpoint: one URL, Streamable HTTP, no key, and one example call.',
+    priority: 0.5,
+    lastmod: '2026-12-10',
   },
   {
     id: 'contact',

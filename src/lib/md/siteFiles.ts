@@ -68,6 +68,8 @@ ${tools}
 
 Tools whose description says they run in the browser are handoff entries: they need a key, a password or a file, so /mcp does not process them. Handoff tools take no arguments; calling one returns the link to the page that does the work on the visitor's device, and nothing is read, used or stored.
 
+A client that only launches a local command, such as Claude Desktop, reaches the same endpoint through a small bridge: npx mcp-remote ${SITE_URL}${MCP_PATH}. The page at ${SITE_URL}/mcp/ walks through connecting a client and one worked call.
+
 One call, Base64-decoding aGVsbG8= to "hello":
 curl -s ${SITE_URL}${MCP_PATH} -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"base64_decode","arguments":{"text":"aGVsbG8="}}}'
 That answers {"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"hello"}]}}.
@@ -89,6 +91,7 @@ ${SITE_NAME} is free to use with no account, paid plan or limits, and MIT licens
 ## Core pages
 ${mdLink('home', 'Home')}
 ${mdLink('about', 'About')}
+${mdLink('mcp', 'MCP server')}
 ${mdLink('contact', 'Contact')}
 
 ## Guides
