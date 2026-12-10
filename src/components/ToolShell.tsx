@@ -64,6 +64,7 @@ import {
   MonitorSmartphone,
   Route,
   Ruler,
+  FileDown,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { pageById, REPO_URL, type PageId } from '@/site';
@@ -143,6 +144,7 @@ export const TOOL_ICONS: Record<ToolPageId, typeof Columns2> = {
   'email-extractor': AtSign,
   'user-agent-parser': MonitorSmartphone,
   'jsonpath-tester': Route,
+  'image-to-pdf': FileDown,
   'about': Info,
   contact: Mail,
 };
@@ -156,6 +158,7 @@ export const TOOL_GROUPS: { label: string; ids: ToolPageId[] }[] = [
   { label: 'Generate', ids: ['qr-code', 'password-generator', 'uuid-generator', 'mock-json'] },
   { label: 'Design', ids: ['color-converter', 'css-gradient', 'color-palette', 'contrast-checker', 'aspect-ratio', 'px-to-rem'] },
   { label: 'Image', ids: ['image-compressor', 'image-resizer', 'exif-remover', 'favicon-generator', 'svg-optimizer'] },
+  { label: 'PDF', ids: ['image-to-pdf'] },
   { label: 'Web', ids: ['meta-tag-generator', 'robots-txt', 'llms-txt', 'sitemap-xml', 'serp-preview', 'json-ld', 'utm-builder', 'ab-test', 'csp-builder', 'spf-dmarc', 'http-status', 'subnet-calculator', 'user-agent-parser'] },
   { label: 'Business', ids: ['startup-metrics'] },
   { label: 'Code', ids: ['code-beautifier', 'regex-tester', 'markdown-preview', 'cron-generator', 'chmod-calculator'] },
@@ -176,6 +179,7 @@ export const GROUP_COLORS: Record<string, { text: string; tile: string }> = {
   Design: { text: 'text-pink-600 dark:text-pink-400', tile: 'bg-pink-100 dark:bg-pink-500/15' },
   Code: { text: 'text-indigo-600 dark:text-indigo-400', tile: 'bg-indigo-100 dark:bg-indigo-500/15' },
   Image: { text: 'text-fuchsia-600 dark:text-fuchsia-400', tile: 'bg-fuchsia-100 dark:bg-fuchsia-500/15' },
+  PDF: { text: 'text-red-600 dark:text-red-400', tile: 'bg-red-100 dark:bg-red-500/15' },
   Web: { text: 'text-teal-600 dark:text-teal-400', tile: 'bg-teal-100 dark:bg-teal-500/15' },
   Business: { text: 'text-orange-600 dark:text-orange-400', tile: 'bg-orange-100 dark:bg-orange-500/15' },
   Formatters: { text: 'text-cyan-600 dark:text-cyan-400', tile: 'bg-cyan-100 dark:bg-cyan-500/15' },

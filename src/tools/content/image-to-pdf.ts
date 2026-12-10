@@ -1,0 +1,53 @@
+import type { ToolContent } from '../content';
+
+const content: ToolContent = {
+  h1: 'Image to PDF',
+  lede: 'Drop your pictures, put them in the order you want, and download one PDF. A baseline JPEG goes in byte for byte and other images are stored as their exact pixels, so nothing is re-compressed. It all happens in your browser.',
+  steps: [
+    { title: 'Drop your images', body: 'JPG, PNG or WebP, as many as you like. Each file is read in this tab and never uploaded anywhere.' },
+    { title: 'Put the pages in order', body: 'The list is the page order. Move a picture up or down with the arrows, and remove anything you do not want.' },
+    { title: 'Download the PDF', body: 'Choose the sheet, the orientation and the margin, then download. The page count and the file size update as you change them.' },
+  ],
+  faq: [
+    { q: 'Are my photos uploaded?', a: 'No. The pictures are read, laid out and written into a PDF inside this browser tab. There is no upload, no server step, and nothing is stored.' },
+    { q: 'Is the image quality reduced?', a: 'No. A baseline JPEG is copied into the PDF exactly as it is, so its pixels are the ones you started with. A PNG, a WebP or a phone photo that carries a rotation tag is stored as its exact pixels, compressed without any loss.' },
+    { q: 'Why is the PDF bigger than my images?', a: 'A PDF can only keep a JPEG compressed as a JPEG. Anything else is stored as pixels, and pixels are big: a 2000 × 2000 PNG becomes 12 MB of picture data before compression. For photos, a smaller PDF usually means starting from JPEGs.' },
+    { q: 'Which page size should I pick?', a: 'A4 for most of the world, Letter for the US and Canada, Legal for long documents. Fit image cuts every page to its picture, which is what you want when the picture is the page rather than something printed on paper.' },
+    { q: 'Why did my transparent PNG come out with a white background?', a: 'A PDF page has no transparency behind it here, so see-through areas are drawn on white. If the transparency has to survive, export a PDF from the design tool that made the image.' },
+    { q: 'Can I add a page to a PDF I already made?', a: 'Not with this tool. Put every picture in the list before you download and make the PDF once; adding a page to a finished PDF needs a PDF editor.' },
+  ],
+  example: {
+    intro: 'A folder of pictures turned into one document, in the order they were dropped.',
+    inputLabel: 'three pictures',
+    input: 'beach.jpg · 4032 × 3024 · baseline JPEG, copied in unchanged\nsunset.png · 1200 × 800 · PNG, stored as its pixels\nticket.jpg · 3024 × 4032 · rotated 90° by its EXIF tag, stored upright',
+    outputLabel: 'the PDF',
+    output: '3 pages · A4 · one picture per page\nbeach.jpg on page 1, sunset.png on page 2, ticket.jpg on page 3',
+    note: 'The Load example button draws two sample pictures so you can try it without finding a file.',
+  },
+  mistakes: [
+    { title: 'Expecting a smaller file than the photos', body: 'A PDF is a container, not a compressor. Unless the picture is already a JPEG, the PDF will be larger than the original file.' },
+    { title: 'Sending photos straight from a phone', body: 'Phone photos often carry the GPS location in their EXIF data, and that travels with the picture into the PDF. Strip it first if the place matters.' },
+    { title: 'Fitting a portrait photo on a landscape page', body: 'Auto orientation picks the sheet that matches the picture. Forcing landscape leaves wide white bands above and below a tall photo.' },
+    { title: 'One PDF for unrelated documents', body: 'Page order is the order of the list. Mixing invoices and holiday photos makes a file that is awkward to search later; make one PDF per thing.' },
+  ],
+  sources: [
+    {
+      title: 'PDF 1.7 specification, ISO 32000-1 (Adobe copy)',
+      url: 'https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf',
+      about: 'image XObjects, the DCTDecode and FlateDecode filters, and how a page tree is written',
+    },
+    {
+      title: 'ITU-T T.81, the JPEG standard',
+      url: 'https://www.w3.org/Graphics/JPEG/itu-t81.pdf',
+      about: 'the frame header that carries a JPEG’s width, height and colour components',
+    },
+    {
+      title: 'Paper size, ISO 216 and the US sheet sizes (Wikipedia)',
+      url: 'https://en.wikipedia.org/wiki/Paper_size',
+      about: 'the A4, Letter and Legal measurements the page sizes come from',
+    },
+  ],
+  related: ['image-compressor', 'image-resizer', 'exif-remover'],
+};
+
+export default content;

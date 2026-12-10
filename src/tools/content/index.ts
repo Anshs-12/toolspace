@@ -45,6 +45,7 @@ import px_to_rem from './px-to-rem';
 import email_extractor from './email-extractor';
 import user_agent_parser from './user-agent-parser';
 import jsonpath_tester from './jsonpath-tester';
+import image_to_pdf from './image-to-pdf';
 
 export const NEW_TOOL_CONTENT = {
   'uuid-generator': uuid_generator,
@@ -92,4 +93,5 @@ export const NEW_TOOL_CONTENT = {
   'email-extractor': email_extractor,
   'user-agent-parser': user_agent_parser,
   'jsonpath-tester': jsonpath_tester,
+  'image-to-pdf': image_to_pdf,
 } satisfies Record<string, ToolContent>;

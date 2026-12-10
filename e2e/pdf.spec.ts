@@ -1,0 +1,98 @@
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { trackErrors, trackOutgoing } from './helpers';
+
+/**
+ * Adds pictures through the file input, drawn here so the test needs no files.
+ * `format` decides whether they arrive as a JPEG (which can go into the PDF as
+ * it is) or as a PNG (which has to be stored as pixels).
+ */
+async function addPictures(page: Page, count: number, format: 'jpeg' | 'png') {
+  await page.evaluate(
+    async ({ count, format }) => {
+      const files: File[] = [];
+      for (let i = 0; i < count; i++) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 400 + i * 120;
+        canvas.height = 300;
+        const ctx = canvas.getContext('2d')!;
+        ctx.fillStyle = ['#1e3a8a', '#f97316', '#15803d'][i % 3]!;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '40px sans-serif';
+        ctx.fillText(`page ${i + 1}`, 20, 80);
+        const blob: Blob = await new Promise((resolve) => canvas.toBlob((b) => resolve(b!), format === 'jpeg' ? 'image/jpeg' : 'image/png', 0.9));
+        files.push(new File([blob], `picture-${i + 1}.${format === 'jpeg' ? 'jpg' : 'png'}`, { type: blob.type }));
+      }
+      const input = document.querySelector('input[type=file]') as HTMLInputElement;
+      const transfer = new DataTransfer();
+      for (const file of files) transfer.items.add(file);
+      input.files = transfer.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    },
+    { count, format },
+  );
+}
+
+async function downloadPdf(page: Page): Promise<Buffer> {
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download PDF' }).click()]);
+  const path = await download.path();
+  expect(path).toBeTruthy();
+  return readFileSync(path!);
+}
+
+test('image to PDF turns pictures into one PDF, in the order they were added', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/image-to-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await addPictures(page, 2, 'jpeg');
+  await expect(page.getByTestId('pdf-page')).toHaveCount(2);
+  await expect(page.getByLabel('PDF', { exact: true })).toContainText('2 pages');
+
+  const bytes = await downloadPdf(page);
+  const text = bytes.toString('latin1');
+  expect(text.startsWith('%PDF-1.4')).toBe(true);
+  expect(text.match(/\/Type \/Page\b/g)).toHaveLength(2);
+  // A baseline JPEG goes in as a JPEG stream, with the picture's own size
+  expect(text.match(/\/Filter \/DCTDecode/g)).toHaveLength(2);
+  expect(text).toContain('/ColorSpace /DeviceRGB');
+  expect(text).toContain('/Count 2');
+  expect(text.trimEnd().endsWith('%%EOF')).toBe(true);
+
+  // Nothing left the browser
+  expect(outgoing).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('image to PDF keeps a PNG as its exact pixels, and follows the page size', async ({ page }) => {
+  await page.goto('/image-to-pdf/', { waitUntil: 'networkidle' });
+  await addPictures(page, 1, 'png');
+  await expect(page.getByTestId('pdf-page')).toHaveCount(1);
+  await expect(page.getByTestId('pdf-page')).toContainText('pixels are stored');
+
+  const portrait = (await downloadPdf(page)).toString('latin1');
+  expect(portrait).toContain('/Filter /FlateDecode');
+  // The picture is wider than it is tall, so auto orientation turns the A4 sheet on its side
+  expect(portrait).toContain('/MediaBox [0 0 841.89 595.28]');
+
+  await page.getByRole('radio', { name: 'Letter' }).click();
+  await expect(page.getByLabel('PDF', { exact: true })).toContainText('1 page');
+  const letter = (await downloadPdf(page)).toString('latin1');
+  expect(letter).toContain('/MediaBox [0 0 792 612]');
+});
+
+test('image to PDF builds a PDF from the example pictures, and pages can be reordered', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/image-to-pdf/', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('pdf-page')).toHaveCount(2);
+  await expect(page.getByTestId('pdf-page').first()).toContainText('sunset.jpg');
+
+  await page.getByRole('button', { name: 'Move sunset.jpg down' }).click();
+  await expect(page.getByTestId('pdf-page').first()).toContainText('portrait.png');
+
+  const bytes = await downloadPdf(page);
+  expect(bytes.toString('latin1').match(/\/Type \/Page\b/g)).toHaveLength(2);
+  expect(errors).toEqual([]);
+});

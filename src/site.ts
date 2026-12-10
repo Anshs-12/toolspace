@@ -91,6 +91,7 @@ export type PageId =
   | 'email-extractor'
   | 'user-agent-parser'
   | 'jsonpath-tester'
+  | 'image-to-pdf'
   | 'about'
   | 'contact';
 
@@ -923,6 +924,17 @@ export const PAGES: Page[] = [
     lastmod: '2026-11-04',
   },
   {
+    id: 'image-to-pdf',
+    path: '/image-to-pdf/',
+    title: 'Image to PDF - JPG, PNG and WebP, no upload | toolspace',
+    description:
+      'Turn JPG, PNG or WebP pictures into one PDF: reorder the pages, choose A4, Letter, Legal or fit to image. Runs in your browser, so nothing is uploaded.',
+    name: 'Image to PDF',
+    blurb: 'Pictures into one PDF, in your browser.',
+    priority: 0.8,
+    lastmod: '2026-12-10',
+  },
+  {
     id: 'about',
     path: '/about/',
     title: 'About toolspace - free, open source developer tools',
@@ -1140,6 +1152,14 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
   'px-to-rem': ['px to rem', 'rem to px', 'css units', 'font size'],
   'email-extractor': ['extract emails', 'email list', 'find email addresses'],
   'user-agent-parser': ['user agent', 'ua string', 'browser detection', 'what is my browser'],
+  'image-to-pdf': [
+    'jpg to pdf',
+    'png to pdf',
+    'image to pdf',
+    'photos to pdf',
+    'pictures to pdf',
+    'convert image to pdf'
+  ],
   'jsonpath-tester': ['jsonpath', 'json query', 'json path expression'],
   'guide-compare-json': [
     'guide',
