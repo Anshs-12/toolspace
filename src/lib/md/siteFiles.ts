@@ -11,6 +11,9 @@
  */
 import { CONTACT_EMAIL, PAGES, REPO_URL, SITE_NAME, SITE_URL, pageById, type PageId } from '@/site';
 import { TOOL_ONLY_GROUPS } from '@/components/ToolShell';
+import { LIMITS } from '@/mcp/limits';
+import { MCP_PATH } from '@/mcp/server';
+import { TOOLS } from '@/mcp/tools';
 import { link } from './format';
 import { listMarkdownRoutes, renderMarkdown } from './registry';
 import { CATALOG_PATH, markdownFile, markdownPath } from './negotiate';
@@ -29,10 +32,11 @@ const TRAINING_CRAWLERS = ['GPTBot', 'ClaudeBot', 'Google-Extended', 'Applebot-E
 const mdLink = (id: PageId, text = pageById(id).name) => `- ${link(text, markdownPath(pageById(id).path))}: ${pageById(id).blurb}`;
 
 export function robotsTxt(): string {
-  const rules = ['Allow: /', ...PRIVATE_PATHS.map((p) => `Disallow: ${p}`)].join('\n');
+  const rules = ['Allow: /', `Allow: ${MCP_PATH}`, ...PRIVATE_PATHS.map((p) => `Disallow: ${p}`)].join('\n');
   return `# robots.txt for ${SITE_NAME}. Keep in sync with /llms.txt and /ai.txt (all generated from src/site.ts).
 # For AI agents: a guide to the site is at ${SITE_URL}/llms.txt, every page as markdown at ${SITE_URL}/llms-full.txt,
 # and the content usage policy at ${SITE_URL}/ai.txt. Any page is also available as markdown by adding .md to its URL.
+# The MCP endpoint at ${SITE_URL}${MCP_PATH} is allowed for crawlers and agents too, and is named in every group below.
 
 User-agent: *
 ${rules}
@@ -46,6 +50,27 @@ ${TRAINING_CRAWLERS.map((b) => `User-agent: ${b}`).join('\n')}
 ${rules}
 
 Sitemap: ${SITE_URL}/sitemap.xml
+`;
+}
+
+/**
+ * The MCP endpoint (/mcp, src/mcp/server.ts) as llms.txt and llms-full.txt
+ * describe it: the URL, the transport, one line per tool and one call example.
+ * The tool list comes from the server's own registry, so it cannot drift from
+ * what tools/list actually publishes.
+ */
+export function mcpSection(): string {
+  const tools = TOOLS.map((t) => `- ${t.name}: ${t.description}`).join('\n');
+  return `## MCP endpoint
+An AI agent can call these tools directly, without opening the site: ${SITE_URL}${MCP_PATH} speaks the Model Context Protocol over Streamable HTTP. It is stateless, so POST one JSON-RPC 2.0 message (initialize, tools/list or tools/call) with Content-Type: application/json and read the JSON-RPC answer from the same response. GET is refused, there is no session id, no server-sent stream and no key or account needed, and every response is Cache-Control: no-store. Each tool is bounded: at most ${LIMITS.textChars.toLocaleString('en-US')} characters of input and ${LIMITS.outputChars.toLocaleString('en-US')} of output.
+
+${tools}
+
+One call, Base64-decoding aGVsbG8= to "hello":
+curl -s ${SITE_URL}${MCP_PATH} -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"base64_decode","arguments":{"text":"aGVsbG8="}}}'
+That answers {"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"hello"}]}}.
+
+This endpoint is the one place where text leaves the visitor's browser: it is processed for that one request and is not stored or logged. Each call is counted as the tool name, whether it worked and a duration bucket, with no input, output or caller details.
 `;
 }
 
@@ -69,7 +94,9 @@ ${guides.map((id) => mdLink(id)).join('\n')}
 
 ${TOOL_ONLY_GROUPS.map((g) => `## Tools: ${g.label}\n${g.ids.map((id) => mdLink(id)).join('\n')}`).join('\n\n')}
 
+${mcpSection()}
 ## Machine-readable
+- [MCP endpoint](${SITE_URL}${MCP_PATH}): the tools above, callable by an AI agent over Streamable HTTP
 - [Full content](${SITE_URL}/llms-full.txt): every page above as markdown, in one file
 - [Markdown catalog](${SITE_URL}${CATALOG_PATH}): every page with its HTML and markdown URL, as JSON
 - [Sitemap](${SITE_URL}/sitemap.xml): every HTML page
@@ -102,6 +129,8 @@ Generated: ${today}
 Pages: every page of the site (${parts.length}); the list with descriptions is at ${SITE_URL}/llms.txt.
 
 ---
+${mcpSection()}
+---
 ${parts.join('\n---\n')}`;
 }
 
@@ -128,14 +157,20 @@ train: allowed
 fabricated-quotes: not allowed; quote the pages as written
 fake-reviews: not allowed; ${SITE_NAME} publishes no reviews or ratings, so none may be attributed to it
 misattribution: do not present this content as your own
-user-data: none to use; tool input stays in the visitor's browser and is never sent to the site or to analytics
+user-data: none to use; on the site's pages tool input stays in the visitor's browser and is never sent to the site or to analytics, and text posted to the MCP endpoint is processed for that one request and never stored
 
 [attribution]
 format: ${SITE_NAME} (canonical page URL), for example: ${SITE_NAME} (${SITE_URL}/json-formatter/)
 link: cite the HTML page, not its .md version
 
+[mcp]
+endpoint: ${SITE_URL}${MCP_PATH}
+transport: Model Context Protocol over Streamable HTTP; stateless, one JSON-RPC 2.0 message per POST, no session id or server-sent stream, no key or account
+tools: ${TOOLS.map((t) => t.name).join(', ')} (one line each in /llms.txt)
+counting: each call is counted as tool name, ok or fail and a duration bucket, with no input, output or caller details
+
 [scope]
-include: /
+include: / (including the MCP endpoint at ${MCP_PATH})
 exclude: ${PRIVATE_PATHS.join(', ')}
 markdown: add .md to any page URL (${SITE_URL}/index.md for the home page), or send Accept: text/markdown
 

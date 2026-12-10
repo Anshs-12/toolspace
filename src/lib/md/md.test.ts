@@ -5,6 +5,7 @@ import { approxTokens, markdownNotFound, markdownResponse } from './http';
 import { htmlToMarkdown } from './html';
 import { codeBlock, link } from './format';
 import { listMarkdownRoutes, MARKDOWN_SKIP, RENDERERS, renderMarkdown } from './registry';
+import { TOOLS } from '@/mcp/tools';
 import { aiTxt, LLMS_FULL_LIMIT, llmsFullTxt, llmsTxt, robotsTxt, siteFiles } from './siteFiles';
 
 const TODAY = '2026-10-26';
@@ -143,6 +144,12 @@ describe('site files for agents', () => {
     expect(txt).toContain(`[Full content](${SITE_URL}/llms-full.txt)`);
     for (const p of PAGES) expect(txt, p.id).toContain(`(${SITE_URL}${markdownPath(p.path)})`);
     expect(txt).toContain(CONTACT_EMAIL);
+    // The MCP endpoint: URL, transport, every tool from the server's registry, one call example
+    expect(txt).toContain('## MCP endpoint');
+    expect(txt).toContain(`${SITE_URL}/mcp`);
+    expect(txt).toContain('Streamable HTTP');
+    for (const t of TOOLS) expect(txt, t.name).toContain(`- ${t.name}: `);
+    expect(txt).toContain('"method":"tools/call"');
   });
 
   it('llms-full.txt holds every page, under the size limit', () => {
@@ -150,6 +157,7 @@ describe('site files for agents', () => {
     expect(full).toMatch(/^# toolspace - full content\n\n> .+\n\nGenerated: 2026-10-26\n/);
     for (const p of PAGES) expect(full, p.id).toContain(`<!-- source: ${SITE_URL}${p.path} -->\n# `);
     expect(full.length).toBeLessThan(LLMS_FULL_LIMIT);
+    expect(full).toContain('## MCP endpoint');
   });
 
   it('ai.txt and robots.txt agree with llms.txt', () => {
@@ -158,6 +166,8 @@ describe('site files for agents', () => {
     expect(ai).toContain(`url: ${SITE_URL}/`);
     expect(ai).toContain(`contact: ${CONTACT_EMAIL}`);
     expect(ai).toContain('Last updated: 2026-10-26');
+    expect(ai).toContain('[mcp]');
+    expect(ai).toContain(`endpoint: ${SITE_URL}/mcp`);
     const robots = robotsTxt();
     for (const bot of ['OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'GPTBot', 'ClaudeBot', 'Google-Extended', 'Applebot-Extended', 'CCBot', 'Bytespider']) {
       expect(robots).toContain(`User-agent: ${bot}\n`);
@@ -166,6 +176,7 @@ describe('site files for agents', () => {
     expect(robots).toContain(`Sitemap: ${SITE_URL}/sitemap.xml`);
     expect(robots).toContain('/llms.txt');
     expect(robots).toContain('/ai.txt');
+    expect(robots).toContain('Allow: /mcp');
   });
 
   it('writes one markdown file per page and the catalog', () => {
