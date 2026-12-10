@@ -9,6 +9,7 @@
  * Every response is Cache-Control: no-store.
  */
 import { SITE_URL } from '../site';
+import { type CounterEnv, countToolCall } from './counter';
 import { LIMITS } from './limits';
 import { InvalidParams, TOOLS, isArgs, toolByName } from './tools';
 
@@ -23,7 +24,8 @@ const SERVER_INFO = { name: 'toolspace', version: '1.0.0' } as const;
 const INSTRUCTIONS =
   'toolspace runs developer tools in the browser. These MCP tools do the same conversions on the server: ' +
   'JSON validate, format and convert, Base64, URL encoding, text cleanup and timestamps. ' +
-  'Inputs are processed in memory for this request only and are not stored or logged.';
+  'Inputs are processed in memory for this request only and are not stored or logged. ' +
+  'Each tool call is counted (which tool, whether it worked, and how long it took) with no input, output or caller details.';
 
 const SITE_HOST = new URL(SITE_URL).hostname;
 const SITE_ORIGIN = new URL(SITE_URL).origin;
@@ -84,7 +86,7 @@ function idOf(message: JsonRpcRequest): JsonRpcId {
 }
 
 /** One JSON-RPC message, already parsed and known to be a single object. */
-function dispatch(message: JsonRpcRequest): Response {
+function dispatch(message: JsonRpcRequest, env?: CounterEnv): Response {
   const id = idOf(message);
   const isNotification = !('id' in message);
   if (message.jsonrpc !== '2.0' || typeof message.method !== 'string') {
@@ -131,8 +133,10 @@ function dispatch(message: JsonRpcRequest): Response {
       if (!tool) return jsonResponse(errorBody(id, -32602, `Invalid params: unknown tool "${name}"`));
       const args = params.arguments === undefined ? {} : params.arguments;
       if (!isArgs(args)) return jsonResponse(errorBody(id, -32602, 'Invalid params: "arguments" must be an object'));
+      const started = performance.now();
       try {
         const result = tool.run(args);
+        countToolCall(env, tool.name, !result.isError, performance.now() - started);
         return jsonResponse(
           resultBody(id, {
             content: [{ type: 'text', text: result.text }],
@@ -140,6 +144,7 @@ function dispatch(message: JsonRpcRequest): Response {
           }),
         );
       } catch (error) {
+        countToolCall(env, tool.name, false, performance.now() - started);
         if (error instanceof InvalidParams) return jsonResponse(errorBody(id, -32602, `Invalid params: ${error.message}`));
         // Never echo an internal error's message: it can carry the caller's own input back out.
         return jsonResponse(errorBody(id, -32603, 'Internal error while running the tool'));
@@ -155,7 +160,7 @@ function dispatch(message: JsonRpcRequest): Response {
  * body size), then JSON-RPC. Stateless throughout, so any Worker instance can
  * answer any request.
  */
-export async function handleMcp(request: Request): Promise<Response> {
+export async function handleMcp(request: Request, env?: CounterEnv): Promise<Response> {
   const url = new URL(request.url);
   if (!isAllowedHost(url.hostname)) return refuse(403, 'Host not allowed');
 
@@ -185,5 +190,5 @@ export async function handleMcp(request: Request): Promise<Response> {
   if (Array.isArray(payload)) return refuse(400, 'Batch requests are not supported: send one JSON-RPC message per request');
   if (!isArgs(payload)) return refuse(400, 'Invalid request: expected a JSON-RPC object');
 
-  return dispatch(payload as JsonRpcRequest);
+  return dispatch(payload as JsonRpcRequest, env);
 }

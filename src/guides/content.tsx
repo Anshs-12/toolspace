@@ -530,6 +530,11 @@ df.to_csv("data.csv", index=False, encoding="utf-8-sig")`}</Code>
             browsers don’t send to servers. Anyone you give a link to can read what’s in it, and it stays in your browser
             history, so don’t share links that contain secrets.
           </p>
+          <p>
+            There is one exception, and it is not a page: the MCP endpoint at <code>/mcp</code>, which lets an AI agent run a
+            few of these conversions (JSON, Base64, URL encoding, text cleanup, timestamps). Text sent there is processed on
+            Cloudflare for that one request and is not stored, logged or shown to anyone.
+          </p>
         </details>
 
         <details id="analytics">
@@ -558,6 +563,12 @@ df.to_csv("data.csv", index=False, encoding="utf-8-sig")`}</Code>
             address has a # in it, such as a share link, and stops as soon as a page puts one there, because that part is
             where share links keep their contents. Sharing a link is up to you: anyone you give it to can read what’s in
             it.
+          </p>
+          <p>
+            The MCP endpoint counts each tool call too: which tool, whether it worked, how long it took in broad buckets,
+            and when. It does not record the text sent to it, the result, or anything about the caller such as an IP
+            address, browser or device. Those counts are kept by Cloudflare for three months and are only ever read as
+            totals.
           </p>
           <p>If your browser sends Do Not Track, neither Umami nor Clarity runs.</p>
           <p>

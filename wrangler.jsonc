@@ -12,6 +12,11 @@
     "logs": { "enabled": false, "invocation_logs": false },
     "issues": { "enabled": false }
   },
+  // Usage counting for the MCP endpoint: one row per tool call, tool name and
+  // outcome only (src/mcp/counter.ts). No input, no output, no caller details.
+  "analytics_engine_datasets": [
+    { "binding": "MCP_USAGE", "dataset": "mcp_usage" }
+  ],
   // Redirects diffdrop.anshx12.workers.dev to https://toolspace.tech (301)
   "main": "./src/worker.ts",
   // Keep the workers.dev address reachable, so old links hit the redirect
