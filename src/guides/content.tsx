@@ -531,9 +531,10 @@ df.to_csv("data.csv", index=False, encoding="utf-8-sig")`}</Code>
             history, so don’t share links that contain secrets.
           </p>
           <p>
-            There is one exception, and it is not a page: the MCP endpoint at <code>/mcp</code>, which lets an AI agent run a
-            few of these conversions (JSON, Base64, URL encoding, text cleanup, timestamps). Text sent there is processed on
-            Cloudflare for that one request; toolspace does not store it, log it or show it to anyone.
+            There is one exception, and it is not a page: the MCP endpoint at <code>/mcp</code>, which lets an AI agent run
+            the same conversions the pages do. Text sent there is processed on Cloudflare for that one request; toolspace
+            does not store it, log it or show it to anyone. Tools that need a key, a password or a file are listed there
+            too, but they only hand back the page that does the work on your device.
           </p>
         </details>
 

@@ -22,8 +22,9 @@ const SUPPORTED_VERSIONS = [PROTOCOL_VERSION, '2025-03-26', '2024-11-05'];
 const SERVER_INFO = { name: 'toolspace', version: '1.0.0' } as const;
 
 const INSTRUCTIONS =
-  'toolspace runs developer tools in the browser. These MCP tools do the same conversions on the server: ' +
-  'JSON validate, format and convert, Base64, URL encoding, text cleanup and timestamps. ' +
+  'toolspace runs developer tools in the browser. These MCP tools do the same work on the server, with the same code ' +
+  'the pages use: JSON, encoding, text and other conversions. Tools that need a key, a password or a file only hand ' +
+  'back the page that does the work on the visitor\'s device. ' +
   'Inputs are processed in memory for this request only and are not stored or logged. ' +
   'Each tool call is counted (which tool, whether it worked, and how long it took) with no input, output or caller details.';
 

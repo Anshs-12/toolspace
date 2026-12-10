@@ -32,6 +32,7 @@ import {
   type ToolResult,
 } from './kit';
 import { HANDOFF_TOOLS } from './handoff';
+import { TEXT_JSON_TOOLS } from './groups/textJson';
 
 // The tool shape and the argument readers live in ./kit; re-exported here so the
 // server and the tests keep importing them from the registry they belong to.
@@ -324,7 +325,7 @@ const CORE_TOOLS: ToolDefinition[] = [
  * first, then the tools that hand the work back to their page, then each group
  * of tools that runs here. llms.txt lists this array, so it can't go stale.
  */
-export const TOOLS: ToolDefinition[] = [...CORE_TOOLS, ...HANDOFF_TOOLS];
+export const TOOLS: ToolDefinition[] = [...CORE_TOOLS, ...HANDOFF_TOOLS, ...TEXT_JSON_TOOLS];
 
 /** The tool with this name, or undefined. */
 export function toolByName(name: string): ToolDefinition | undefined {
