@@ -215,3 +215,33 @@ test('split PDF gives one file per page, and extract keeps the order typed', asy
   await page.getByRole('button', { name: 'Split' }).click();
   await expect(page.getByText(/has 5 pages, so 9 is past the end/)).toBeVisible();
 });
+
+test('organize PDF deletes, duplicates and turns pages, then saves the result', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/organize-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('organize-row')).toHaveCount(5);
+  await expect(page.getByTestId('organize-source')).toContainText('report.pdf');
+  await expect(page.getByTestId('organize-source')).toContainText('5 in the result');
+
+  await page.getByRole('button', { name: 'Delete page 2' }).click();
+  await expect(page.getByTestId('organize-row')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Duplicate page 1' }).click();
+  await expect(page.getByTestId('organize-row')).toHaveCount(5);
+  await page.getByRole('button', { name: 'Turn page 1 right' }).click();
+  await expect(page.getByTestId('organize-row').first()).toContainText('turned 90°');
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
+  expect(download.suggestedFilename()).toBe('report-organized.pdf');
+  const saved = await readPdfInfo(new Uint8Array(readFileSync((await download.path())!)));
+  expect(saved.pageCount).toBe(5);
+
+  await page.getByRole('button', { name: 'Start over' }).click();
+  await expect(page.getByTestId('organize-row')).toHaveCount(5);
+  await expect(page.getByTestId('organize-row').first()).not.toContainText('turned');
+
+  expect(outgoing).toEqual([]);
+  expect(errors).toEqual([]);
+});
