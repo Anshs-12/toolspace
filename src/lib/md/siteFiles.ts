@@ -70,7 +70,7 @@ One call, Base64-decoding aGVsbG8= to "hello":
 curl -s ${SITE_URL}${MCP_PATH} -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"base64_decode","arguments":{"text":"aGVsbG8="}}}'
 That answers {"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"hello"}]}}.
 
-This endpoint is the one place where text leaves the visitor's browser: it is processed for that one request and is not stored or logged. Each call is counted as the tool name, whether it worked and a duration bucket, with no input, output or caller details.
+This endpoint is the one place where text leaves the visitor's browser: it is processed for that one request, and toolspace does not store or log it. Each call is counted as the tool name, whether it worked and a duration bucket, with no input, output or caller details.
 `;
 }
 
