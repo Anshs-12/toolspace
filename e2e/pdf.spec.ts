@@ -96,3 +96,34 @@ test('image to PDF builds a PDF from the example pictures, and pages can be reor
   expect(bytes.toString('latin1').match(/\/Type \/Page\b/g)).toHaveLength(2);
   expect(errors).toEqual([]);
 });
+
+test('PDF page counter reads a PDF made in the browser', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/pdf-page-counter/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  const file = page.getByTestId('pdf-file');
+  await expect(file).toHaveCount(1);
+  await expect(file).toContainText('sample.pdf');
+  await expect(file).toContainText('3 pages');
+  await expect(file).toContainText('PDF 1.4');
+  await expect(file).toContainText('Encrypted');
+  await expect(file).toContainText('PDF/ANot stated');
+  // A4 both ways up, because the sample pictures are wide, tall and square
+  await expect(file).toContainText('595.3 × 841.9 pt');
+  await expect(file).toContainText('841.9 × 595.3 pt');
+  await expect(file.getByRole('row')).toHaveCount(4); // header plus three pages
+  await expect(file).toContainText('toolspace.tech');
+
+  expect(outgoing).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('PDF page counter says so when a file is not a PDF', async ({ page }) => {
+  await page.goto('/pdf-page-counter/', { waitUntil: 'networkidle' });
+  await page.getByLabel('Choose a PDF').setInputFiles({ name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('this is not a pdf at all') });
+  const file = page.getByTestId('pdf-file');
+  await expect(file).toContainText('notes.pdf');
+  await expect(file).toContainText('does not start like a PDF');
+});

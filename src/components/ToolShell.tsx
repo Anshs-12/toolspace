@@ -65,6 +65,7 @@ import {
   Route,
   Ruler,
   FileDown,
+  FileSearch,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { pageById, REPO_URL, type PageId } from '@/site';
@@ -145,6 +146,7 @@ export const TOOL_ICONS: Record<ToolPageId, typeof Columns2> = {
   'user-agent-parser': MonitorSmartphone,
   'jsonpath-tester': Route,
   'image-to-pdf': FileDown,
+  'pdf-page-counter': FileSearch,
   'about': Info,
   contact: Mail,
 };
@@ -158,7 +160,7 @@ export const TOOL_GROUPS: { label: string; ids: ToolPageId[] }[] = [
   { label: 'Generate', ids: ['qr-code', 'password-generator', 'uuid-generator', 'mock-json'] },
   { label: 'Design', ids: ['color-converter', 'css-gradient', 'color-palette', 'contrast-checker', 'aspect-ratio', 'px-to-rem'] },
   { label: 'Image', ids: ['image-compressor', 'image-resizer', 'exif-remover', 'favicon-generator', 'svg-optimizer'] },
-  { label: 'PDF', ids: ['image-to-pdf'] },
+  { label: 'PDF', ids: ['image-to-pdf', 'pdf-page-counter'] },
   { label: 'Web', ids: ['meta-tag-generator', 'robots-txt', 'llms-txt', 'sitemap-xml', 'serp-preview', 'json-ld', 'utm-builder', 'ab-test', 'csp-builder', 'spf-dmarc', 'http-status', 'subnet-calculator', 'user-agent-parser'] },
   { label: 'Business', ids: ['startup-metrics'] },
   { label: 'Code', ids: ['code-beautifier', 'regex-tester', 'markdown-preview', 'cron-generator', 'chmod-calculator'] },
