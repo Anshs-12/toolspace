@@ -82,6 +82,7 @@ const TOOLS = {
   'merge-pdf': lazy(() => import('./MergePdfTool')),
   'split-pdf': lazy(() => import('./SplitPdfTool')),
   'organize-pdf': lazy(() => import('./OrganizePdfTool')),
+  'rotate-pdf': lazy(() => import('./RotatePdfTool')),
 } satisfies Record<ToolId, unknown>;
 
 /** Keeps a failing tool from blanking the page: shows what happened and a way back. */

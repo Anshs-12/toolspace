@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultSlots, duplicateSlot, moveSlot, organizePdf, removeSlot, turnSlot } from './pdfOrganize';
+import { defaultSlots, duplicateSlot, moveSlot, organizePdf, removeSlot, rotateSlots, turnSlot } from './pdfOrganize';
 import { buildImagePdf, type PdfImage } from './pdfImages';
 import { readPdfInfo } from './pdfInfo';
 import { PDFDocument } from 'pdf-lib';
@@ -69,5 +69,31 @@ describe('building the PDF from the plan', () => {
   it('refuses an empty plan and a page that does not exist', async () => {
     await expect(organizePdf(five(), [])).rejects.toThrow(/at least one page/);
     await expect(organizePdf(five(), [{ source: 9, turn: 0 }])).rejects.toThrow(/no page 9/);
+  });
+});
+
+describe('turning pages', () => {
+  const parse = (input: string, pageCount: number) =>
+    input
+      .split(',')
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .flatMap((p) => {
+        const [from, to] = p.split('-').map(Number);
+        const end = to ?? from!;
+        if (end > pageCount) throw new Error(`This PDF has ${pageCount} pages, so ${end} is past the end`);
+        return Array.from({ length: end - from! + 1 }, (_, i) => from! + i);
+      });
+
+  it('turns every page when no pages are listed', () => {
+    expect(rotateSlots(3, 90, '  ', parse).map((s) => s.turn)).toEqual([90, 90, 90]);
+  });
+
+  it('turns only the pages listed', () => {
+    expect(rotateSlots(4, 180, '2-3', parse).map((s) => s.turn)).toEqual([0, 180, 180, 0]);
+  });
+
+  it('passes the parser message through', () => {
+    expect(() => rotateSlots(3, 90, '5', parse)).toThrow(/past the end/);
   });
 });
