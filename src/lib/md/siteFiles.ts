@@ -66,6 +66,8 @@ An AI agent can call these tools directly, without opening the site: ${SITE_URL}
 
 ${tools}
 
+Tools whose description says they run in the browser are handoff entries: they need a key, a password or a file, so /mcp does not process them. Handoff tools take no arguments; calling one returns the link to the page that does the work on the visitor's device, and nothing is read, used or stored.
+
 One call, Base64-decoding aGVsbG8= to "hello":
 curl -s ${SITE_URL}${MCP_PATH} -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"base64_decode","arguments":{"text":"aGVsbG8="}}}'
 That answers {"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"hello"}]}}.

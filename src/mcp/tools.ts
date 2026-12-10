@@ -18,61 +18,25 @@ import { urlDecode, urlEncode, type UrlMode } from '../lib/urlCodec';
 import { yamlToJson } from '../lib/yamlJson';
 import { LIMITS } from './limits';
 
-/** A tool result: the text handed back to the caller, and whether it reports a failure. */
-export interface ToolResult {
-  text: string;
-  isError?: boolean;
-}
+import {
+  InvalidParams,
+  boolArg,
+  enumArg,
+  isArgs,
+  isRecord,
+  readJson,
+  sized,
+  textArg,
+  type ToolArgs,
+  type ToolDefinition,
+  type ToolResult,
+} from './kit';
+import { HANDOFF_TOOLS } from './handoff';
 
-/** The arguments a tool was called with, as JSON-RPC delivered them. */
-export type ToolArgs = Record<string, unknown>;
-
-export interface ToolDefinition {
-  name: string;
-  title: string;
-  description: string;
-  /** JSON Schema for the arguments, published by tools/list. */
-  inputSchema: Record<string, unknown>;
-  run(args: ToolArgs): ToolResult;
-}
-
-/** Thrown when the arguments don't match the tool's schema; the server turns it into -32602. */
-export class InvalidParams extends Error {}
-
-const isRecord = (value: unknown): value is ToolArgs => typeof value === 'object' && value !== null && !Array.isArray(value);
-
-function textArg(args: ToolArgs, key = 'text'): string {
-  const value = args[key];
-  if (typeof value !== 'string') throw new InvalidParams(`"${key}" must be a string`);
-  if (value.length > LIMITS.textChars) {
-    throw new InvalidParams(`"${key}" is ${value.length} characters, over the ${LIMITS.textChars} character limit`);
-  }
-  return value;
-}
-
-function enumArg<T extends string>(args: ToolArgs, key: string, allowed: readonly T[], fallback: T): T {
-  const value = args[key];
-  if (value === undefined) return fallback;
-  if (typeof value !== 'string' || !allowed.includes(value as T)) {
-    throw new InvalidParams(`"${key}" must be one of: ${allowed.join(', ')}`);
-  }
-  return value as T;
-}
-
-function boolArg(args: ToolArgs, key: string, fallback: boolean): boolean {
-  const value = args[key];
-  if (value === undefined) return fallback;
-  if (typeof value !== 'boolean') throw new InvalidParams(`"${key}" must be true or false`);
-  return value;
-}
-
-/** Adds the size note to a result, and refuses one that grew past the output ceiling. */
-function sized(text: string): ToolResult {
-  if (text.length > LIMITS.outputChars) {
-    return { text: `The result would be ${text.length} characters, over the ${LIMITS.outputChars} character limit. Send less text.`, isError: true };
-  }
-  return { text };
-}
+// The tool shape and the argument readers live in ./kit; re-exported here so the
+// server and the tests keep importing them from the registry they belong to.
+export { InvalidParams, isArgs } from './kit';
+export type { ToolArgs, ToolDefinition, ToolResult } from './kit';
 
 const INDENTS: readonly Indent[] = [2, 4, 'tab', 'minify'];
 
@@ -100,15 +64,6 @@ const URL_MODES: readonly UrlMode[] = ['component', 'uri', 'form'];
 const TIME_UNITS: readonly (TimeUnit | 'auto')[] = ['auto', 's', 'ms', 'us', 'ns'];
 const CONVERT_FORMATS = ['json', 'csv', 'yaml'] as const;
 type ConvertFormat = (typeof CONVERT_FORMATS)[number];
-
-/** Parse JSON, reporting the library's own message when it isn't valid. */
-function readJson(text: string): { ok: true; value: unknown } | { ok: false; message: string } {
-  const check = checkJson(text);
-  if (check.status === 'valid') return { ok: true, value: parseJson(text) };
-  if (check.status === 'empty') return { ok: false, message: 'The text is empty' };
-  const where = check.line !== null && check.column !== null ? ` at line ${check.line}, column ${check.column}` : '';
-  return { ok: false, message: `${check.message}${where}` };
-}
 
 /** Turn any of the three formats into a JS value, or report why it can't be read. */
 function toValue(text: string, from: ConvertFormat, delimiter: Delimiter): { ok: true; value: unknown } | { ok: false; message: string } {
@@ -139,7 +94,7 @@ function fromValue(value: unknown, to: ConvertFormat, delimiter: Delimiter): Too
   return sized(csv.csv);
 }
 
-export const TOOLS: ToolDefinition[] = [
+const CORE_TOOLS: ToolDefinition[] = [
   {
     name: 'json_validate',
     title: 'Validate JSON',
@@ -364,10 +319,15 @@ export const TOOLS: ToolDefinition[] = [
   },
 ];
 
+/**
+ * Everything /mcp publishes: the JSON, Base64, URL, text and timestamp tools
+ * first, then the tools that hand the work back to their page, then each group
+ * of tools that runs here. llms.txt lists this array, so it can't go stale.
+ */
+export const TOOLS: ToolDefinition[] = [...CORE_TOOLS, ...HANDOFF_TOOLS];
+
 /** The tool with this name, or undefined. */
 export function toolByName(name: string): ToolDefinition | undefined {
   return TOOLS.find((tool) => tool.name === name);
 }
 
-/** True when the value can be passed as a tool's arguments object. */
-export const isArgs = isRecord;
