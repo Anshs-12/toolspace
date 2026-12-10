@@ -95,6 +95,7 @@ export type PageId =
   | 'pdf-page-counter'
   | 'merge-pdf'
   | 'split-pdf'
+  | 'organize-pdf'
   | 'about'
   | 'contact';
 
@@ -971,6 +972,17 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-10',
   },
   {
+    id: 'organize-pdf',
+    path: '/organize-pdf/',
+    title: 'Organize PDF - reorder, rotate or delete pages | toolspace',
+    description:
+      'Reorder, turn, duplicate and delete PDF pages, then save a new file. Pages are copied as they are, so nothing is re-encoded, and it runs in your browser.',
+    name: 'Organize PDF',
+    blurb: 'Reorder, turn, duplicate or delete pages.',
+    priority: 0.9,
+    lastmod: '2026-12-10',
+  },
+  {
     id: 'about',
     path: '/about/',
     title: 'About toolspace - free, open source developer tools',
@@ -1203,6 +1215,14 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
     'extract pages from pdf',
     'separate pdf pages',
     'pdf page ranges'
+  ],
+  'organize-pdf': [
+    'organize pdf',
+    'reorder pdf pages',
+    'rearrange pdf',
+    'delete pages from pdf',
+    'rotate pdf pages',
+    'duplicate pdf page'
   ],
   'pdf-page-counter': [
     'pdf page count',
