@@ -93,6 +93,7 @@ export type PageId =
   | 'jsonpath-tester'
   | 'image-to-pdf'
   | 'pdf-page-counter'
+  | 'merge-pdf'
   | 'about'
   | 'contact';
 
@@ -947,6 +948,17 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-10',
   },
   {
+    id: 'merge-pdf',
+    path: '/merge-pdf/',
+    title: 'Merge PDF - combine PDF files, free | toolspace',
+    description:
+      'Combine PDF files into one, in the order you choose. Pages are copied as they are, so nothing is re-encoded, and the merge runs in your browser.',
+    name: 'Merge PDF',
+    blurb: 'Combine PDFs into one file, in your order.',
+    priority: 0.9,
+    lastmod: '2026-12-10',
+  },
+  {
     id: 'about',
     path: '/about/',
     title: 'About toolspace - free, open source developer tools',
@@ -1164,6 +1176,14 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
   'px-to-rem': ['px to rem', 'rem to px', 'css units', 'font size'],
   'email-extractor': ['extract emails', 'email list', 'find email addresses'],
   'user-agent-parser': ['user agent', 'ua string', 'browser detection', 'what is my browser'],
+  'merge-pdf': [
+    'merge pdf',
+    'combine pdf',
+    'join pdf',
+    'pdf merger',
+    'append pdf',
+    'two pdfs into one'
+  ],
   'pdf-page-counter': [
     'pdf page count',
     'count pages in pdf',

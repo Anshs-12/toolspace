@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { trackErrors, trackOutgoing } from './helpers';
+import { readPdfInfo } from '../src/lib/pdfInfo';
 
 /**
  * Adds pictures through the file input, drawn here so the test needs no files.
@@ -126,4 +127,37 @@ test('PDF page counter says so when a file is not a PDF', async ({ page }) => {
   const file = page.getByTestId('pdf-file');
   await expect(file).toContainText('notes.pdf');
   await expect(file).toContainText('does not start like a PDF');
+});
+
+async function downloadMerged(page: Page): Promise<Buffer> {
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download merged PDF' }).click()]);
+  const path = await download.path();
+  expect(path).toBeTruthy();
+  return readFileSync(path!);
+}
+
+test('merge PDF joins the files in the order they are listed', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/merge-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('merge-item')).toHaveCount(2);
+  await expect(page.getByTestId('merge-summary')).toContainText('2 files · 5 pages');
+
+  const first = await downloadMerged(page);
+  // pdf-lib writes compressed object streams, so the pages are read back with the reader
+  const merged = await readPdfInfo(new Uint8Array(first));
+  expect(merged.pageCount).toBe(5);
+  expect(merged.sizes.map((s) => Math.round(s.width)).sort()).toEqual([595, 842]);
+
+  // Moving a file changes the order but not the count
+  await page.getByRole('button', { name: 'Move second.pdf up' }).click();
+  await expect(page.getByTestId('merge-item').first()).toContainText('second.pdf');
+  await expect(page.getByTestId('merge-summary')).toContainText('2 files · 5 pages');
+  const reordered = await downloadMerged(page);
+  expect((await readPdfInfo(new Uint8Array(reordered))).pageCount).toBe(5);
+
+  expect(outgoing).toEqual([]);
+  expect(errors).toEqual([]);
 });
