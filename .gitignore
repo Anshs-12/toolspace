@@ -7,3 +7,6 @@ dist
 test-results
 playwright-report
 .wrangler
+
+# Local Playwright config used while verifying the PDF tools
+pw.tmp.config.ts
