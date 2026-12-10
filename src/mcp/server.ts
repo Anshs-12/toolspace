@@ -10,6 +10,7 @@
  */
 import { SITE_URL } from '../site';
 import { type CounterEnv, countToolCall } from './counter';
+import { type UsageDb, recordUsage } from './usage';
 import { LIMITS } from './limits';
 import { InvalidParams, TOOLS, isArgs, toolByName } from './tools';
 
@@ -27,6 +28,17 @@ const INSTRUCTIONS =
   'back the page that does the work on the visitor\'s device. ' +
   'Inputs are processed in memory for this request only and are not stored or logged. ' +
   'Each tool call is counted (which tool, whether it worked, and how long it took) with no input, output or caller details.';
+
+/** What the MCP layer may use from the Worker's environment. */
+export interface McpEnv extends CounterEnv {
+  /** D1 database behind /stats (src/mcp/stats.ts); absent until it exists. */
+  USAGE_DB?: UsageDb;
+}
+
+/** The Worker's execution context, as far as counting needs it. */
+export interface Waiter {
+  waitUntil(promise: Promise<unknown>): void;
+}
 
 const SITE_HOST = new URL(SITE_URL).hostname;
 const SITE_ORIGIN = new URL(SITE_URL).origin;
@@ -86,8 +98,22 @@ function idOf(message: JsonRpcRequest): JsonRpcId {
   return null;
 }
 
+/**
+ * Count one call, twice over and never in the caller's way: the Analytics Engine
+ * point is written inline (it can't throw), and the D1 row is handed to
+ * waitUntil so it lands after the answer and can never delay or break it.
+ */
+function record(env: McpEnv | undefined, ctx: Waiter | undefined, tool: string, ok: boolean, durationMs: number): void {
+  countToolCall(env, tool, ok, durationMs);
+  try {
+    if (env?.USAGE_DB && ctx) ctx.waitUntil(recordUsage(env.USAGE_DB, tool, ok, durationMs));
+  } catch {
+    // Counting is optional; the answer is not.
+  }
+}
+
 /** One JSON-RPC message, already parsed and known to be a single object. */
-function dispatch(message: JsonRpcRequest, env?: CounterEnv): Response {
+function dispatch(message: JsonRpcRequest, env?: McpEnv, ctx?: Waiter): Response {
   const id = idOf(message);
   const isNotification = !('id' in message);
   if (message.jsonrpc !== '2.0' || typeof message.method !== 'string') {
@@ -137,7 +163,7 @@ function dispatch(message: JsonRpcRequest, env?: CounterEnv): Response {
       const started = performance.now();
       try {
         const result = tool.run(args);
-        countToolCall(env, tool.name, !result.isError, performance.now() - started);
+        record(env, ctx, tool.name, !result.isError, performance.now() - started);
         return jsonResponse(
           resultBody(id, {
             content: [{ type: 'text', text: result.text }],
@@ -145,7 +171,7 @@ function dispatch(message: JsonRpcRequest, env?: CounterEnv): Response {
           }),
         );
       } catch (error) {
-        countToolCall(env, tool.name, false, performance.now() - started);
+        record(env, ctx, tool.name, false, performance.now() - started);
         if (error instanceof InvalidParams) return jsonResponse(errorBody(id, -32602, `Invalid params: ${error.message}`));
         // Never echo an internal error's message: it can carry the caller's own input back out.
         return jsonResponse(errorBody(id, -32603, 'Internal error while running the tool'));
@@ -161,7 +187,7 @@ function dispatch(message: JsonRpcRequest, env?: CounterEnv): Response {
  * body size), then JSON-RPC. Stateless throughout, so any Worker instance can
  * answer any request.
  */
-export async function handleMcp(request: Request, env?: CounterEnv): Promise<Response> {
+export async function handleMcp(request: Request, env?: McpEnv, ctx?: Waiter): Promise<Response> {
   const url = new URL(request.url);
   if (!isAllowedHost(url.hostname)) return refuse(403, 'Host not allowed');
 
@@ -191,5 +217,5 @@ export async function handleMcp(request: Request, env?: CounterEnv): Promise<Res
   if (Array.isArray(payload)) return refuse(400, 'Batch requests are not supported: send one JSON-RPC message per request');
   if (!isArgs(payload)) return refuse(400, 'Invalid request: expected a JSON-RPC object');
 
-  return dispatch(payload as JsonRpcRequest, env);
+  return dispatch(payload as JsonRpcRequest, env, ctx);
 }

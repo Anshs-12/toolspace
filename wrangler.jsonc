@@ -20,6 +20,15 @@
   "analytics_engine_datasets": [
     { "binding": "MCP_USAGE", "dataset": "mcp_usage" }
   ],
+  // D1 database behind /stats: one row per day per tool, counts and total ms
+  // only (src/mcp/usage.ts). Free tier covers this many times over.
+  "d1_databases": [
+    {
+      "binding": "USAGE_DB",
+      "database_name": "toolspace_usage",
+      "database_id": "52fc79e8-d033-4000-8a2b-2397ec70e581"
+    }
+  ],
   // Redirects diffdrop.anshx12.workers.dev to https://toolspace.tech (301)
   "main": "./src/worker.ts",
   // Keep the workers.dev address reachable, so old links hit the redirect

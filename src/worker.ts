@@ -15,11 +15,20 @@ import { CATALOG_PATH, markdownFile, pageForApiPath, pageForMarkdownPath, prefer
 import { CORS, MARKDOWN_CACHE, markdownNotFound, markdownResponse, optionsResponse } from './lib/md/http';
 import { type CounterBinding } from './mcp/counter';
 import { MCP_PATH, handleMcp } from './mcp/server';
+import { STATS_PATH, handleStats } from './mcp/stats';
+import { type UsageDb } from './mcp/usage';
 
 interface Env {
   ASSETS: { fetch: (request: Request) => Promise<Response> };
   /** Analytics Engine dataset for the MCP counter (src/mcp/counter.ts); absent when unbound. */
   MCP_USAGE?: CounterBinding;
+  /** D1 database behind the /stats page (src/mcp/stats.ts); absent until it exists. */
+  USAGE_DB?: UsageDb;
+}
+
+/** What the Worker needs from its execution context: a place to finish counting after the answer. */
+interface Ctx {
+  waitUntil(promise: Promise<unknown>): void;
 }
 
 /** Pages that can be negotiated to markdown: an explicit list, so nothing else is ever rewritten. */
@@ -47,7 +56,8 @@ function withHeaders(res: Response, headers: Record<string, string>): Response {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  // Workers always passes ctx; it is optional here so tests can call fetch with just the request
+  async fetch(request: Request, env: Env, ctx?: Ctx): Promise<Response> {
     const url = new URL(request.url);
     if (url.hostname === OLD_HOST) {
       return Response.redirect(`${SITE_URL}${url.pathname}${url.search}`, 301);
@@ -58,7 +68,9 @@ export default {
     }
     const { pathname } = url;
     // The MCP endpoint (src/mcp/server.ts): stateless, JSON in and out, no assets involved
-    if (pathname === MCP_PATH) return handleMcp(request, env);
+    if (pathname === MCP_PATH) return handleMcp(request, env, ctx);
+    // The usage counts page (src/mcp/stats.ts): server-rendered, noindex, opened by URL only
+    if (pathname === STATS_PATH) return handleStats(request, env.USAGE_DB);
     const read = request.method === 'GET' || request.method === 'HEAD';
 
     // Markdown: /api/md/…, then anything ending in .md (the site has no real .md files)
