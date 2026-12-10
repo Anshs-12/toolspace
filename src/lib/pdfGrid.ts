@@ -45,7 +45,9 @@ export interface GridOptions {
 export function planGrid(images: { width: number; height: number }[], opts: GridOptions): GridPage[] {
   const { columns, rows, margin } = opts;
   if (!Number.isInteger(columns) || columns < 1 || !Number.isInteger(rows) || rows < 1) throw new Error('A grid needs at least one column and one row');
-  if (columns > 12 || rows > 12) throw new Error('That is more cells than a page can hold usefully; keep to 12 columns and 12 rows');
+  // 16 by 16 is the ceiling: on A4 with small margins a cell is then about 12 mm
+  // wide and 18 mm tall, which is about as small as a picture stays readable.
+  if (columns > 16 || rows > 16) throw new Error('That is more cells than a page can hold usefully; keep to 16 columns and 16 rows');
   if (!images.length) throw new Error('There is nothing to put in the PDF');
 
   const sheet = PAGE_SIZES[opts.size];
