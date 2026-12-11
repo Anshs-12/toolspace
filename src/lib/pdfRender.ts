@@ -80,7 +80,8 @@ const baseOptions = () => ({
 /** How many pages a document has, without rendering anything. */
 export async function pdfPageTotal(bytes: Uint8Array): Promise<number> {
   const lib = await pdfjs();
-  const task = lib.getDocument({ data: bytes, ...baseOptions() });
+  // pdf.js takes ownership of the buffer it is given and detaches it, so it gets a copy
+  const task = lib.getDocument({ data: bytes.slice(), ...baseOptions() });
   const doc = await task.promise;
   try {
     return doc.numPages;
@@ -96,7 +97,7 @@ export async function pdfPageTotal(bytes: Uint8Array): Promise<number> {
  */
 export async function renderPdfPages(bytes: Uint8Array, opts: RenderOptions, source = 'document.pdf'): Promise<RenderedPage[]> {
   const lib = await pdfjs();
-  const task = lib.getDocument({ data: bytes, ...baseOptions() });
+  const task = lib.getDocument({ data: bytes.slice(), ...baseOptions() });
   const doc = await task.promise;
   try {
     const pages = opts.pages?.trim() ? parsePageList(opts.pages, doc.numPages) : Array.from({ length: doc.numPages }, (_, i) => i + 1);

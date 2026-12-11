@@ -98,6 +98,7 @@ export type PageId =
   | 'organize-pdf'
   | 'rotate-pdf'
   | 'delete-pdf-pages'
+  | 'pdf-to-image'
   | 'about'
   | 'mcp'
   | 'contact';
@@ -1008,6 +1009,17 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-10',
   },
   {
+    id: 'pdf-to-image',
+    path: '/pdf-to-image/',
+    title: 'PDF to image - PNG or JPEG pages at any dpi | toolspace',
+    description:
+      'Turn PDF pages into PNG or JPEG images at 96, 150 or 300 dpi, all pages or a range. Pages are drawn in your browser, so nothing is uploaded.',
+    name: 'PDF to image',
+    blurb: 'Turn PDF pages into PNG or JPEG images.',
+    priority: 0.9,
+    lastmod: '2026-12-11',
+  },
+  {
     id: 'about',
     path: '/about/',
     title: 'About toolspace - free, open source developer tools',
@@ -1275,6 +1287,14 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
     'remove pdf page',
     'keep only some pages pdf',
     'cut pages out of pdf'
+  ],
+  'pdf-to-image': [
+    'pdf to image',
+    'pdf to png',
+    'pdf to jpg',
+    'convert pdf to image',
+    'pdf page to picture',
+    'pdf to jpeg high resolution'
   ],
   'pdf-page-counter': [
     'pdf page count',
