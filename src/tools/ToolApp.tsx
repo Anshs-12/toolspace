@@ -90,6 +90,7 @@ const TOOLS = {
   'crop-pdf': lazy(() => import('./CropPdfTool')),
   'resize-pdf': lazy(() => import('./ResizePdfTool')),
   'pdf-metadata': lazy(() => import('./PdfMetadataTool')),
+  'trim-audio': lazy(() => import('./TrimAudioTool')),
 } satisfies Record<ToolId, unknown>;
 
 /** Keeps a failing tool from blanking the page: shows what happened and a way back. */
