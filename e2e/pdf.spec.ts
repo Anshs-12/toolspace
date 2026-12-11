@@ -327,3 +327,43 @@ test('image to PDF puts several pictures on one page in a grid', async ({ page }
   expect(outgoing).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('PDF to image draws each page, and nothing leaves the browser', async ({ page }) => {
+  const errors = trackErrors(page);
+  const requests: string[] = [];
+  page.on('request', (r) => requests.push(`${r.method()} ${new URL(r.url()).pathname}`));
+
+  await page.goto('/pdf-to-image/', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('image-source')).toContainText('3 pages');
+
+  await page.getByRole('button', { name: 'Render pages' }).click();
+  await expect(page.getByTestId('image-row')).toHaveCount(3, { timeout: 30_000 });
+  await expect(page.getByTestId('image-summary')).toContainText('3 images · 150 dpi');
+
+  const src = await page.locator('img[alt="Page 1"]').first().getAttribute('src');
+  expect(src?.startsWith('data:image/png;base64,')).toBe(true);
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByTestId('image-row').first().getByRole('button', { name: 'Download' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('report-page-1.png');
+  const png = readFileSync((await download.path())!);
+  expect(png.subarray(1, 4).toString('latin1')).toBe('PNG');
+  expect(png.readUInt32BE(16)).toBe(1754);
+  expect(png.readUInt32BE(20)).toBe(1240);
+
+  expect(requests.filter((r) => !r.startsWith('GET '))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('the pdf.js fallback files are served from this site, not a CDN', async ({ page }) => {
+  await page.goto('/pdf-to-image/', { waitUntil: 'domcontentloaded' });
+  const files = ['/pdfjs/standard_fonts/LiberationSans-Regular.ttf', '/pdfjs/cmaps/UniJIS-UCS2-H.bcmap', '/pdfjs/wasm/jbig2.wasm'];
+  for (const path of files) {
+    const res = await page.request.get(path);
+    expect(res.status(), path).toBe(200);
+    expect((await res.body()).byteLength, path).toBeGreaterThan(100);
+  }
+});

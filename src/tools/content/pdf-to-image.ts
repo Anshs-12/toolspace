@@ -21,7 +21,7 @@ const content: ToolContent = {
     inputLabel: 'the settings',
     input: 'PNG · 150 dpi · all pages',
     outputLabel: 'three images',
-    output: 'report-page-1.png · report-page-2.png · report-page-3.png, each 1240 × 1754 pixels',
+    output: 'report-page-1.png · report-page-2.png · report-page-3.png, one per page at 150 dpi',
     note: 'The Load example button builds a 3-page sample PDF in the browser so you can try it.',
   },
   mistakes: [
