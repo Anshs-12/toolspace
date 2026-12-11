@@ -104,6 +104,7 @@ export type PageId =
   | 'crop-pdf'
   | 'resize-pdf'
   | 'pdf-metadata'
+  | 'trim-audio'
   | 'about'
   | 'mcp'
   | 'contact';
@@ -1080,6 +1081,17 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-11',
   },
   {
+    id: 'trim-audio',
+    path: '/trim-audio/',
+    title: 'Trim audio - cut a clip and save a WAV | toolspace',
+    description:
+      'Trim an audio file to the part you want and save it as a WAV. Set the start and end times; the file is decoded in your browser and never uploaded.',
+    name: 'Trim audio',
+    blurb: 'Cut a clip out of an audio file.',
+    priority: 0.9,
+    lastmod: '2026-12-11',
+  },
+  {
     id: 'about',
     path: '/about/',
     title: 'About toolspace - free, open source developer tools',
@@ -1395,6 +1407,14 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
     'remove pdf metadata',
     'pdf author properties',
     'clear pdf properties'
+  ],
+  'trim-audio': [
+    'trim audio',
+    'cut audio',
+    'audio trimmer',
+    'trim mp3',
+    'cut mp3 online',
+    'trim wav file'
   ],
   'pdf-page-counter': [
     'pdf page count',

@@ -58,6 +58,7 @@ import watermark_pdf from './watermark-pdf';
 import crop_pdf from './crop-pdf';
 import resize_pdf from './resize-pdf';
 import pdf_metadata from './pdf-metadata';
+import trim_audio from './trim-audio';
 
 export const NEW_TOOL_CONTENT = {
   'uuid-generator': uuid_generator,
@@ -118,4 +119,5 @@ export const NEW_TOOL_CONTENT = {
   'crop-pdf': crop_pdf,
   'resize-pdf': resize_pdf,
   'pdf-metadata': pdf_metadata,
+  'trim-audio': trim_audio,
 } satisfies Record<string, ToolContent>;
