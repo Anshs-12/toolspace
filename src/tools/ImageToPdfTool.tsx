@@ -179,7 +179,7 @@ export default function ImageToPdfTool() {
         <Choice label="Orientation" value={orientation} onChange={setOrientation} options={ORIENTATIONS} disabled={fit} />
         <Choice label="Margin" value={margin} onChange={setMargin} options={MARGIN_CHOICES} disabled={fit} />
         {!fit && (
-          <>
+          <div className="flex items-center gap-3">
             <label className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
               Columns
               <input
@@ -205,7 +205,7 @@ export default function ImageToPdfTool() {
               />
             </label>
             <Choice label="In each cell" value={gridFit} onChange={setGridFit} options={GRID_FITS} disabled={perPage === 1} />
-          </>
+          </div>
         )}
       </ToolBar>
 
