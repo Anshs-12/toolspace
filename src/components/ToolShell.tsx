@@ -206,6 +206,7 @@ export const GROUP_COLORS: Record<string, { text: string; tile: string }> = {
   Design: { text: 'text-pink-600 dark:text-pink-400', tile: 'bg-pink-100 dark:bg-pink-500/15' },
   Code: { text: 'text-indigo-600 dark:text-indigo-400', tile: 'bg-indigo-100 dark:bg-indigo-500/15' },
   Image: { text: 'text-fuchsia-600 dark:text-fuchsia-400', tile: 'bg-fuchsia-100 dark:bg-fuchsia-500/15' },
+  Audio: { text: 'text-lime-600 dark:text-lime-400', tile: 'bg-lime-100 dark:bg-lime-500/15' },
   PDF: { text: 'text-red-600 dark:text-red-400', tile: 'bg-red-100 dark:bg-red-500/15' },
   Web: { text: 'text-teal-600 dark:text-teal-400', tile: 'bg-teal-100 dark:bg-teal-500/15' },
   Business: { text: 'text-orange-600 dark:text-orange-400', tile: 'bg-orange-100 dark:bg-orange-500/15' },
