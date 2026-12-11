@@ -296,3 +296,34 @@ test('delete PDF pages removes the pages listed, or keeps only them', async ({ p
   expect(outgoing).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('image to PDF puts several pictures on one page in a grid', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/image-to-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await addPictures(page, 4, 'jpeg');
+  await expect(page.getByTestId('pdf-page')).toHaveCount(4);
+  await expect(page.getByLabel('PDF', { exact: true })).toContainText('4 pages');
+
+  await page.getByRole('spinbutton', { name: 'Columns' }).fill('2');
+  await page.getByRole('spinbutton', { name: 'Rows' }).fill('2');
+  await expect(page.getByLabel('PDF', { exact: true })).toContainText('4 pictures · 1 page');
+
+  const grid = (await downloadPdf(page)).toString('latin1');
+  expect(grid.match(/\/Type \/Page\b/g)).toHaveLength(1);
+  expect(grid.match(/\/Im[0-3] Do/g)).toHaveLength(4);
+  expect(grid).not.toContain(' re W n');
+
+  await page.getByRole('radio', { name: 'Fill' }).click();
+  expect((await downloadPdf(page)).toString('latin1')).toContain(' re W n');
+
+  await page.getByRole('spinbutton', { name: 'Columns' }).fill('16');
+  await page.getByRole('spinbutton', { name: 'Rows' }).fill('16');
+  await expect(page.getByText(/about 12 mm wide on A4/)).toBeVisible();
+  await page.getByRole('spinbutton', { name: 'Columns' }).fill('20');
+  await expect(page.getByRole('spinbutton', { name: 'Columns' })).toHaveValue('16');
+
+  expect(outgoing).toEqual([]);
+  expect(errors).toEqual([]);
+});

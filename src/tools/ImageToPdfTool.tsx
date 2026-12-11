@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Download, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { FIT_DPI, MARGINS, buildImagePdf, deflate, isJpeg, readJpeg, rgbaToRgb, type MarginName, type Orientation, type PageChoice, type PdfImage } from '@/lib/pdfImages';
+import type { GridFit } from '@/lib/pdfGrid';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Choice, ImageDrop, blobToDataUrl, canvasOf, ctx2d, decodeImage, sampleFile } from './imageShared';
@@ -24,6 +25,14 @@ const ORIENTATIONS: { value: Orientation; label: string }[] = [
   { value: 'portrait', label: 'Portrait' },
   { value: 'landscape', label: 'Landscape' },
 ];
+const GRID_FITS: { value: GridFit; label: string }[] = [
+  { value: 'fit', label: 'Fit' },
+  { value: 'fill', label: 'Fill' },
+];
+/** The ceiling a page can hold usefully; on A4 a 16 × 16 cell is about 12 mm wide. */
+const MAX_CELLS = 16;
+const cellCount = (n: number) => Math.min(MAX_CELLS, Math.max(1, Math.round(Number.isFinite(n) ? n : 1)));
+
 const MARGIN_CHOICES: { value: MarginName; label: string }[] = [
   { value: 'none', label: 'None' },
   { value: 'small', label: '0.25in' },
@@ -93,6 +102,9 @@ export default function ImageToPdfTool() {
   const [size, setSize] = useSaved<PageChoice>('size', 'a4', (v) => SIZES.some((s) => s.value === v));
   const [orientation, setOrientation] = useSaved<Orientation>('orientation', 'auto', (v) => ORIENTATIONS.some((o) => o.value === v));
   const [margin, setMargin] = useSaved<MarginName>('margin', 'none', (v) => MARGIN_CHOICES.some((m) => m.value === v));
+  const [columns, setColumns] = useSaved('columns', 1);
+  const [rows, setRows] = useSaved('rows', 1);
+  const [gridFit, setGridFit] = useSaved<GridFit>('gridFit', 'fit', (v) => v === 'fit' || v === 'fill');
   const [items, setItems] = useState<Item[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -123,14 +135,27 @@ export default function ImageToPdfTool() {
 
   const remove = (id: number) => setItems((list) => list.filter((i) => i.id !== id));
 
+  const cols = cellCount(columns);
+  const rowCount = cellCount(rows);
+  const perPage = cols * rowCount;
+  const gridOn = size !== 'fit' && perPage > 1;
+
   const pdf = useMemo(
-    () => (items.length ? buildImagePdf(items.map((i) => i.image), { size, orientation, margin: MARGINS[margin] }) : null),
-    [items, size, orientation, margin],
+    () =>
+      items.length
+        ? buildImagePdf(items.map((i) => i.image), {
+            size,
+            orientation,
+            margin: MARGINS[margin],
+            grid: size !== 'fit' && perPage > 1 ? { columns: cols, rows: rowCount, fit: gridFit } : undefined,
+          })
+        : null,
+    [items, size, orientation, margin, cols, rowCount, perPage, gridFit],
   );
   const blob = useMemo(() => (pdf ? new Blob([pdf as unknown as BlobPart], { type: 'application/pdf' }) : null), [pdf]);
   const name = items.length > 1 ? 'images.pdf' : items[0] ? `${items[0].file.name.replace(/\.[^.]+$/, '')}.pdf` : 'images.pdf';
 
-  useToolRun(pdf ? `${items.length}\u0000${size}\u0000${orientation}\u0000${margin}\u0000${pdf.length}` : null);
+  useToolRun(pdf ? `${items.length}\u0000${size}\u0000${orientation}\u0000${margin}\u0000${cols}x${rowCount}\u0000${pdf.length}` : null);
 
   const kept = items.filter((i) => i.how === 'as-is').length;
   const pixels = items.length - kept;
@@ -153,11 +178,46 @@ export default function ImageToPdfTool() {
         <Choice label="Page size" value={size} onChange={setSize} options={SIZES} />
         <Choice label="Orientation" value={orientation} onChange={setOrientation} options={ORIENTATIONS} disabled={fit} />
         <Choice label="Margin" value={margin} onChange={setMargin} options={MARGIN_CHOICES} disabled={fit} />
+        {!fit && (
+          <>
+            <label className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+              Columns
+              <input
+                type="number"
+                min={1}
+                max={MAX_CELLS}
+                value={cols}
+                aria-label="Columns"
+                onChange={(e) => setColumns(cellCount(Number(e.target.value)))}
+                className="h-8 w-14 rounded-lg border bg-background px-2 font-mono text-[13px]"
+              />
+            </label>
+            <label className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+              Rows
+              <input
+                type="number"
+                min={1}
+                max={MAX_CELLS}
+                value={rowCount}
+                aria-label="Rows"
+                onChange={(e) => setRows(cellCount(Number(e.target.value)))}
+                className="h-8 w-14 rounded-lg border bg-background px-2 font-mono text-[13px]"
+              />
+            </label>
+            <Choice label="In each cell" value={gridFit} onChange={setGridFit} options={GRID_FITS} disabled={perPage === 1} />
+          </>
+        )}
       </ToolBar>
 
       {fit ? (
         <StatusLine tone="muted">
           Each page is cut to its image at {FIT_DPI} dots per inch, so a 960 × 960 picture makes a 10 × 10 inch page.
+        </StatusLine>
+      ) : gridOn ? (
+        <StatusLine tone="muted">
+          {cols} × {rowCount} = {perPage} pictures per page, in reading order.{' '}
+          {gridFit === 'fit' ? 'Fit keeps each whole picture inside its cell.' : 'Fill covers the cell and crops whatever overflows, so there are no gaps.'}
+          {perPage >= 100 && ' At this size a cell is about 12 mm wide on A4.'}
         </StatusLine>
       ) : (
         <StatusLine tone="muted">Pictures are centred on the sheet and scaled to fit, never stretched.</StatusLine>
@@ -171,7 +231,8 @@ export default function ImageToPdfTool() {
         <>
           <div className="flex flex-wrap items-center gap-3 border-y px-4 py-2 font-mono text-[12.5px]" aria-label="PDF">
             <span>
-              {items.length} page{items.length === 1 ? '' : 's'}
+              {items.length} picture{items.length === 1 ? '' : 's'} · {Math.ceil(items.length / (gridOn ? perPage : 1))} page
+              {Math.ceil(items.length / (gridOn ? perPage : 1)) === 1 ? '' : 's'}
               {blob && ` · ${formatBytes(blob.size)}`}
             </span>
             <span className="text-muted-foreground">

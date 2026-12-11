@@ -161,6 +161,36 @@ describe('the PDF it writes', () => {
   });
 });
 
+describe('several pictures on one sheet', () => {
+  const opts = { size: 'a4' as const, orientation: 'portrait' as const, margin: 0, now: new Date('2026-12-10T12:00:00Z') };
+
+  it('writes one page holding the whole grid', () => {
+    const text = new TextDecoder('latin1').decode(buildImagePdf([image(1), image(2), image(3), image(4)], { ...opts, grid: { columns: 2, rows: 2, fit: 'fit' } }));
+    expect(text.match(/\/Type \/Page\b/g)).toHaveLength(1);
+    expect(text).toContain('/MediaBox [0 0 595.28 841.89]');
+    expect(text.match(/\/Im[0-3] Do/g)).toHaveLength(4);
+    expect(text.match(/\/Filter \/DCTDecode/g)).toHaveLength(4);
+  });
+
+  it('flows the rest onto a second page', () => {
+    const text = new TextDecoder('latin1').decode(buildImagePdf([image(1), image(2), image(3), image(4), image(5)], { ...opts, grid: { columns: 2, rows: 2, fit: 'fit' } }));
+    expect(text.match(/\/Type \/Page\b/g)).toHaveLength(2);
+    expect(text).toContain('/Count 2');
+  });
+
+  it('clips a picture that fills its cell, and only then', () => {
+    const fitted = new TextDecoder('latin1').decode(buildImagePdf([image(1)], { ...opts, grid: { columns: 2, rows: 2, fit: 'fit' } }));
+    expect(fitted).not.toContain(' re W n');
+    const filled = new TextDecoder('latin1').decode(buildImagePdf([image(1)], { ...opts, grid: { columns: 2, rows: 2, fit: 'fill' } }));
+    expect(filled).toContain(' re W n');
+  });
+
+  it('ignores the grid when the page is cut to the picture', () => {
+    const text = new TextDecoder('latin1').decode(buildImagePdf([image(1), image(2)], { ...opts, size: 'fit', grid: { columns: 2, rows: 2, fit: 'fit' } }));
+    expect(text.match(/\/Type \/Page\b/g)).toHaveLength(2);
+  });
+});
+
 describe('pixels that are not a JPEG', () => {
   it('drops the alpha channel, leaving RGB in order', () => {
     expect([...rgbaToRgb(new Uint8Array([1, 2, 3, 255, 4, 5, 6, 128]))]).toEqual([1, 2, 3, 4, 5, 6]);

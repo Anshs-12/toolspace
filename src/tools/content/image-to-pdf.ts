@@ -6,7 +6,7 @@ const content: ToolContent = {
   steps: [
     { title: 'Drop your images', body: 'JPG, PNG or WebP, as many as you like. Each file is read in this tab and never uploaded anywhere.' },
     { title: 'Put the pages in order', body: 'The list is the page order. Move a picture up or down with the arrows, and remove anything you do not want.' },
-    { title: 'Download the PDF', body: 'Choose the sheet, the orientation and the margin, then download. The page count and the file size update as you change them.' },
+    { title: 'Download the PDF', body: 'Choose the sheet, the orientation and the margin, then download. Set columns and rows to put several pictures on a page. The page count and the file size update as you change them.' },
   ],
   faq: [
     { q: 'Are my photos uploaded?', a: 'No. The pictures are read, laid out and written into a PDF inside this browser tab. There is no upload, no server step, and nothing is stored.' },
@@ -15,6 +15,8 @@ const content: ToolContent = {
     { q: 'Which page size should I pick?', a: 'A4 for most of the world, Letter for the US and Canada, Legal for long documents. Fit image cuts every page to its picture, which is what you want when the picture is the page rather than something printed on paper.' },
     { q: 'Why did my transparent PNG come out with a white background?', a: 'A PDF page has no transparency behind it here, so see-through areas are drawn on white. If the transparency has to survive, export a PDF from the design tool that made the image.' },
     { q: 'Can I add a page to a PDF I already made?', a: 'Not with this tool. Put every picture in the list before you download and make the PDF once; adding a page to a finished PDF needs a PDF editor.' },
+    { q: 'How do I put several pictures on one page?', a: 'Set Columns and Rows above the list. The page is divided into equal cells inside the margins and the pictures fill them left to right, top to bottom, carrying on to another page when the cells run out. Up to 16 columns and 16 rows; on A4 with small margins a 16 × 16 cell is about 12 mm wide and 18 mm tall, which is roughly a contact sheet of thumbnails.' },
+    { q: 'What is the difference between Fit and Fill?', a: 'Fit keeps the whole picture inside its cell, so nothing is lost and there may be a gap around it. Fill makes the picture cover its cell and crops whatever hangs over the edge, so the grid has no gaps. Neither one re-encodes the picture: fill crops by clipping when the page is drawn, not by cutting the image up.' },
   ],
   example: {
     intro: 'A folder of pictures turned into one document, in the order they were dropped.',
@@ -28,6 +30,7 @@ const content: ToolContent = {
     { title: 'Expecting a smaller file than the photos', body: 'A PDF is a container, not a compressor. Unless the picture is already a JPEG, the PDF will be larger than the original file.' },
     { title: 'Sending photos straight from a phone', body: 'Phone photos often carry the GPS location in their EXIF data, and that travels with the picture into the PDF. Strip it first if the place matters.' },
     { title: 'Fitting a portrait photo on a landscape page', body: 'Auto orientation picks the sheet that matches the picture. Forcing landscape leaves wide white bands above and below a tall photo.' },
+    { title: 'Gridding pictures that need to be read', body: 'A 4 × 4 grid on A4 gives each picture about 50 mm, which is fine for a contact sheet and too small for a page of text or a detail shot. Print one picture per page when the content matters.' },
     { title: 'One PDF for unrelated documents', body: 'Page order is the order of the list. Mixing invoices and holiday photos makes a file that is awkward to search later; make one PDF per thing.' },
   ],
   sources: [
