@@ -57,6 +57,7 @@ import add_page_numbers from './add-page-numbers';
 import watermark_pdf from './watermark-pdf';
 import crop_pdf from './crop-pdf';
 import resize_pdf from './resize-pdf';
+import pdf_metadata from './pdf-metadata';
 
 export const NEW_TOOL_CONTENT = {
   'uuid-generator': uuid_generator,
@@ -116,4 +117,5 @@ export const NEW_TOOL_CONTENT = {
   'watermark-pdf': watermark_pdf,
   'crop-pdf': crop_pdf,
   'resize-pdf': resize_pdf,
+  'pdf-metadata': pdf_metadata,
 } satisfies Record<string, ToolContent>;

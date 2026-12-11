@@ -581,3 +581,50 @@ test('resize PDF puts every page on the sheet chosen and keeps its way round', a
   expect(sent).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('PDF metadata shows what the file says, writes new values and clears them', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/pdf-metadata/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('metadata-source')).toContainText('3 pages');
+  await expect(page.getByText(/Nothing changed yet/)).toBeVisible();
+
+  await page.getByLabel('Title', { exact: true }).fill('Q3 report');
+  await page.getByLabel('Author', { exact: true }).fill('Ansh S');
+  await page.getByLabel('Keywords', { exact: true }).fill('q3, report');
+  await expect(page.getByText('3 fields will change: Title, Author, Keywords')).toBeVisible();
+
+  const [saved] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
+  expect(saved.suggestedFilename()).toBe('report-metadata.pdf');
+  const savedPath = await saved.path();
+  const written = await readPdfInfo(new Uint8Array(readFileSync(savedPath!)));
+  expect(written.pageCount).toBe(3);
+  expect(written.metadata.title).toBe('Q3 report');
+  expect(written.metadata.author).toBe('Ansh S');
+  expect(written.metadata.keywords).toBe('q3, report');
+
+  // Reading it back: the fields come up filled from the file itself
+  await page.getByRole('button', { name: 'Choose another PDF' }).click();
+  await page.setInputFiles('input[type=file]', savedPath!);
+  await expect(page.getByTestId('metadata-source')).toContainText('3 pages');
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Q3 report');
+  await expect(page.getByLabel('Author', { exact: true })).toHaveValue('Ansh S');
+  await expect(page.getByText(/Nothing changed yet/)).toBeVisible();
+
+  // Remove all: every field is blanked in the file
+  await page.getByRole('button', { name: 'Remove all' }).click();
+  await expect(page.getByText(/will change: Title/)).toBeVisible();
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('');
+  const [cleared] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
+  const blank = await readPdfInfo(new Uint8Array(readFileSync((await cleared.path())!)));
+  expect(blank.metadata.title).toBeNull();
+  expect(blank.metadata.author).toBeNull();
+  expect(blank.metadata.keywords).toBeNull();
+  expect(blank.pageCount).toBe(3);
+
+  const sent = outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'));
+  expect(sent).toEqual([]);
+  expect(errors).toEqual([]);
+});

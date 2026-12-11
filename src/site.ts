@@ -103,6 +103,7 @@ export type PageId =
   | 'watermark-pdf'
   | 'crop-pdf'
   | 'resize-pdf'
+  | 'pdf-metadata'
   | 'about'
   | 'mcp'
   | 'contact';
@@ -1068,6 +1069,17 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-11',
   },
   {
+    id: 'pdf-metadata',
+    path: '/pdf-metadata/',
+    title: 'PDF metadata editor - title, author, keywords | toolspace',
+    description:
+      "Read and change a PDF's title, author, subject, keywords, creator and producer, or clear them all. Runs in your browser, nothing is uploaded.",
+    name: 'PDF metadata',
+    blurb: 'See and change what a PDF says about itself.',
+    priority: 0.85,
+    lastmod: '2026-12-11',
+  },
+  {
     id: 'about',
     path: '/about/',
     title: 'About toolspace - free, open source developer tools',
@@ -1375,6 +1387,14 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
     'pdf to letter size',
     'scale pdf pages',
     'make pdf a4 online'
+  ],
+  'pdf-metadata': [
+    'pdf metadata',
+    'edit pdf metadata',
+    'change pdf title',
+    'remove pdf metadata',
+    'pdf author properties',
+    'clear pdf properties'
   ],
   'pdf-page-counter': [
     'pdf page count',
