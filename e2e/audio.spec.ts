@@ -68,3 +68,49 @@ test('trim audio keeps the part asked for and writes it as a WAV', async ({ page
   expect(sent).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('audio waveform draws the whole recording as a PNG at the size asked for', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/audio-waveform/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('waveform-source')).toContainText('tone.wav');
+  await expect(page.getByTestId('waveform-source')).toContainText('0:04.000');
+
+  // the preview really has ink on it, not an empty canvas
+  const inked = await page.evaluate(() => {
+    const canvas = document.querySelector('canvas') as HTMLCanvasElement | null;
+    if (!canvas) return -1;
+    const ctx = canvas.getContext('2d')!;
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    let count = 0;
+    for (let i = 3; i < data.length; i += 4) if (data[i]! > 0) count++;
+    return count;
+  });
+  expect(inked).toBeGreaterThan(1000);
+
+  await page.getByLabel('Width', { exact: true }).fill('800');
+  await page.getByLabel('Height', { exact: true }).fill('200');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PNG' }).click()]);
+  expect(download.suggestedFilename()).toBe('tone-waveform.png');
+  const png = readFileSync((await download.path())!);
+  expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+  expect(png.readUInt32BE(16)).toBe(800);
+  expect(png.readUInt32BE(20)).toBe(200);
+  expect(png.length).toBeGreaterThan(1000);
+
+  // the look can change without breaking the size
+  await page.getByRole('radio', { name: 'Filled' }).click();
+  await page.getByRole('radio', { name: 'Blue' }).click();
+  await page.getByRole('radio', { name: 'White' }).click();
+  await expect(page.getByText('A 800 × 200 PNG of the whole recording')).toBeVisible();
+  const [second] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PNG' }).click()]);
+  const filled = readFileSync((await second.path())!);
+  expect(filled.readUInt32BE(16)).toBe(800);
+  expect(filled.readUInt32BE(20)).toBe(200);
+
+  const sent = outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'));
+  expect(sent).toEqual([]);
+  expect(errors).toEqual([]);
+});

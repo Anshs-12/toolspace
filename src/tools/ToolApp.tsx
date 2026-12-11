@@ -91,6 +91,7 @@ const TOOLS = {
   'resize-pdf': lazy(() => import('./ResizePdfTool')),
   'pdf-metadata': lazy(() => import('./PdfMetadataTool')),
   'trim-audio': lazy(() => import('./TrimAudioTool')),
+  'audio-waveform': lazy(() => import('./AudioWaveformTool')),
 } satisfies Record<ToolId, unknown>;
 
 /** Keeps a failing tool from blanking the page: shows what happened and a way back. */
