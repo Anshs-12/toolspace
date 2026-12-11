@@ -100,6 +100,7 @@ export type PageId =
   | 'delete-pdf-pages'
   | 'pdf-to-image'
   | 'add-page-numbers'
+  | 'watermark-pdf'
   | 'about'
   | 'mcp'
   | 'contact';
@@ -1032,6 +1033,17 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-11',
   },
   {
+    id: 'watermark-pdf',
+    path: '/watermark-pdf/',
+    title: 'Watermark PDF - text or logo on every page | toolspace',
+    description:
+      'Add a watermark to a PDF: type the words or pick a logo, set the size, colour and opacity, once in the middle or repeated. Runs in your browser.',
+    name: 'Watermark PDF',
+    blurb: 'Put a word or a logo on every page.',
+    priority: 0.9,
+    lastmod: '2026-12-11',
+  },
+  {
     id: 'about',
     path: '/about/',
     title: 'About toolspace - free, open source developer tools',
@@ -1315,6 +1327,14 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
     'insert page numbers pdf',
     'paginate pdf',
     'put page numbers on pdf'
+  ],
+  'watermark-pdf': [
+    'watermark pdf',
+    'add watermark to pdf',
+    'pdf watermark',
+    'confidential watermark pdf',
+    'draft stamp pdf',
+    'put logo on every pdf page'
   ],
   'pdf-page-counter': [
     'pdf page count',

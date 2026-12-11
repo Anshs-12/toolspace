@@ -86,6 +86,7 @@ const TOOLS = {
   'delete-pdf-pages': lazy(() => import('./DeletePdfPagesTool')),
   'pdf-to-image': lazy(() => import('./PdfToImageTool')),
   'add-page-numbers': lazy(() => import('./AddPageNumbersTool')),
+  'watermark-pdf': lazy(() => import('./WatermarkPdfTool')),
 } satisfies Record<ToolId, unknown>;
 
 /** Keeps a failing tool from blanking the page: shows what happened and a way back. */
