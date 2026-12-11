@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -13,6 +14,8 @@ import { DIFF_CONTENT } from './src/components/diffContent';
 import { GUIDE_META } from './src/guides/meta';
 
 /** The HTML file that serves a page: "/" → index.html, "/x/" → x/index.html. */
+const require_ = createRequire(import.meta.url);
+
 const htmlFile = (page: Page) => (page.path === '/' ? 'index.html' : `${page.path.slice(1)}index.html`);
 
 /**
@@ -28,6 +31,26 @@ function wasmInline(): Plugin {
       if (!id.endsWith('.wasm?inline')) return null;
       const base64 = fs.readFileSync(id.slice(0, -'?inline'.length)).toString('base64');
       return `export default ${JSON.stringify(`data:application/wasm;base64,${base64}`)};`;
+    },
+  };
+}
+
+/**
+ * pdf.js reads character maps, the 14 standard fonts and its wasm codecs from
+ * files at run time. They are copied into the build from the package, so a
+ * document that needs them loads them from this site and nowhere else.
+ */
+function pdfjsAssets(): Plugin {
+  return {
+    name: 'pdfjs-assets',
+    apply: 'build',
+    closeBundle() {
+      const root = path.dirname(require_.resolve('pdfjs-dist/package.json'));
+      for (const dir of ['cmaps', 'standard_fonts', 'wasm']) {
+        const from = path.join(root, dir);
+        if (!fs.existsSync(from)) continue;
+        fs.cpSync(from, path.join('dist', 'pdfjs', dir), { recursive: true });
+      }
     },
   };
 }
@@ -316,7 +339,7 @@ function prerender(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [wasmInline(), react(), tailwindcss(), contentSecurityPolicy(), pages(), prerender()],
+  plugins: [wasmInline(), react(), tailwindcss(), contentSecurityPolicy(), pages(), prerender(), pdfjsAssets()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

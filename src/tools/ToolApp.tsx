@@ -84,6 +84,7 @@ const TOOLS = {
   'organize-pdf': lazy(() => import('./OrganizePdfTool')),
   'rotate-pdf': lazy(() => import('./RotatePdfTool')),
   'delete-pdf-pages': lazy(() => import('./DeletePdfPagesTool')),
+  'pdf-to-image': lazy(() => import('./PdfToImageTool')),
 } satisfies Record<ToolId, unknown>;
 
 /** Keeps a failing tool from blanking the page: shows what happened and a way back. */
