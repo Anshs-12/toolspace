@@ -101,6 +101,7 @@ export type PageId =
   | 'pdf-to-image'
   | 'add-page-numbers'
   | 'watermark-pdf'
+  | 'crop-pdf'
   | 'about'
   | 'mcp'
   | 'contact';
@@ -1044,6 +1045,17 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-11',
   },
   {
+    id: 'crop-pdf',
+    path: '/crop-pdf/',
+    title: 'Crop PDF - trim a margin off every page | toolspace',
+    description:
+      'Crop a PDF by trimming margins off every page: type the points on each edge, see what stays, and save. Runs in your browser, nothing is uploaded.',
+    name: 'Crop PDF',
+    blurb: 'Trim a margin off every page.',
+    priority: 0.85,
+    lastmod: '2026-12-11',
+  },
+  {
     id: 'about',
     path: '/about/',
     title: 'About toolspace - free, open source developer tools',
@@ -1335,6 +1347,14 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
     'confidential watermark pdf',
     'draft stamp pdf',
     'put logo on every pdf page'
+  ],
+  'crop-pdf': [
+    'crop pdf',
+    'trim pdf margins',
+    'crop pdf online',
+    'remove white margins pdf',
+    'cut margins off pdf',
+    'crop scanned pdf'
   ],
   'pdf-page-counter': [
     'pdf page count',

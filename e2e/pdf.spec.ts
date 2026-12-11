@@ -467,3 +467,45 @@ test('watermark PDF draws the words into every page, once or repeated', async ({
   expect(sent).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('crop PDF takes the margins off every page, as the page is read', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/crop-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('crop-source')).toContainText('5 pages');
+  await expect(page.getByText('Type a margin on any edge to trim it')).toBeVisible();
+
+  // One box fills all four edges
+  await page.getByLabel('The same on every edge').fill('28');
+  for (const edge of ['Top', 'Right', 'Bottom', 'Left']) await expect(page.getByLabel(edge, { exact: true })).toHaveValue('28');
+  await expect(page.getByText(/Keeps \d+ × \d+ pt/)).toBeVisible();
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
+  expect(download.suggestedFilename()).toBe('report-cropped.pdf');
+  const bytes = new Uint8Array(readFileSync((await download.path())!));
+  const doc = await PDFDocument.load(bytes);
+  expect(doc.getPageCount()).toBe(5);
+  for (const each of doc.getPages()) {
+    const size = each.getSize();
+    const box = each.getCropBox();
+    // 28 points off each edge, whichever way the page is turned
+    expect(box.width).toBeCloseTo(size.width - 56, 1);
+    expect(box.height).toBeCloseTo(size.height - 56, 1);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(size.width + 0.01);
+    // the page itself is untouched: a crop is a window, not a deletion
+    expect(size.width).toBeGreaterThan(box.width);
+  }
+
+  // Margins that would leave nothing are refused
+  await page.getByLabel('Top', { exact: true }).fill('900');
+  await expect(page.getByText('Those margins would leave nothing of the page')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save PDF' })).toBeDisabled();
+
+  const sent = outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/.vite/'));
+  expect(sent).toEqual([]);
+  expect(errors).toEqual([]);
+});
