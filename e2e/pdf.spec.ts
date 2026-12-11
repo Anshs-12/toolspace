@@ -435,3 +435,35 @@ test('add page numbers draws the number into the pages chosen, from the number c
   expect(sent).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('watermark PDF draws the words into every page, once or repeated', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/watermark-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('watermark-source')).toContainText('5 pages');
+  await expect(page.getByText('Writes "CONFIDENTIAL" in the middle of all 5 pages, at 20% opacity')).toBeVisible();
+
+  const [once] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
+  expect(once.suggestedFilename()).toBe('report-watermarked.pdf');
+  const marked = new Uint8Array(readFileSync((await once.path())!));
+  expect((await readPdfInfo(marked)).pageCount).toBe(5);
+  expect(await drawnLabels(marked)).toEqual(Array(5).fill('CONFIDENTIAL'));
+
+  // Repeated: the same words twelve times on each page
+  await page.getByRole('radio', { name: 'Repeated across the page' }).click();
+  await expect(page.getByText('Writes "CONFIDENTIAL" 12 times across all 5 pages, at 20% opacity')).toBeVisible();
+  const [tiled] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
+  expect(await drawnLabels(new Uint8Array(readFileSync((await tiled.path())!)))).toEqual(Array(5).fill('CONFIDENTIAL'.repeat(12)));
+
+  // A logo mark needs a picture before it can save
+  await page.getByRole('radio', { name: 'Logo image' }).click();
+  await expect(page.getByText('Choose a PNG or JPEG for the logo')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save PDF' })).toBeDisabled();
+
+  // The header's star count is a public GET to GitHub, and a dev server fetches its modules with a query string; neither carries the file.
+  const sent = outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/.vite/'));
+  expect(sent).toEqual([]);
+  expect(errors).toEqual([]);
+});
