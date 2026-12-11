@@ -102,6 +102,7 @@ export type PageId =
   | 'add-page-numbers'
   | 'watermark-pdf'
   | 'crop-pdf'
+  | 'resize-pdf'
   | 'about'
   | 'mcp'
   | 'contact';
@@ -1056,6 +1057,17 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-11',
   },
   {
+    id: 'resize-pdf',
+    path: '/resize-pdf/',
+    title: 'Resize PDF - change page size to A4 or Letter | toolspace',
+    description:
+      'Change a PDF page size to A4, Letter, Legal, A3, A5 or a size you type. Every page is scaled to fit, centred and keeps its orientation. In your browser.',
+    name: 'Resize PDF',
+    blurb: 'Put every page on one paper size.',
+    priority: 0.85,
+    lastmod: '2026-12-11',
+  },
+  {
     id: 'about',
     path: '/about/',
     title: 'About toolspace - free, open source developer tools',
@@ -1355,6 +1367,14 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
     'remove white margins pdf',
     'cut margins off pdf',
     'crop scanned pdf'
+  ],
+  'resize-pdf': [
+    'resize pdf',
+    'change pdf page size',
+    'pdf to a4',
+    'pdf to letter size',
+    'scale pdf pages',
+    'make pdf a4 online'
   ],
   'pdf-page-counter': [
     'pdf page count',

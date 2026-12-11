@@ -509,3 +509,75 @@ test('crop PDF takes the margins off every page, as the page is read', async ({ 
   expect(sent).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('resize PDF puts every page on the sheet chosen and keeps its way round', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/resize-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('resize-source')).toContainText('5 pages');
+  await expect(page.getByText(/Puts 5 pages on A4 \(595 × 842 pt/)).toBeVisible();
+
+  const [plain] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
+  expect(plain.suggestedFilename()).toBe('report-resized.pdf');
+  const plainBytes = new Uint8Array(readFileSync((await plain.path())!));
+  const resized = await readPdfInfo(plainBytes);
+  expect(resized.pageCount).toBe(5);
+  // every page is an A4 sheet, in its own orientation
+  for (const each of resized.pages) {
+    const sides = [Math.round(each.width), Math.round(each.height)].sort((a, b) => a - b);
+    expect(sides).toEqual([595, 842]);
+  }
+  // the sample pages are wide, so they come out on an A4 sheet turned sideways
+  expect(Math.round(resized.pages[0]!.width)).toBe(842);
+
+  // A margin leaves the same gap on every side: proved by rendering the result
+  await page.getByLabel('Margin').fill('40');
+  const [inset] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
+  const insetPath = await inset.path();
+
+  await page.goto('/pdf-to-image/', { waitUntil: 'networkidle' });
+  await page.setInputFiles('input[type=file]', insetPath!);
+  await page.getByRole('button', { name: 'Render pages' }).click();
+  await expect(page.getByTestId('image-row').first()).toBeVisible({ timeout: 30_000 });
+  const ink = await page.evaluate(async () => {
+    const img = document.querySelector('img[alt="Page 1"]') as HTMLImageElement | null;
+    if (!img) return null;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(img, 0, 0);
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    let minX = canvas.width;
+    let minY = canvas.height;
+    let maxX = -1;
+    let maxY = -1;
+    for (let y = 0; y < canvas.height; y++) {
+      for (let x = 0; x < canvas.width; x++) {
+        const i = (y * canvas.width + x) * 4;
+        if (data[i]! < 245 || data[i + 1]! < 245 || data[i + 2]! < 245) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    return { width: canvas.width, height: canvas.height, minX, minY, maxX, maxY };
+  });
+  expect(ink).not.toBeNull();
+  // 40 points of A4 is about 6.7% of the short side and 4.8% of the long one
+  expect(ink!.minX / ink!.width).toBeGreaterThan(0.03);
+  expect(ink!.minX / ink!.width).toBeLessThan(0.12);
+  expect(ink!.minY / ink!.height).toBeGreaterThan(0.02);
+  expect(ink!.minY / ink!.height).toBeLessThan(0.10);
+  expect(ink!.maxX / ink!.width).toBeGreaterThan(0.88);
+  expect(ink!.maxY / ink!.height).toBeGreaterThan(0.90);
+
+  const sent = outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'));
+  expect(sent).toEqual([]);
+  expect(errors).toEqual([]);
+});
