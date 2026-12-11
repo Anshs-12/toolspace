@@ -53,6 +53,7 @@ import organize_pdf from './organize-pdf';
 import rotate_pdf from './rotate-pdf';
 import delete_pdf_pages from './delete-pdf-pages';
 import pdf_to_image from './pdf-to-image';
+import add_page_numbers from './add-page-numbers';
 
 export const NEW_TOOL_CONTENT = {
   'uuid-generator': uuid_generator,
@@ -108,4 +109,5 @@ export const NEW_TOOL_CONTENT = {
   'rotate-pdf': rotate_pdf,
   'delete-pdf-pages': delete_pdf_pages,
   'pdf-to-image': pdf_to_image,
+  'add-page-numbers': add_page_numbers,
 } satisfies Record<string, ToolContent>;

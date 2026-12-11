@@ -1,7 +1,34 @@
 import { readFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
+import { PDFArray, PDFDocument, PDFRawStream } from 'pdf-lib';
 import { trackErrors, trackOutgoing } from './helpers';
 import { readPdfInfo } from '../src/lib/pdfInfo';
+
+/**
+ * The text drawn into each page, in page order. pdf-lib writes drawn text as a
+ * hex string in the page's own content stream, which it Flate-compresses.
+ */
+async function drawnLabels(bytes: Uint8Array): Promise<string[]> {
+  const doc = await PDFDocument.load(bytes);
+  return doc.getPages().map((page) => {
+    const contents = page.node.Contents();
+    const refs = contents instanceof PDFArray ? contents.asArray() : contents ? [contents] : [];
+    const stream = refs
+      .map((ref) => doc.context.lookup(ref))
+      .map((drawn) => {
+        if (!(drawn instanceof PDFRawStream)) return '';
+        const raw = Buffer.from(drawn.getContents());
+        try {
+          return (raw[0] === 0x78 ? inflateSync(raw) : raw).toString('latin1');
+        } catch {
+          return raw.toString('latin1');
+        }
+      })
+      .join('\n');
+    return [...stream.matchAll(/<([0-9A-Fa-f]+)> Tj/g)].map((m) => Buffer.from(m[1]!, 'hex').toString('latin1')).join('');
+  });
+}
 
 /**
  * Adds pictures through the file input, drawn here so the test needs no files.
@@ -366,4 +393,45 @@ test('the pdf.js fallback files are served from this site, not a CDN', async ({ 
     expect(res.status(), path).toBe(200);
     expect((await res.body()).byteLength, path).toBeGreaterThan(100);
   }
+});
+
+test('add page numbers draws the number into the pages chosen, from the number chosen', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/add-page-numbers/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('numbers-source')).toContainText('5 pages');
+  await expect(page.getByText('Stamps 5 of 5 pages, numbered 1 to 5')).toBeVisible();
+
+  const [all] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
+  expect(all.suggestedFilename()).toBe('report-numbered.pdf');
+  const every = new Uint8Array(readFileSync((await all.path())!));
+  expect((await readPdfInfo(every)).pageCount).toBe(5);
+  // The number is part of each page, not a layer: every page's own stream carries it
+  expect(await drawnLabels(every)).toEqual(['1', '2', '3', '4', '5']);
+
+  // A range that carries on counting: pages 2 and 3, starting at 3
+  await page.getByLabel('Only these pages').fill('2-3');
+  await page.getByLabel('Start at').fill('3');
+  await expect(page.getByText('Stamps 2 of 5 pages, numbered 3 to 4')).toBeVisible();
+
+  const [some] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
+  const two = new Uint8Array(readFileSync((await some.path())!));
+  expect(await drawnLabels(two)).toEqual(['', '3', '4', '', '']);
+
+  // The style changes the words, not just the number
+  await page.getByRole('radio', { name: '1 of 5' }).click();
+  const [styled] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
+  expect(await drawnLabels(new Uint8Array(readFileSync((await styled.path())!)))).toEqual(['', '3 of 5', '4 of 5', '', '']);
+
+  // A page that is not there is refused rather than saved
+  await page.getByLabel('Only these pages').fill('9');
+  await expect(page.getByText('Those pages are not in this PDF')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save PDF' })).toBeDisabled();
+
+  // The header's star count is a public GET to GitHub, and a dev server fetches its modules with a query string; neither carries the file.
+  const sent = outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/.vite/'));
+  expect(sent).toEqual([]);
+  expect(errors).toEqual([]);
 });

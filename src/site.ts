@@ -99,6 +99,7 @@ export type PageId =
   | 'rotate-pdf'
   | 'delete-pdf-pages'
   | 'pdf-to-image'
+  | 'add-page-numbers'
   | 'about'
   | 'mcp'
   | 'contact';
@@ -1020,6 +1021,17 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-11',
   },
   {
+    id: 'add-page-numbers',
+    path: '/add-page-numbers/',
+    title: 'Add page numbers to a PDF - free, no upload | toolspace',
+    description:
+      'Add page numbers to a PDF: pick the corner, the style and the size, and start from any number. Runs in your browser, nothing is uploaded.',
+    name: 'Add page numbers',
+    blurb: 'Number every page, from the corner you pick.',
+    priority: 0.9,
+    lastmod: '2026-12-11',
+  },
+  {
     id: 'about',
     path: '/about/',
     title: 'About toolspace - free, open source developer tools',
@@ -1295,6 +1307,14 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
     'convert pdf to image',
     'pdf page to picture',
     'pdf to jpeg high resolution'
+  ],
+  'add-page-numbers': [
+    'add page numbers to pdf',
+    'pdf page numbers',
+    'number pdf pages',
+    'insert page numbers pdf',
+    'paginate pdf',
+    'put page numbers on pdf'
   ],
   'pdf-page-counter': [
     'pdf page count',
