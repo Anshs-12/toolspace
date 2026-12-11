@@ -55,6 +55,7 @@ import delete_pdf_pages from './delete-pdf-pages';
 import pdf_to_image from './pdf-to-image';
 import add_page_numbers from './add-page-numbers';
 import watermark_pdf from './watermark-pdf';
+import crop_pdf from './crop-pdf';
 
 export const NEW_TOOL_CONTENT = {
   'uuid-generator': uuid_generator,
@@ -112,4 +113,5 @@ export const NEW_TOOL_CONTENT = {
   'pdf-to-image': pdf_to_image,
   'add-page-numbers': add_page_numbers,
   'watermark-pdf': watermark_pdf,
+  'crop-pdf': crop_pdf,
 } satisfies Record<string, ToolContent>;
