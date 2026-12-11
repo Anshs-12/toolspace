@@ -105,6 +105,7 @@ export type PageId =
   | 'resize-pdf'
   | 'pdf-metadata'
   | 'trim-audio'
+  | 'audio-waveform'
   | 'about'
   | 'mcp'
   | 'contact';
@@ -1092,6 +1093,17 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-11',
   },
   {
+    id: 'audio-waveform',
+    path: '/audio-waveform/',
+    title: 'Audio waveform picture - PNG from any audio | toolspace',
+    description:
+      'Turn an audio file into a waveform PNG: pick the size, style and colour. The file is decoded and the picture drawn in your browser, nothing uploaded.',
+    name: 'Audio waveform',
+    blurb: 'Draw an audio file as a picture.',
+    priority: 0.85,
+    lastmod: '2026-12-11',
+  },
+  {
     id: 'about',
     path: '/about/',
     title: 'About toolspace - free, open source developer tools',
@@ -1415,6 +1427,14 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
     'trim mp3',
     'cut mp3 online',
     'trim wav file'
+  ],
+  'audio-waveform': [
+    'audio waveform',
+    'waveform generator',
+    'sound wave image',
+    'mp3 waveform png',
+    'audio visualizer image',
+    'waveform from mp3'
   ],
   'pdf-page-counter': [
     'pdf page count',
