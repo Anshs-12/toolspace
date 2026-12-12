@@ -76,6 +76,9 @@ import remove_blank_pages from './remove-blank-pages';
 import autocrop_pdf from './autocrop-pdf';
 import pdf_to_markdown from './pdf-to-markdown';
 import add_form_field from './add-form-field';
+import split_pdf_bookmarks from './split-pdf-bookmarks';
+import resize_pdf_to_size from './resize-pdf-to-size';
+import rotate_pages from './rotate-pages';
 import trim_audio from './trim-audio';
 import audio_waveform from './audio-waveform';
 
@@ -156,6 +159,9 @@ export const NEW_TOOL_CONTENT = {
   'autocrop-pdf': autocrop_pdf,
   'pdf-to-markdown': pdf_to_markdown,
   'add-form-field': add_form_field,
+  'split-pdf-bookmarks': split_pdf_bookmarks,
+  'resize-pdf-to-size': resize_pdf_to_size,
+  'rotate-pages': rotate_pages,
   'trim-audio': trim_audio,
   'audio-waveform': audio_waveform,
 } satisfies Record<string, ToolContent>;

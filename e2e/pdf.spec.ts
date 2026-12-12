@@ -979,3 +979,51 @@ test('add a form field leaves the PDF with one fillable field', async ({ page })
   expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('turn individual pages leaves the other pages alone', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/rotate-pages/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('rotate-source')).toContainText('3 pages');
+  await page.getByLabel('Pages to turn').fill('2');
+  await expect(page.getByText(/Turns page 2 by 90 degrees/)).toBeVisible();
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
+  expect(download.suggestedFilename()).toBe('sample-rotated.pdf');
+  const doc = await PDFDocument.load(readFileSync((await download.path())!));
+  const angles = doc.getPages().map((p) => Math.round(p.getRotation().angle) % 360);
+  expect(angles).toEqual([0, 90, 0]);
+
+  expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('fit a size limit stops at the first setting that fits', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/resize-pdf-to-size/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('target-source')).toContainText('3 pages');
+  await page.getByLabel('Target size').fill('200 KB');
+  await page.getByRole('button', { name: 'Try it' }).click();
+  await expect(page.getByText(/Fits: .* became .* at \d+ dpi|Even the smallest setting/)).toBeVisible({ timeout: 90_000 });
+
+  expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('split by bookmarks says so when a PDF has none', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/split-pdf-bookmarks/', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Load example' }).click();
+  const doc = await PDFDocument.create();
+  doc.addPage([595, 842]);
+  const plain = Buffer.from(await doc.save());
+  await page.locator('input[aria-label="Choose a PDF"]').setInputFiles({ name: 'plain.pdf', mimeType: 'application/pdf', buffer: plain });
+  await expect(page.getByTestId('bookmark-source')).toContainText('0 bookmarks');
+  await expect(page.getByText(/no bookmarks, so there is nothing to split on/)).toBeVisible();
+  expect(errors).toEqual([]);
+});

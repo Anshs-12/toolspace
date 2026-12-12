@@ -108,6 +108,9 @@ const TOOLS = {
   'autocrop-pdf': lazy(() => import('./AutocropPdfTool')),
   'pdf-to-markdown': lazy(() => import('./PdfToMarkdownTool')),
   'add-form-field': lazy(() => import('./AddFieldPdfTool')),
+  'split-pdf-bookmarks': lazy(() => import('./SplitBookmarksPdfTool')),
+  'resize-pdf-to-size': lazy(() => import('./ResizeToSizePdfTool')),
+  'rotate-pages': lazy(() => import('./RotatePagesPdfTool')),
   'trim-audio': lazy(() => import('./TrimAudioTool')),
   'audio-waveform': lazy(() => import('./AudioWaveformTool')),
 } satisfies Record<ToolId, unknown>;

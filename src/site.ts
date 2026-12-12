@@ -124,6 +124,9 @@ export type PageId =
   | 'autocrop-pdf'
   | 'pdf-to-markdown'
   | 'add-form-field'
+  | 'split-pdf-bookmarks'
+  | 'resize-pdf-to-size'
+  | 'rotate-pages'
   | 'about'
   | 'mcp'
   | 'contact';
@@ -1298,6 +1301,39 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-13',
   },
   {
+    id: 'split-pdf-bookmarks',
+    path: '/split-pdf-bookmarks/',
+    title: 'Split a PDF by bookmarks - one file per chapter | toolspace',
+    description:
+      'Split a book at its own bookmarks: each chapter becomes its own PDF, named after the bookmark. Read and split in your browser, nothing uploaded.',
+    name: 'Split by bookmarks',
+    blurb: 'One file per chapter.',
+    priority: 0.9,
+    lastmod: '2026-12-13',
+  },
+  {
+    id: 'resize-pdf-to-size',
+    path: '/resize-pdf-to-size/',
+    title: 'Get a PDF under 500 KB or 2 MB - size limit | toolspace',
+    description:
+      'Make a PDF fit an upload limit: the tool tries lower and lower picture settings until it is under the size you type, and says when it cannot.',
+    name: 'Fit a size limit',
+    blurb: 'Get under a size limit.',
+    priority: 0.9,
+    lastmod: '2026-12-13',
+  },
+  {
+    id: 'rotate-pages',
+    path: '/rotate-pages/',
+    title: 'Rotate one page of a PDF - not the whole file | toolspace',
+    description:
+      'Turn a single page of a PDF that came out sideways, by 90 or 180 degrees, leaving every other page as it is. Done in your browser.',
+    name: 'Rotate pages',
+    blurb: 'Turn just the sideways page.',
+    priority: 0.85,
+    lastmod: '2026-12-13',
+  },
+  {
     id: 'trim-audio',
     path: '/trim-audio/',
     title: 'Trim audio - cut a clip and save a WAV | toolspace',
@@ -1762,6 +1798,27 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
     'add text field to pdf',
     'create fillable pdf',
     'pdf form creator'
+  ],
+  'split-pdf-bookmarks': [
+    'split pdf by bookmarks',
+    'split pdf by chapters',
+    'pdf chapter splitter',
+    'split book pdf',
+    'pdf outline split'
+  ],
+  'resize-pdf-to-size': [
+    'pdf under 500kb',
+    'compress pdf to size',
+    'reduce pdf to 2mb',
+    'pdf size limit',
+    'make pdf fit upload limit'
+  ],
+  'rotate-pages': [
+    'rotate one page of pdf',
+    'rotate pdf page',
+    'turn pdf page sideways',
+    'fix sideways scan',
+    'rotate single pdf page'
   ],
   'trim-audio': [
     'trim audio',
