@@ -1,5 +1,5 @@
 import React from 'react';
-import { REPO_URL } from '@/site';
+import { REPO_URL, pageById, type PageId } from '@/site';
 import ToolLink from './ToolLink';
 import ContactCard from './ContactCard';
 import { GUIDE_META, type GuideId } from './meta';
@@ -15,7 +15,124 @@ export interface Guide {
 
 const Code: React.FC<{ children: string }> = ({ children }) => <pre>{children}</pre>;
 
+
+/**
+ * The PDF hub page: every PDF tool in one place, grouped by the job the reader
+ * has. Entries are page ids so names, paths and one-line blurbs stay the ones
+ * the tool pages already publish; nothing here restates a tool's behaviour.
+ */
+const PDF_HUB: { h: string; note: string; ids: PageId[] }[] = [
+  {
+    h: 'Combine several PDFs, or cut one apart',
+    note: 'Merging puts files in the order you drag them; splitting cuts by page range, and the bookmark splitter follows the document outline when the file has one.',
+    ids: ['merge-pdf', 'split-pdf', 'split-pdf-bookmarks', 'extract-pages', 'n-up-pdf', 'pdf-page-counter'],
+  },
+  {
+    h: 'Rearrange, delete or turn pages',
+    note: 'Organize PDF is the page to open when you need several changes at once: reorder, delete, duplicate and turn in a single pass. The single-purpose pages are quicker when you know exactly what you want.',
+    ids: ['organize-pdf', 'delete-pdf-pages', 'remove-blank-pages', 'rotate-pdf', 'rotate-pages'],
+  },
+  {
+    h: 'Change the page size or the file size',
+    note: 'Crop trims a margin you set by hand; Auto-crop works the white border out on its own, page by page. Resize sets a paper size such as A4 or Letter; Fit a size limit works towards a number in KB or MB instead.',
+    ids: ['crop-pdf', 'autocrop-pdf', 'resize-pdf', 'resize-pdf-to-size'],
+  },
+  {
+    h: 'Get the content out',
+    note: 'Text and pictures leave a PDF in different ways. If the page is a scan rather than a digital PDF, none of these has text to take until OCR has run over it.',
+    ids: ['pdf-to-text', 'pdf-to-markdown', 'pdf-to-image', 'extract-images-pdf', 'ocr-pdf'],
+  },
+  {
+    h: 'Build a PDF from other files',
+    note: 'Pictures in, one PDF out, with the page size and the order chosen on the page.',
+    ids: ['image-to-pdf'],
+  },
+  {
+    h: 'Number it, stamp it, sign it, fill it',
+    note: 'These add to the page rather than replacing what is there. Flatten is the last step: it makes form fields and annotations part of the page, so a reader can no longer type in them or move them.',
+    ids: ['add-page-numbers', 'header-footer-pdf', 'watermark-pdf', 'image-watermark', 'sign-pdf', 'annotate-pdf', 'fill-pdf-form', 'add-form-field', 'flatten-pdf'],
+  },
+  {
+    h: 'Make it smaller, plainer, or check it',
+    note: 'Compressing a PDF redraws the pages as pictures, so it shrinks the file and can soften the text; that trade is stated on the page. Metadata shows and edits what the file says about itself, and Compare shows what changed between two versions.',
+    ids: ['compress-pdf', 'grayscale-pdf', 'pdf-metadata', 'compare-pdf'],
+  },
+];
+
 export const GUIDES: Record<GuideId, Guide> = {
+  'guide-pdf-tools': {
+    ...GUIDE_META['guide-pdf-tools'],
+    body: (
+      <>
+        <p>
+          A PDF problem is usually one of a dozen jobs: two files that should be one, one file that should be four, a scan that
+          needs to be searchable, a page that came out sideways. Everything this site can do to a PDF is on this page, sorted by
+          the job, with a line on each so you can pick the right page without opening five of them.
+        </p>
+        <p>
+          All of them work the same way: the file is opened, changed and saved inside your browser tab, using a PDF library
+          shipped as part of the page. Nothing is uploaded, there is no account, and nothing is kept once the tab is closed.
+        </p>
+        {PDF_HUB.map((group) => (
+          <React.Fragment key={group.h}>
+            <h2>{group.h}</h2>
+            <p>{group.note}</p>
+            <ul>
+              {group.ids.map((id) => {
+                const page = pageById(id);
+                return (
+                  <li key={id}>
+                    <a href={page.path}>{page.name}</a> - {page.blurb}
+                  </li>
+                );
+              })}
+            </ul>
+          </React.Fragment>
+        ))}
+
+        <h2>The pairs people mix up</h2>
+        <ul>
+          <li>
+            <strong>Split against Extract pages.</strong> Splitting gives you a file per range or per bookmark. Extracting keeps
+            one file and puts the pages you chose into it, which is what you want when the answer is a single smaller document.
+          </li>
+          <li>
+            <strong>Rotate against Organize.</strong> Rotate PDF turns every page, which fixes a scan that came out sideways.
+            Rotate pages turns only the ones you name, which fixes the two pages somebody photographed the wrong way up in a
+            document that is otherwise fine.
+          </li>
+          <li>
+            <strong>Crop against Auto-crop.</strong> Crop takes a margin you type. Auto-crop measures the content on each page
+            and cuts the white border to fit, which suits scans where every page sits differently.
+          </li>
+          <li>
+            <strong>Resize against Fit a size limit.</strong> Resizing changes the paper: A4, Letter, a scale. Fitting a size
+            limit keeps the paper and aims at a number of kilobytes, for the upload box that will not take the file as it is.
+          </li>
+          <li>
+            <strong>Compress against Fit a size limit.</strong> Compress redraws pages as pictures to make a big file small.
+            Fit a size limit tries lighter settings first and stops as soon as the file is under your number, so it keeps more
+            of the text when it can.
+          </li>
+          <li>
+            <strong>PDF to image against Extract images.</strong> The first renders each page as a picture of that page. The
+            second pulls out the photographs and logos that were embedded in the file, at the size they were stored.
+          </li>
+        </ul>
+
+        <h2>What is not on this list</h2>
+        <p>
+          Password protect and unlock are missing on purpose. Encrypting a PDF properly needs a PDF engine that cannot run in a
+          browser tab without cross-origin isolation, and a page that fails halfway through a file is worse than no page. Every
+          tool above works on an unprotected file, and each one says so where it matters.
+        </p>
+        <p>
+          Nothing here edits the text that is already on a page either: these tools add to pages, move them, turn them, or take
+          the text out. Rewriting a sentence in the middle of a paragraph is a job for a word processor or a full PDF editor.
+        </p>
+      </>
+    ),
+  },
   'guide-compare-json': {
     ...GUIDE_META['guide-compare-json'],
     body: (

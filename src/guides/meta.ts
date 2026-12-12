@@ -1,6 +1,6 @@
 /** Titles and dates of guides and other text pages, kept free of React so the build config can read them. */
 
-export type GuideId = 'guide-compare-json' | 'guide-json-to-csv' | 'guide-compare-files' | 'guide-json-errors' | 'about' | 'contact' | 'mcp';
+export type GuideId = 'guide-compare-json' | 'guide-json-to-csv' | 'guide-compare-files' | 'guide-json-errors' | 'guide-pdf-tools' | 'about' | 'contact' | 'mcp';
 
 export { CONTACT_EMAIL } from '../site';
 
@@ -27,6 +27,12 @@ export const GUIDE_META: Record<GuideId, { h1: string; lede: string; published: 
     h1: 'How to fix invalid JSON: common errors and fixes',
     lede: 'JSON gives no second chances: one stray comma or single quote breaks the whole file. The errors everyone hits, why they happen and how to fix each one.',
     published: '2026-11-27',
+    kind: 'guide',
+  },
+  'guide-pdf-tools': {
+    h1: 'Every PDF tool on toolspace, grouped by the job you have',
+    lede: 'Thirty-four PDF tools that run inside the browser tab: no upload, no account, nothing kept. Here is the whole list, sorted by what you are trying to do.',
+    published: '2026-12-13',
     kind: 'guide',
   },
   'about': {

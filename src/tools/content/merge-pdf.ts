@@ -9,6 +9,7 @@ const content: ToolContent = {
     { title: 'Download the merged PDF', body: 'The page count and file size show above the list. One click saves merged.pdf, and the originals are left untouched.' },
   ],
   faq: [
+    { q: 'Can I change the order the PDFs are joined in?', a: 'Yes. Drop the files, then drag the rows into the order you want; the list is the order the pages land in. Each row also has a remove button, so a file added by mistake comes back out without starting over.' },
     { q: 'How do I merge PDF files?', a: 'Drop them here in the order you want, then download. Pages are copied into a new document, so each file keeps its own page size and orientation.' },
     { q: 'Are my PDFs uploaded?', a: 'No. The files are read and joined inside this browser tab, with the PDF library shipped as part of the page. There is no upload step and nothing is stored.' },
     { q: 'Does merging reduce quality?', a: 'No. Pages are copied as objects, so images, text and fonts are the same bytes they were. Merging does not render or re-compress anything.' },

@@ -37,6 +37,7 @@ export type PageId =
   | 'guide-json-to-csv'
   | 'guide-compare-files'
   | 'guide-json-errors'
+  | 'guide-pdf-tools'
   | 'case-converter'
   | 'title-case'
   | 'word-counter'
@@ -364,6 +365,17 @@ export const PAGES: Page[] = [
     blurb: 'Why one stray comma breaks the whole file, and the fix for each error.',
     priority: 0.6,
     lastmod: '2026-11-27',
+  },
+  {
+    id: 'guide-pdf-tools',
+    path: '/pdf-tools/',
+    title: 'Free PDF tools - 34 tasks, all in your browser | toolspace',
+    description:
+      'Every PDF tool on this site in one list: combine, split, rotate, crop, compress, fill, OCR and convert, grouped by the job you have.',
+    name: 'PDF tools, all of them',
+    blurb: 'The whole PDF list, grouped by the job you have.',
+    priority: 0.8,
+    lastmod: '2026-12-13',
   },
   {
     id: 'case-converter',
@@ -1394,6 +1406,7 @@ export const TOOL_PAGES = PAGES.filter((p) => p.id !== 'home');
 
 /** Search words per page, for the command palette. */
 export const KEYWORDS: Partial<Record<PageId, string[]>> = {
+  'guide-pdf-tools': ['pdf tools', 'free pdf tools', 'online pdf tools', 'all pdf tools', 'pdf tools list'],
   'home': [
     'all tools',
     'home'

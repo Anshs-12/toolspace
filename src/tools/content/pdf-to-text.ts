@@ -9,6 +9,7 @@ const content: ToolContent = {
     { title: 'Copy or save', body: 'Copy the text, or download a .txt named after the original. The PDF itself is never changed.' },
   ],
   faq: [
+    { q: 'Can I save the text as a .txt file?', a: 'Yes. The text appears in the box as it is read, and Download saves it as a plain text file you can open in Notepad, TextEdit or any editor. Copy takes the same text to the clipboard, which is quicker when you only need a paragraph.' },
     { q: 'How do I get the text out of a PDF?', a: 'Drop the file and the text appears. Copy it, or save it as a .txt. The text comes from the file itself, so what you get is exactly what the document stores, not a guess from a picture of the page.' },
     { q: 'Why is the text empty on my scan?', a: 'A scanned page is an image of words: there are no characters in the file to read. Getting text out of a scan needs OCR, which is a different job. This tool says so plainly rather than returning nothing.' },
     { q: 'Are my files uploaded?', a: 'No. The PDF is read in the tab by the PDF library that ships with this page, and the text is assembled in the tab. There is no upload step and nothing is kept.' },

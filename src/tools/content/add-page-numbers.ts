@@ -9,6 +9,7 @@ const content: ToolContent = {
     { title: 'Save the PDF', body: 'One click builds a new file named after the original with "-numbered" added. The file you dropped is never changed.' },
   ],
   faq: [
+    { q: 'Can I number the pages as 1 of 10?', a: 'Yes. Choose the number-of format and each stamp carries its own number and the document total: 1 of 10, 2 of 10, up to 10 of 10. Start at shifts the count, not the total, so starting at 3 on a ten-page file ends at 12 of 10; that is for a stamp that carries on from a document filed before it. The Page 7 format is the plain form when you do not want the total on the page.' },
     { q: 'How do I add page numbers to a PDF?', a: 'Drop the file, choose where the number sits, and save. Every page gets its number drawn into the page itself, so the numbers show up when the file is printed, copied into another document, or opened in any reader.' },
     { q: 'Can I start numbering from 3, or skip the first page?', a: 'Yes. Type the first number into Start at, and list the pages you want numbered under Only these pages, like 2-20. That is how a cover page is left out and the text still starts at 1.' },
     { q: 'Are my files uploaded?', a: 'No. The PDF is read and rebuilt inside this browser tab, with the PDF library shipped as part of the page. There is no upload step and nothing is kept.' },

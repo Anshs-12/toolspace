@@ -9,6 +9,7 @@ const content: ToolContent = {
     { title: 'Save the PDF', body: 'One click builds a new file named after the original with "-cropped" added. Every page gets the same crop, so a document stays even.' },
   ],
   faq: [
+    { q: 'How do I remove the white margins from a PDF?', a: 'Type the margin that is already there as the amount to cut: a typical white border is 20 to 30 points, and a scan often has 50 or more. If the border is different on every page, the Auto-crop PDF tool on this site measures the content on each page and cuts the white away to fit, which saves guessing.' },
     { q: 'How do I crop a PDF?', a: 'Drop the file, type how much comes off each edge, and save. The crop is set on every page, so the file opens trimmed in any reader, and the content outside the crop is still in the file if the crop is ever widened.' },
     { q: 'What is a point?', a: 'The unit PDF pages are measured in: 72 points to an inch, about 28.35 to a centimetre. A margin of 20 to 30 points is a typical white border; a scanned page often has 50 or more.' },
     { q: 'Are my files uploaded?', a: 'No. The PDF is read and rebuilt inside this browser tab, with the PDF library shipped as part of the page. There is no upload step and nothing is kept.' },
