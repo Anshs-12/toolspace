@@ -58,6 +58,7 @@ import watermark_pdf from './watermark-pdf';
 import crop_pdf from './crop-pdf';
 import resize_pdf from './resize-pdf';
 import pdf_metadata from './pdf-metadata';
+import pdf_to_text from './pdf-to-text';
 import trim_audio from './trim-audio';
 import audio_waveform from './audio-waveform';
 
@@ -120,6 +121,7 @@ export const NEW_TOOL_CONTENT = {
   'crop-pdf': crop_pdf,
   'resize-pdf': resize_pdf,
   'pdf-metadata': pdf_metadata,
+  'pdf-to-text': pdf_to_text,
   'trim-audio': trim_audio,
   'audio-waveform': audio_waveform,
 } satisfies Record<string, ToolContent>;

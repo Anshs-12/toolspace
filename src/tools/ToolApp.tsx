@@ -90,6 +90,7 @@ const TOOLS = {
   'crop-pdf': lazy(() => import('./CropPdfTool')),
   'resize-pdf': lazy(() => import('./ResizePdfTool')),
   'pdf-metadata': lazy(() => import('./PdfMetadataTool')),
+  'pdf-to-text': lazy(() => import('./PdfToTextTool')),
   'trim-audio': lazy(() => import('./TrimAudioTool')),
   'audio-waveform': lazy(() => import('./AudioWaveformTool')),
 } satisfies Record<ToolId, unknown>;

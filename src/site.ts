@@ -106,6 +106,7 @@ export type PageId =
   | 'pdf-metadata'
   | 'trim-audio'
   | 'audio-waveform'
+  | 'pdf-to-text'
   | 'about'
   | 'mcp'
   | 'contact';
@@ -1082,6 +1083,17 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-11',
   },
   {
+    id: 'pdf-to-text',
+    path: '/pdf-to-text/',
+    title: 'PDF to text - copy text out of a PDF | toolspace',
+    description:
+      'Copy the text out of a PDF or save it as a .txt: choose the pages, keep the line breaks or run each page together. Read in your browser, never uploaded.',
+    name: 'PDF to text',
+    blurb: 'Copy the words out of a PDF.',
+    priority: 0.9,
+    lastmod: '2026-12-13',
+  },
+  {
     id: 'trim-audio',
     path: '/trim-audio/',
     title: 'Trim audio - cut a clip and save a WAV | toolspace',
@@ -1419,6 +1431,14 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
     'remove pdf metadata',
     'pdf author properties',
     'clear pdf properties'
+  ],
+  'pdf-to-text': [
+    'pdf to text',
+    'extract text from pdf',
+    'copy text from pdf',
+    'pdf to txt',
+    'convert pdf to text online',
+    'get text out of pdf'
   ],
   'trim-audio': [
     'trim audio',

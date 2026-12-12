@@ -628,3 +628,44 @@ test('PDF metadata shows what the file says, writes new values and clears them',
   expect(sent).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('PDF to text reads the words out of every page and saves them as a text file', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/pdf-to-text/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('text-source')).toContainText('3 pages');
+  await expect(page.getByLabel('The text')).toHaveValue(/Quarterly report/);
+  await expect(page.getByLabel('The text')).toHaveValue(/Revenue is up 4% on the last quarter/);
+  await expect(page.getByText(/characters from 3 pages/)).toBeVisible();
+
+  // A page marker between pages
+  await page.getByRole('radio', { name: 'A line between pages' }).click();
+  await expect(page.getByLabel('The text')).toHaveValue(/--- Page 1 ---/);
+  await expect(page.getByLabel('The text')).toHaveValue(/--- Page 3 ---/);
+
+  // Only the pages asked for
+  await page.getByLabel('Only these pages').fill('2');
+  await page.getByRole('button', { name: 'Read again' }).click();
+  await expect(page.getByLabel('The text')).toHaveValue(/Page two/);
+  await expect(page.getByLabel('The text')).not.toHaveValue(/Quarterly report/);
+  await expect(page.getByText(/characters from 1 page/)).toBeVisible();
+
+  // One line per page when line breaks are dropped
+  await page.getByLabel('Only these pages').fill('');
+  await page.getByRole('radio', { name: 'One line per page' }).click();
+  await expect(page.getByRole('radio', { name: 'One line per page' })).toBeChecked();
+  await expect(page.getByLabel('The text')).toHaveValue(/Quarterly report Revenue is up 4%/);
+  await page.getByRole('radio', { name: 'Just the text' }).click();
+  await expect(page.getByLabel('The text')).not.toHaveValue(/--- Page 1 ---/);
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Download sample-report\.txt/ }).click()]);
+  expect(download.suggestedFilename()).toBe('sample-report.txt');
+  const saved = readFileSync((await download.path())!);
+  expect(saved.toString('utf8')).toContain('Page two');
+
+  const sent = outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'));
+  expect(sent).toEqual([]);
+  expect(errors).toEqual([]);
+});

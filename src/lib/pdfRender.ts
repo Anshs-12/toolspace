@@ -57,7 +57,7 @@ type Pdfjs = typeof import('pdfjs-dist');
 let loading: Promise<Pdfjs> | null = null;
 
 /** Loads pdf.js once, with its worker and fallback files served from this site. */
-async function pdfjs(): Promise<Pdfjs> {
+export async function pdfjs(): Promise<Pdfjs> {
   loading ??= (async () => {
     const lib = await import('pdfjs-dist');
     const worker = await import('pdfjs-dist/build/pdf.worker.mjs?url');
@@ -68,7 +68,7 @@ async function pdfjs(): Promise<Pdfjs> {
 }
 
 /** Options every document gets: no eval (the page's policy blocks it), and our own asset files. */
-const baseOptions = () => ({
+export const baseOptions = () => ({
   cMapUrl: `${PDFJS_ASSET_DIR}cmaps/`,
   cMapPacked: true,
   standardFontDataUrl: `${PDFJS_ASSET_DIR}standard_fonts/`,
