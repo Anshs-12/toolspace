@@ -66,6 +66,10 @@ import header_footer_pdf from './header-footer-pdf';
 import flatten_pdf from './flatten-pdf';
 import n_up_pdf from './n-up-pdf';
 import extract_images_pdf from './extract-images-pdf';
+import fill_pdf_form from './fill-pdf-form';
+import extract_pages from './extract-pages';
+import image_watermark from './image-watermark';
+import annotate_pdf from './annotate-pdf';
 import trim_audio from './trim-audio';
 import audio_waveform from './audio-waveform';
 
@@ -136,6 +140,10 @@ export const NEW_TOOL_CONTENT = {
   'flatten-pdf': flatten_pdf,
   'n-up-pdf': n_up_pdf,
   'extract-images-pdf': extract_images_pdf,
+  'fill-pdf-form': fill_pdf_form,
+  'extract-pages': extract_pages,
+  'image-watermark': image_watermark,
+  'annotate-pdf': annotate_pdf,
   'trim-audio': trim_audio,
   'audio-waveform': audio_waveform,
 } satisfies Record<string, ToolContent>;

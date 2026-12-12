@@ -98,6 +98,10 @@ const TOOLS = {
   'flatten-pdf': lazy(() => import('./FlattenPdfTool')),
   'n-up-pdf': lazy(() => import('./NupPdfTool')),
   'extract-images-pdf': lazy(() => import('./ExtractImagesPdfTool')),
+  'fill-pdf-form': lazy(() => import('./FillFormPdfTool')),
+  'extract-pages': lazy(() => import('./ExtractPagesPdfTool')),
+  'image-watermark': lazy(() => import('./ImageMarkPdfTool')),
+  'annotate-pdf': lazy(() => import('./AnnotatePdfTool')),
   'trim-audio': lazy(() => import('./TrimAudioTool')),
   'audio-waveform': lazy(() => import('./AudioWaveformTool')),
 } satisfies Record<ToolId, unknown>;

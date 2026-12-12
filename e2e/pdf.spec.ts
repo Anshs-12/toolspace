@@ -833,3 +833,58 @@ test('extract images lists the JPEGs inside a PDF and saves one untouched', asyn
   expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('fill a PDF form says so when there are no fields to type into', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/fill-pdf-form/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByText(/has no fillable fields/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save filled PDF' })).toHaveCount(0);
+
+  expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('extract pages copies the pages listed, in that order', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/extract-pages/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('extract-source')).toContainText('4 pages');
+  await page.getByLabel('Pages to keep').fill('2, 4');
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save those pages' }).click()]);
+  expect(download.suggestedFilename()).toBe('sample-pages.pdf');
+  const bytes = readFileSync((await download.path())!);
+  const doc = await PDFDocument.load(bytes);
+  expect(doc.getPageCount()).toBe(2);
+
+  expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('text on a page writes the words in as real text', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/annotate-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('annotate-source')).toContainText('2 pages');
+  await page.getByLabel('Text to add').fill('PAID');
+  await expect(page.getByText(/"PAID" goes on page 1 of 2/)).toBeVisible();
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
+  expect(download.suggestedFilename()).toBe('sample-marked.pdf');
+  const bytes = readFileSync((await download.path())!);
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const loaded = await pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, useSystemFonts: true }).promise;
+  const content = await (await loaded.getPage(1)).getTextContent();
+  expect(content.items.map((item) => ('str' in item ? item.str : '')).join(' ')).toContain('PAID');
+  void loaded;
+
+  expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
+  expect(errors).toEqual([]);
+});

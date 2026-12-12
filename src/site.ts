@@ -114,6 +114,10 @@ export type PageId =
   | 'flatten-pdf'
   | 'n-up-pdf'
   | 'extract-images-pdf'
+  | 'fill-pdf-form'
+  | 'extract-pages'
+  | 'image-watermark'
+  | 'annotate-pdf'
   | 'about'
   | 'mcp'
   | 'contact';
@@ -1178,6 +1182,50 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-13',
   },
   {
+    id: 'fill-pdf-form',
+    path: '/fill-pdf-form/',
+    title: 'Fill in a PDF form - type and save | toolspace',
+    description:
+      'Fill in the fields of a fillable PDF and save a copy with your answers. Lists every field, keeps the form fillable, and never uploads the file.',
+    name: 'Fill PDF form',
+    blurb: 'Type answers into a fillable PDF.',
+    priority: 0.9,
+    lastmod: '2026-12-13',
+  },
+  {
+    id: 'extract-pages',
+    path: '/extract-pages/',
+    title: 'Extract pages from a PDF - copy them out | toolspace',
+    description:
+      'Copy the pages you choose into a PDF of their own, in the order you list them. Text stays selectable and the file never leaves your device.',
+    name: 'Extract pages',
+    blurb: 'Keep just the pages you need.',
+    priority: 0.9,
+    lastmod: '2026-12-13',
+  },
+  {
+    id: 'image-watermark',
+    path: '/image-watermark/',
+    title: 'Put a logo or picture on every PDF page | toolspace',
+    description:
+      'Place a PNG or JPEG on every page of a PDF at the size, corner and opacity you choose. A faint logo or a solid stamp, made in your browser.',
+    name: 'Picture on every page',
+    blurb: 'Stamp a logo onto every page.',
+    priority: 0.85,
+    lastmod: '2026-12-13',
+  },
+  {
+    id: 'annotate-pdf',
+    path: '/annotate-pdf/',
+    title: 'Write text on a PDF page - stamp or note | toolspace',
+    description:
+      'Stamp text anywhere on a PDF page: set the spot as a share of the page, the size and the colour, with an optional white box behind it. Nothing uploaded.',
+    name: 'Text on a page',
+    blurb: 'Write a word or a note on a page.',
+    priority: 0.85,
+    lastmod: '2026-12-13',
+  },
+  {
     id: 'trim-audio',
     path: '/trim-audio/',
     title: 'Trim audio - cut a clip and save a WAV | toolspace',
@@ -1573,6 +1621,34 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
     'get pictures out of pdf',
     'save images from pdf',
     'pdf image extractor'
+  ],
+  'fill-pdf-form': [
+    'fill pdf form',
+    'fill in pdf',
+    'type on pdf form',
+    'complete pdf form online',
+    'fillable pdf editor'
+  ],
+  'extract-pages': [
+    'extract pages from pdf',
+    'save pages from pdf',
+    'pdf page extractor',
+    'copy pages from pdf',
+    'keep only some pages'
+  ],
+  'image-watermark': [
+    'add logo to pdf',
+    'image watermark pdf',
+    'stamp image on pdf',
+    'put picture on every page',
+    'logo watermark'
+  ],
+  'annotate-pdf': [
+    'add text to pdf',
+    'write on pdf',
+    'stamp text on pdf',
+    'pdf text box',
+    'annotate pdf'
   ],
   'trim-audio': [
     'trim audio',
