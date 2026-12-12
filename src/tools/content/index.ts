@@ -63,6 +63,9 @@ import compress_pdf from './compress-pdf';
 import grayscale_pdf from './grayscale-pdf';
 import sign_pdf from './sign-pdf';
 import header_footer_pdf from './header-footer-pdf';
+import flatten_pdf from './flatten-pdf';
+import n_up_pdf from './n-up-pdf';
+import extract_images_pdf from './extract-images-pdf';
 import trim_audio from './trim-audio';
 import audio_waveform from './audio-waveform';
 
@@ -130,6 +133,9 @@ export const NEW_TOOL_CONTENT = {
   'grayscale-pdf': grayscale_pdf,
   'sign-pdf': sign_pdf,
   'header-footer-pdf': header_footer_pdf,
+  'flatten-pdf': flatten_pdf,
+  'n-up-pdf': n_up_pdf,
+  'extract-images-pdf': extract_images_pdf,
   'trim-audio': trim_audio,
   'audio-waveform': audio_waveform,
 } satisfies Record<string, ToolContent>;

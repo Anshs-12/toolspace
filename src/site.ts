@@ -111,6 +111,9 @@ export type PageId =
   | 'grayscale-pdf'
   | 'sign-pdf'
   | 'header-footer-pdf'
+  | 'flatten-pdf'
+  | 'n-up-pdf'
+  | 'extract-images-pdf'
   | 'about'
   | 'mcp'
   | 'contact';
@@ -1142,6 +1145,39 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-13',
   },
   {
+    id: 'flatten-pdf',
+    path: '/flatten-pdf/',
+    title: 'Flatten a PDF form - make the answers fixed | toolspace',
+    description:
+      'Flatten a filled-in PDF form so the answers become part of the page and the fields stop being editable. Done in your browser, nothing uploaded.',
+    name: 'Flatten form',
+    blurb: 'Make a filled form fixed.',
+    priority: 0.85,
+    lastmod: '2026-12-13',
+  },
+  {
+    id: 'n-up-pdf',
+    path: '/n-up-pdf/',
+    title: 'Print 2 or 4 PDF pages on one sheet | toolspace',
+    description:
+      'Put two or four PDF pages on each printed sheet, in order or as a folded booklet. Laid out in your browser, with the text still selectable.',
+    name: 'Pages per sheet',
+    blurb: 'Two or four pages on one sheet.',
+    priority: 0.85,
+    lastmod: '2026-12-13',
+  },
+  {
+    id: 'extract-images-pdf',
+    path: '/extract-images-pdf/',
+    title: 'Extract images from a PDF - JPEGs, untouched | toolspace',
+    description:
+      'Pull the JPEG pictures stored inside a PDF out as separate files, byte for byte, with the page each one is on. Nothing uploaded, no re-encoding.',
+    name: 'Extract images',
+    blurb: 'Take the pictures out of a PDF.',
+    priority: 0.85,
+    lastmod: '2026-12-13',
+  },
+  {
     id: 'trim-audio',
     path: '/trim-audio/',
     title: 'Trim audio - cut a clip and save a WAV | toolspace',
@@ -1516,6 +1552,27 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
     'pdf page numbers',
     'header and footer pdf',
     'stamp text on pdf'
+  ],
+  'flatten-pdf': [
+    'flatten pdf',
+    'flatten pdf form',
+    'make pdf form not editable',
+    'lock pdf form answers',
+    'flatten fillable pdf'
+  ],
+  'n-up-pdf': [
+    '2 pages per sheet',
+    'print multiple pages on one sheet',
+    'booklet pdf',
+    'n-up pdf',
+    '4 pages per sheet pdf'
+  ],
+  'extract-images-pdf': [
+    'extract images from pdf',
+    'pdf to jpg images',
+    'get pictures out of pdf',
+    'save images from pdf',
+    'pdf image extractor'
   ],
   'trim-audio': [
     'trim audio',

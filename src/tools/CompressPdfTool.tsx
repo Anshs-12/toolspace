@@ -26,8 +26,8 @@ export default function CompressPdfTool() {
   const [file, setFile] = useState<File | null>(null);
   const [bytes, setBytes] = useState<Uint8Array | null>(null);
   const [pages, setPages] = useState(0);
-  const [quality, setQuality] = useSaved('quality', '0.6', (v) => QUALITY.some((q) => q.value === v));
-  const [dpi, setDpi] = useSaved('dpi', '150', (v) => DPI.some((d) => d.value === v));
+  const [quality, setQuality] = useSaved('quality', '0.5', (v) => QUALITY.some((q) => q.value === v));
+  const [dpi, setDpi] = useSaved('dpi', '100', (v) => DPI.some((d) => d.value === v));
   const [result, setResult] = useState<Uint8Array | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -171,7 +171,7 @@ export default function CompressPdfTool() {
             {busy
               ? 'Redrawing every page…'
               : !result || !change
-                ? 'Every page is redrawn as a picture at the resolution you pick. Text stops being selectable, and links, form fields and bookmarks go, so this suits scans and long reports rather than documents people fill in.'
+                ? 'This rebuilds the pages as pictures, so it suits scans and photo-heavy documents. A PDF that is mostly text will usually get bigger, not smaller, because a picture of text is far heavier than the text itself; the tool tells you before you save, and leaves the original alone.'
                 : change.smaller
                   ? `${showSize(file.size)} became ${showSize(result.length)}, ${change.percent}% smaller. The text is now part of the picture, so it can no longer be selected or searched.`
                   : `This file did not get smaller: ${showSize(file.size)} became ${showSize(result.length)}. It was probably already lean, or built of pictures; keep the original.`}

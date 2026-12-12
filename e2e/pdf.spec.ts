@@ -777,3 +777,59 @@ test('header and footer fills in the page numbers and writes them onto every pag
   expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('flatten PDF says there is nothing to flatten when a document has no fields', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/flatten-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('flatten-source')).toContainText('3 pages');
+  await expect(page.getByTestId('flatten-source')).toContainText('0 fillable fields');
+  await expect(page.getByText(/no fillable fields, so there is nothing to flatten/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Flatten and save' })).toBeDisabled();
+
+  expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('pages per sheet puts two pages on each sheet', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/n-up-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('nup-source')).toContainText('4 pages');
+  await expect(page.getByText(/4 pages become 2 sheets/)).toBeVisible();
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
+  expect(download.suggestedFilename()).toBe('sample-2up.pdf');
+  const bytes = readFileSync((await download.path())!);
+  const doc = await PDFDocument.load(bytes);
+  expect(doc.getPageCount()).toBe(2);
+
+  await page.getByLabel('Order').selectOption('booklet');
+  await expect(page.getByText(/4 pages become 2 printed sides/)).toBeVisible();
+
+  expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('extract images lists the JPEGs inside a PDF and saves one untouched', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/extract-images-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('images-source')).toContainText('3 pictures');
+  await expect(page.getByText(/600 × 400/)).toBeVisible();
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save sample-image-1.jpg' }).click()]);
+  expect(download.suggestedFilename()).toBe('sample-image-1.jpg');
+  const bytes = readFileSync((await download.path())!);
+  expect(bytes[0]).toBe(0xff);
+  expect(bytes[1]).toBe(0xd8);
+
+  expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
+  expect(errors).toEqual([]);
+});
