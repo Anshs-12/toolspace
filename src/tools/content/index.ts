@@ -81,6 +81,10 @@ import resize_pdf_to_size from './resize-pdf-to-size';
 import rotate_pages from './rotate-pages';
 import trim_audio from './trim-audio';
 import audio_waveform from './audio-waveform';
+import fade_audio from './fade-audio';
+import normalise_audio from './normalise-audio';
+import audio_speed from './audio-speed';
+import audio_to_wav from './audio-to-wav';
 
 export const NEW_TOOL_CONTENT = {
   'uuid-generator': uuid_generator,
@@ -164,4 +168,8 @@ export const NEW_TOOL_CONTENT = {
   'rotate-pages': rotate_pages,
   'trim-audio': trim_audio,
   'audio-waveform': audio_waveform,
+  'fade-audio': fade_audio,
+  'normalise-audio': normalise_audio,
+  'audio-speed': audio_speed,
+  'audio-to-wav': audio_to_wav,
 } satisfies Record<string, ToolContent>;

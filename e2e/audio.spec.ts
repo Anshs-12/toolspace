@@ -114,3 +114,113 @@ test('audio waveform draws the whole recording as a PNG at the size asked for', 
   expect(sent).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('fade audio scales the first and last samples to silence', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/fade-audio/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('audio-source')).toContainText('tone.wav');
+  await expect(page.getByText(/Fades the first 1\.00 s up from silence/)).toBeVisible();
+
+  await page.getByLabel('Fade in seconds').fill('0.5');
+  await page.getByLabel('Fade out seconds').fill('0.5');
+  await expect(page.getByText(/Fades the first 0\.50 s/)).toBeVisible();
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save WAV' }).click()]);
+  expect(download.suggestedFilename()).toBe('tone-faded.wav');
+  const wav = readWav(readFileSync((await download.path())!));
+  expect(wav.riff).toBe('RIFF');
+  expect(wav.sampleRate).toBe(44100);
+  expect(wav.samples).toHaveLength(3 * 44100);
+  expect(wav.samples[0]).toBe(0);
+  expect(wav.samples[wav.samples.length - 1]).toBe(0);
+  // a second in, the fade is done, so a full cycle of the tone is at full level
+  const middle = wav.samples.slice(44100, 44541);
+  expect(Math.max(...middle.map(Math.abs))).toBeGreaterThan(8000);
+
+  // the two fades cannot swallow the whole file
+  await page.getByLabel('Fade in seconds').fill('2');
+  await page.getByLabel('Fade out seconds').fill('2');
+  await expect(page.getByText(/add up to 4\.00 s, which is the whole/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save WAV' })).toBeDisabled();
+
+  expect(outgoing.filter((r) => !r.includes('/node_modules/'))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('normalise audio lifts the peak to the level chosen', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/normalise-audio/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('audio-source')).toContainText('tone.wav');
+  await expect(page.getByText(/The loudest sample is at -12\.0 dBFS/)).toBeVisible();
+  await expect(page.getByText(/goes up by 11\.0 dB/)).toBeVisible();
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save WAV' }).click()]);
+  expect(download.suggestedFilename()).toBe('tone-normalised.wav');
+  const wav = readWav(readFileSync((await download.path())!));
+  let loudest = 0;
+  for (const sample of wav.samples) loudest = Math.max(loudest, Math.abs(sample));
+  // -1 dBFS of full scale, within a 16-bit step
+  expect(loudest / 32767).toBeGreaterThan(0.885);
+  expect(loudest / 32767).toBeLessThan(0.9);
+
+  // a quieter target lowers the file instead
+  await page.getByLabel('Target dBFS').fill('-6');
+  await expect(page.getByText(/goes up by 6\.0 dB/)).toBeVisible();
+
+  expect(outgoing.filter((r) => !r.includes('/node_modules/'))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('audio speed resamples the file to a new length', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/audio-speed/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('audio-source')).toContainText('tone.wav');
+  await expect(page.getByText(/at 1\.5x comes out as 0:02\.000/)).toBeVisible();
+
+  await page.locator('input[aria-label="Speed"]').fill('2');
+  await expect(page.getByText(/at 2x comes out as 0:01\.500/)).toBeVisible();
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save WAV' }).click()]);
+  expect(download.suggestedFilename()).toBe('tone-2x.wav');
+  const wav = readWav(readFileSync((await download.path())!));
+  expect(wav.samples).toHaveLength(Math.floor((3 * 44100) / 2));
+
+  await page.locator('input[aria-label="Speed"]').fill('9');
+  await expect(page.getByText(/Speed takes a number from 0\.25 to 4/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save WAV' })).toBeDisabled();
+
+  expect(outgoing.filter((r) => !r.includes('/node_modules/'))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('audio to WAV writes a readable 16-bit file of the same audio', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/audio-to-wav/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('audio-source')).toContainText('sample.mp3');
+  await expect(page.getByTestId('audio-source')).toContainText('0:03.000');
+  await expect(page.getByText(/16-bit WAV of about 0\.3 MB/)).toBeVisible();
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save WAV' }).click()]);
+  expect(download.suggestedFilename()).toBe('sample.wav');
+  const wav = readWav(readFileSync((await download.path())!));
+  expect(wav.wave).toBe('WAVE');
+  expect(wav.format).toBe(1);
+  expect(wav.bits).toBe(16);
+  expect(wav.channels).toBe(1);
+  expect(wav.samples).toHaveLength(3 * 44100);
+
+  expect(outgoing.filter((r) => !r.includes('/node_modules/'))).toEqual([]);
+  expect(errors).toEqual([]);
+});

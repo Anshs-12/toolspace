@@ -107,6 +107,10 @@ export type PageId =
   | 'pdf-metadata'
   | 'trim-audio'
   | 'audio-waveform'
+  | 'fade-audio'
+  | 'normalise-audio'
+  | 'audio-speed'
+  | 'audio-to-wav'
   | 'pdf-to-text'
   | 'compress-pdf'
   | 'grayscale-pdf'
@@ -1368,6 +1372,50 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-11',
   },
   {
+    id: 'fade-audio',
+    path: '/fade-audio/',
+    title: 'Fade audio in and out - soft start, soft ending | toolspace',
+    description:
+      'Fade an audio file in and out: set how many seconds each fade lasts and save a WAV. The file is decoded in your browser and never uploaded.',
+    name: 'Fade audio',
+    blurb: 'Give a track a gentle start and ending.',
+    priority: 0.9,
+    lastmod: '2026-12-13',
+  },
+  {
+    id: 'normalise-audio',
+    path: '/normalise-audio/',
+    title: 'Normalise audio volume - lift a quiet recording | toolspace',
+    description:
+      'Normalise an audio file to -1, -3 or -6 dBFS, or any peak level you choose, and save a WAV. Decoded and rewritten in your browser, nothing uploaded.',
+    name: 'Normalise audio',
+    blurb: 'Bring a quiet recording up to level.',
+    priority: 0.9,
+    lastmod: '2026-12-13',
+  },
+  {
+    id: 'audio-speed',
+    path: '/audio-speed/',
+    title: 'Change audio speed - 0.25x to 4x, save a WAV | toolspace',
+    description:
+      'Play an audio file faster or slower from 0.25x to 4x and save the result as a WAV. Resampled in your browser, so the file is never uploaded.',
+    name: 'Audio speed',
+    blurb: 'Play a track faster or slower.',
+    priority: 0.85,
+    lastmod: '2026-12-13',
+  },
+  {
+    id: 'audio-to-wav',
+    path: '/audio-to-wav/',
+    title: 'Audio to WAV - convert MP3, M4A, OGG or FLAC | toolspace',
+    description:
+      'Convert an MP3, M4A, OGG or FLAC file to a plain 16-bit WAV. Your browser decodes the audio and writes the WAV, with no upload and no account.',
+    name: 'Audio to WAV',
+    blurb: 'Convert any audio file to a plain WAV.',
+    priority: 0.9,
+    lastmod: '2026-12-13',
+  },
+  {
     id: 'about',
     path: '/about/',
     title: 'About toolspace - free, open source developer tools',
@@ -1848,6 +1896,38 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
     'mp3 waveform png',
     'audio visualizer image',
     'waveform from mp3'
+  ],
+  'fade-audio': [
+    'fade audio',
+    'fade in fade out',
+    'audio fade',
+    'fade out mp3',
+    'fade in song',
+    'smooth fade audio'
+  ],
+  'normalise-audio': [
+    'normalise audio',
+    'normalize audio',
+    'make audio louder',
+    'audio volume normaliser',
+    'increase volume of mp3',
+    'audio peak level'
+  ],
+  'audio-speed': [
+    'change audio speed',
+    'speed up audio',
+    'slow down audio',
+    'audio speed changer',
+    'make song faster',
+    '2x audio'
+  ],
+  'audio-to-wav': [
+    'mp3 to wav',
+    'audio to wav',
+    'convert to wav',
+    'm4a to wav',
+    'ogg to wav',
+    'flac to wav'
   ],
   'pdf-page-counter': [
     'pdf page count',

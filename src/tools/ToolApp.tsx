@@ -113,6 +113,10 @@ const TOOLS = {
   'rotate-pages': lazy(() => import('./RotatePagesPdfTool')),
   'trim-audio': lazy(() => import('./TrimAudioTool')),
   'audio-waveform': lazy(() => import('./AudioWaveformTool')),
+  'fade-audio': lazy(() => import('./FadeAudioTool')),
+  'normalise-audio': lazy(() => import('./NormaliseAudioTool')),
+  'audio-speed': lazy(() => import('./AudioSpeedTool')),
+  'audio-to-wav': lazy(() => import('./AudioToWavTool')),
 } satisfies Record<ToolId, unknown>;
 
 /** Keeps a failing tool from blanking the page: shows what happened and a way back. */
