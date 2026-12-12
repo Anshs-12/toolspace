@@ -17,9 +17,9 @@ const content: ToolContent = {
   example: {
     intro: 'A navigation list squeezed onto one line.',
     inputLabel: 'html',
-    input: '<nav><ul><li><a href="/">Home</a></li><li><a href="/blog">Blog</a></li></ul></nav>',
+    input: '<nav><ul><li><a href="/">Home</a></li><li><a href="https://example.com/blog">Blog</a></li></ul></nav>',
     outputLabel: 'formatted',
-    output: '<nav>\n  <ul>\n    <li><a href="/">Home</a></li>\n    <li><a href="/blog">Blog</a></li>\n  </ul>\n</nav>\n',
+    output: '<nav>\n  <ul>\n    <li><a href="/">Home</a></li>\n    <li><a href="https://example.com/blog">Blog</a></li>\n  </ul>\n</nav>\n',
   },
   mistakes: [
     { title: 'Closing tags out of order', body: '<b><i>text</b></i> overlaps two elements. Browsers patch it up differently; close the inner tag first.' },
