@@ -888,3 +888,55 @@ test('text on a page writes the words in as real text', async ({ page }) => {
   expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('compare PDF finds the one line that changed', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/compare-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await page.getByRole('button', { name: 'Compare' }).click();
+  await expect(page.getByText(/1 line added and 1 removed/)).toBeVisible({ timeout: 60_000 });
+  const list = page.getByTestId('compare-lines');
+  await expect(list).toContainText('Revenue is up 6%');
+  await expect(list).toContainText('Revenue is up 4%');
+  await expect(list).toContainText('Costs held flat.');
+
+  expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('remove blank pages reports that the sample has none', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/remove-blank-pages/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('blank-source')).toContainText('3 pages');
+  await page.getByRole('button', { name: 'Find blank pages' }).click();
+  await expect(page.getByText(/No blank pages found/)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('button', { name: 'Save without them' })).toBeDisabled();
+
+  expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('trim margins writes a cropped copy of the sample', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/autocrop-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('crop-source')).toContainText('3 pages');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Trim the margins and save' }).click()]);
+  expect(download.suggestedFilename()).toBe('sample-trimmed.pdf');
+  const bytes = readFileSync((await download.path())!);
+  const doc = await PDFDocument.load(bytes);
+  expect(doc.getPageCount()).toBe(3);
+  const page0 = doc.getPage(0);
+  expect(page0.getCropBox().width).toBeLessThanOrEqual(page0.getMediaBox().width);
+  await expect(page.getByText(/Trimmed 3 pages to their ink/)).toBeVisible();
+
+  expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
+  expect(errors).toEqual([]);
+});

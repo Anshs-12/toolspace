@@ -103,6 +103,9 @@ const TOOLS = {
   'image-watermark': lazy(() => import('./ImageMarkPdfTool')),
   'annotate-pdf': lazy(() => import('./AnnotatePdfTool')),
   'ocr-pdf': lazy(() => import('./OcrPdfTool')),
+  'compare-pdf': lazy(() => import('./ComparePdfTool')),
+  'remove-blank-pages': lazy(() => import('./RemoveBlankPdfTool')),
+  'autocrop-pdf': lazy(() => import('./AutocropPdfTool')),
   'trim-audio': lazy(() => import('./TrimAudioTool')),
   'audio-waveform': lazy(() => import('./AudioWaveformTool')),
 } satisfies Record<ToolId, unknown>;

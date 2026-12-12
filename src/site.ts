@@ -119,6 +119,9 @@ export type PageId =
   | 'image-watermark'
   | 'annotate-pdf'
   | 'ocr-pdf'
+  | 'compare-pdf'
+  | 'remove-blank-pages'
+  | 'autocrop-pdf'
   | 'about'
   | 'mcp'
   | 'contact';
@@ -1238,6 +1241,39 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-13',
   },
   {
+    id: 'compare-pdf',
+    path: '/compare-pdf/',
+    title: 'Compare two PDFs - what changed, line by line | toolspace',
+    description:
+      'Compare two versions of a PDF and see the words added and removed, line by line. Both files are read in your browser and never uploaded.',
+    name: 'Compare PDFs',
+    blurb: 'See what changed between two PDFs.',
+    priority: 0.9,
+    lastmod: '2026-12-13',
+  },
+  {
+    id: 'remove-blank-pages',
+    path: '/remove-blank-pages/',
+    title: 'Remove blank pages from a PDF - find them first | toolspace',
+    description:
+      'Find the empty pages in a scanned PDF and save a copy without them. Each page is checked on your device and the list is shown before saving.',
+    name: 'Remove blank pages',
+    blurb: 'Drop the empty pages from a scan.',
+    priority: 0.85,
+    lastmod: '2026-12-13',
+  },
+  {
+    id: 'autocrop-pdf',
+    path: '/autocrop-pdf/',
+    title: 'Trim white margins off a PDF - autocrop | toolspace',
+    description:
+      'Trim the white borders around the content of every page, measured page by page. Done in your browser, with the original left untouched.',
+    name: 'Trim margins',
+    blurb: 'Crop away the white borders.',
+    priority: 0.85,
+    lastmod: '2026-12-13',
+  },
+  {
     id: 'trim-audio',
     path: '/trim-audio/',
     title: 'Trim audio - cut a clip and save a WAV | toolspace',
@@ -1669,6 +1705,25 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
     'pdf ocr online',
     'make scanned pdf searchable',
     'image pdf to text'
+  ],
+  'compare-pdf': [
+    'compare pdf',
+    'pdf diff',
+    'compare two pdfs',
+    'what changed in pdf',
+    'pdf version compare'
+  ],
+  'remove-blank-pages': [
+    'remove blank pages from pdf',
+    'delete empty pages pdf',
+    'blank page remover',
+    'clean up scanned pdf'
+  ],
+  'autocrop-pdf': [
+    'crop pdf margins',
+    'autocrop pdf',
+    'remove white borders pdf',
+    'trim pdf white space'
   ],
   'trim-audio': [
     'trim audio',
