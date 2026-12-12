@@ -962,7 +962,7 @@ export const PAGES: Page[] = [
   {
     id: 'image-to-pdf',
     path: '/image-to-pdf/',
-    title: 'Image to PDF - JPG, PNG and WebP, no upload | toolspace',
+    title: 'JPG to PDF - images into one PDF, no upload | toolspace',
     description:
       'Turn JPG, PNG or WebP pictures into one PDF: reorder the pages, choose A4, Letter, Legal or fit to image. Runs in your browser, so nothing is uploaded.',
     name: 'Image to PDF',
@@ -1050,7 +1050,7 @@ export const PAGES: Page[] = [
   {
     id: 'add-page-numbers',
     path: '/add-page-numbers/',
-    title: 'Add page numbers to a PDF - free, no upload | toolspace',
+    title: 'Add page numbers to PDF - corner, style, size | toolspace',
     description:
       'Add page numbers to a PDF: pick the corner, the style and the size, and start from any number. Runs in your browser, nothing is uploaded.',
     name: 'Add page numbers',
@@ -1116,7 +1116,7 @@ export const PAGES: Page[] = [
   {
     id: 'compress-pdf',
     path: '/compress-pdf/',
-    title: 'Compress a PDF - smaller, made in your browser | toolspace',
+    title: 'Compress PDF - smaller file, in your browser | toolspace',
     description:
       'Make a PDF smaller by redrawing each page as a picture at the resolution you choose. Done in your browser, and it says when the file did not shrink.',
     name: 'Compress PDF',
@@ -1127,7 +1127,7 @@ export const PAGES: Page[] = [
   {
     id: 'grayscale-pdf',
     path: '/grayscale-pdf/',
-    title: 'Make a PDF greyscale - black and white PDF | toolspace',
+    title: 'Greyscale PDF - colour PDF to black and white | toolspace',
     description:
       'Turn a colour PDF grey for a mono printer. Each page is redrawn in grey in your browser, with the size change shown before you save.',
     name: 'Greyscale PDF',
@@ -1149,7 +1149,7 @@ export const PAGES: Page[] = [
   {
     id: 'header-footer-pdf',
     path: '/header-footer-pdf/',
-    title: 'Add a header and footer to a PDF | toolspace',
+    title: 'Add a header and footer to PDF - every page | toolspace',
     description:
       'Put a line of text at the top and the bottom of every page, with page numbers if you want them. {page} and {pages} fill themselves in. Nothing uploaded.',
     name: 'Header and footer',

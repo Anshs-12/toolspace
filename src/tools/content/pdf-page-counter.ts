@@ -42,7 +42,7 @@ const content: ToolContent = {
       about: 'what a PDF/A claim in the XMP metadata means',
     },
   ],
-  related: ['image-to-pdf', 'exif-remover', 'image-compressor'],
+  related: ['pdf-metadata', 'split-pdf', 'merge-pdf'],
 };
 
 export default content;
