@@ -940,3 +940,42 @@ test('trim margins writes a cropped copy of the sample', async ({ page }) => {
   expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('PDF to Markdown writes the text out as Markdown', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/pdf-to-markdown/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('markdown-source')).toContainText('sample-report.pdf');
+  const markdown = await page.locator('textarea[aria-label="The Markdown"]').inputValue();
+  expect(markdown.length).toBeGreaterThan(0);
+  expect(markdown).toContain('---');
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Download sample-report\.md/ }).click()]);
+  expect(download.suggestedFilename()).toBe('sample-report.md');
+
+  expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('add a form field leaves the PDF with one fillable field', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/add-form-field/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('addfield-source')).toContainText('2 pages');
+  await page.getByLabel('Field name').fill('Your name');
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
+  expect(download.suggestedFilename()).toBe('sample-field.pdf');
+  const bytes = readFileSync((await download.path())!);
+  const doc = await PDFDocument.load(bytes);
+  const fields = doc.getForm().getFields();
+  expect(fields).toHaveLength(1);
+  expect(fields[0]!.getName()).toBe('Your_name');
+
+  expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
+  expect(errors).toEqual([]);
+});

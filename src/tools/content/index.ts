@@ -74,6 +74,8 @@ import ocr_pdf from './ocr-pdf';
 import compare_pdf from './compare-pdf';
 import remove_blank_pages from './remove-blank-pages';
 import autocrop_pdf from './autocrop-pdf';
+import pdf_to_markdown from './pdf-to-markdown';
+import add_form_field from './add-form-field';
 import trim_audio from './trim-audio';
 import audio_waveform from './audio-waveform';
 
@@ -152,6 +154,8 @@ export const NEW_TOOL_CONTENT = {
   'compare-pdf': compare_pdf,
   'remove-blank-pages': remove_blank_pages,
   'autocrop-pdf': autocrop_pdf,
+  'pdf-to-markdown': pdf_to_markdown,
+  'add-form-field': add_form_field,
   'trim-audio': trim_audio,
   'audio-waveform': audio_waveform,
 } satisfies Record<string, ToolContent>;

@@ -122,6 +122,8 @@ export type PageId =
   | 'compare-pdf'
   | 'remove-blank-pages'
   | 'autocrop-pdf'
+  | 'pdf-to-markdown'
+  | 'add-form-field'
   | 'about'
   | 'mcp'
   | 'contact';
@@ -1274,6 +1276,28 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-13',
   },
   {
+    id: 'pdf-to-markdown',
+    path: '/pdf-to-markdown/',
+    title: 'PDF to Markdown - headings and paragraphs | toolspace',
+    description:
+      'Turn the text of a PDF into Markdown you can paste into a wiki or a README. Headings are guessed from type size, and nothing is uploaded.',
+    name: 'PDF to Markdown',
+    blurb: 'Write a PDF out as Markdown.',
+    priority: 0.9,
+    lastmod: '2026-12-13',
+  },
+  {
+    id: 'add-form-field',
+    path: '/add-form-field/',
+    title: 'Add a fillable field to a PDF - make a form | toolspace',
+    description:
+      'Turn a flat PDF into a fillable form: place a text field on any page, name it, and save. Done in your browser, with the original untouched.',
+    name: 'Add a form field',
+    blurb: 'Make a flat PDF fillable.',
+    priority: 0.85,
+    lastmod: '2026-12-13',
+  },
+  {
     id: 'trim-audio',
     path: '/trim-audio/',
     title: 'Trim audio - cut a clip and save a WAV | toolspace',
@@ -1724,6 +1748,20 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
     'autocrop pdf',
     'remove white borders pdf',
     'trim pdf white space'
+  ],
+  'pdf-to-markdown': [
+    'pdf to markdown',
+    'pdf to md',
+    'convert pdf to markdown',
+    'pdf to readme',
+    'extract headings from pdf'
+  ],
+  'add-form-field': [
+    'add form field to pdf',
+    'make pdf fillable',
+    'add text field to pdf',
+    'create fillable pdf',
+    'pdf form creator'
   ],
   'trim-audio': [
     'trim audio',

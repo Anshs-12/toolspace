@@ -106,6 +106,8 @@ const TOOLS = {
   'compare-pdf': lazy(() => import('./ComparePdfTool')),
   'remove-blank-pages': lazy(() => import('./RemoveBlankPdfTool')),
   'autocrop-pdf': lazy(() => import('./AutocropPdfTool')),
+  'pdf-to-markdown': lazy(() => import('./PdfToMarkdownTool')),
+  'add-form-field': lazy(() => import('./AddFieldPdfTool')),
   'trim-audio': lazy(() => import('./TrimAudioTool')),
   'audio-waveform': lazy(() => import('./AudioWaveformTool')),
 } satisfies Record<ToolId, unknown>;
