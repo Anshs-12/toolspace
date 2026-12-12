@@ -102,6 +102,7 @@ const TOOLS = {
   'extract-pages': lazy(() => import('./ExtractPagesPdfTool')),
   'image-watermark': lazy(() => import('./ImageMarkPdfTool')),
   'annotate-pdf': lazy(() => import('./AnnotatePdfTool')),
+  'ocr-pdf': lazy(() => import('./OcrPdfTool')),
   'trim-audio': lazy(() => import('./TrimAudioTool')),
   'audio-waveform': lazy(() => import('./AudioWaveformTool')),
 } satisfies Record<ToolId, unknown>;

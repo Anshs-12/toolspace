@@ -118,6 +118,7 @@ export type PageId =
   | 'extract-pages'
   | 'image-watermark'
   | 'annotate-pdf'
+  | 'ocr-pdf'
   | 'about'
   | 'mcp'
   | 'contact';
@@ -1226,6 +1227,17 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-13',
   },
   {
+    id: 'ocr-pdf',
+    path: '/ocr-pdf/',
+    title: 'OCR a PDF - read text from a scan, on device | toolspace',
+    description:
+      'Turn a scanned PDF into copyable text with OCR that runs in your browser. Nothing is uploaded and the page never leaves your device.',
+    name: 'OCR a PDF',
+    blurb: 'Read the text out of a scan.',
+    priority: 0.95,
+    lastmod: '2026-12-13',
+  },
+  {
     id: 'trim-audio',
     path: '/trim-audio/',
     title: 'Trim audio - cut a clip and save a WAV | toolspace',
@@ -1649,6 +1661,14 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
     'stamp text on pdf',
     'pdf text box',
     'annotate pdf'
+  ],
+  'ocr-pdf': [
+    'ocr pdf',
+    'scanned pdf to text',
+    'read text from scan',
+    'pdf ocr online',
+    'make scanned pdf searchable',
+    'image pdf to text'
   ],
   'trim-audio': [
     'trim audio',

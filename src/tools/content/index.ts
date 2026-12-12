@@ -70,6 +70,7 @@ import fill_pdf_form from './fill-pdf-form';
 import extract_pages from './extract-pages';
 import image_watermark from './image-watermark';
 import annotate_pdf from './annotate-pdf';
+import ocr_pdf from './ocr-pdf';
 import trim_audio from './trim-audio';
 import audio_waveform from './audio-waveform';
 
@@ -144,6 +145,7 @@ export const NEW_TOOL_CONTENT = {
   'extract-pages': extract_pages,
   'image-watermark': image_watermark,
   'annotate-pdf': annotate_pdf,
+  'ocr-pdf': ocr_pdf,
   'trim-audio': trim_audio,
   'audio-waveform': audio_waveform,
 } satisfies Record<string, ToolContent>;
