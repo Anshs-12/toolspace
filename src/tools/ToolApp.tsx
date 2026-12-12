@@ -91,6 +91,10 @@ const TOOLS = {
   'resize-pdf': lazy(() => import('./ResizePdfTool')),
   'pdf-metadata': lazy(() => import('./PdfMetadataTool')),
   'pdf-to-text': lazy(() => import('./PdfToTextTool')),
+  'compress-pdf': lazy(() => import('./CompressPdfTool')),
+  'grayscale-pdf': lazy(() => import('./GrayscalePdfTool')),
+  'sign-pdf': lazy(() => import('./SignPdfTool')),
+  'header-footer-pdf': lazy(() => import('./HeaderFooterPdfTool')),
   'trim-audio': lazy(() => import('./TrimAudioTool')),
   'audio-waveform': lazy(() => import('./AudioWaveformTool')),
 } satisfies Record<ToolId, unknown>;

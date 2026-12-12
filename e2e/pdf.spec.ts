@@ -669,3 +669,111 @@ test('PDF to text reads the words out of every page and saves them as a text fil
   expect(sent).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('compress PDF redraws every page as a picture and says whether it shrank', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/compress-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('compress-source')).toContainText('3 pages');
+  await expect(page.getByText(/Text stops being selectable/)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Compress' }).click();
+  await expect(page.getByText(/became .*(% smaller|It was probably already lean)/)).toBeVisible({ timeout: 60_000 });
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
+  expect(download.suggestedFilename()).toBe('sample-compressed.pdf');
+  const bytes = readFileSync((await download.path())!);
+  const doc = await PDFDocument.load(bytes);
+  expect(doc.getPageCount()).toBe(3);
+  // each page is one JPEG now, so the text layer is gone
+  expect(bytes.toString('latin1')).toContain('DCTDecode');
+
+  expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('grayscale PDF rebuilds the pages in grey', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/grayscale-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('gray-source')).toContainText('3 pages');
+  await page.getByRole('button', { name: 'Make it grey' }).click();
+  await expect(page.getByText(/Every page is now grey/)).toBeVisible({ timeout: 60_000 });
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
+  expect(download.suggestedFilename()).toBe('sample-grey.pdf');
+  const bytes = readFileSync((await download.path())!);
+  const doc = await PDFDocument.load(bytes);
+  expect(doc.getPageCount()).toBe(3);
+  expect(bytes.toString('latin1')).toContain('DCTDecode');
+
+  expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('sign PDF needs ink and then puts it on the page asked for', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/sign-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('sign-source')).toContainText('3 pages');
+  await expect(page.getByText(/goes on page 3 of 3, in the bottom right corner, 45 mm wide/)).toBeVisible();
+
+  // no ink yet: the tool says so rather than saving a blank page
+  await page.getByRole('button', { name: 'Save signed PDF' }).click();
+  await expect(page.getByText(/Sign in the box first/)).toBeVisible();
+
+  const pad = page.locator('canvas[aria-label="Signature"]');
+  const box = (await pad.boundingBox())!;
+  await page.mouse.move(box.x + 40, box.y + 100);
+  await page.mouse.down();
+  for (let step = 0; step < 12; step++) await page.mouse.move(box.x + 40 + step * 18, box.y + 100 - step * 4);
+  await page.mouse.up();
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save signed PDF' }).click()]);
+  expect(download.suggestedFilename()).toBe('sample-signed.pdf');
+  const bytes = readFileSync((await download.path())!);
+  const doc = await PDFDocument.load(bytes);
+  expect(doc.getPageCount()).toBe(3);
+  expect(bytes.toString('latin1')).toContain('/Image');
+
+  expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('header and footer fills in the page numbers and writes them onto every page', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/header-footer-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('header-source')).toContainText('3 pages');
+
+  await page.getByLabel('Header text').fill('Quarterly report');
+  await page.getByLabel('Footer text').fill('Draft of {page} of {pages}');
+  await expect(page.getByText(/header "Quarterly report" and footer "Draft of 2 of 3   Page 2 of 3"/)).toBeVisible();
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
+  expect(download.suggestedFilename()).toBe('sample-headers.pdf');
+  const bytes = readFileSync((await download.path())!);
+  const doc = await PDFDocument.load(bytes);
+  expect(doc.getPageCount()).toBe(3);
+  // the header and footer are real text, so they can be read back out of the file
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const loaded = await pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, useSystemFonts: true }).promise;
+  const second = await loaded.getPage(2);
+  const content = await second.getTextContent();
+  const words = content.items.map((item) => ('str' in item ? item.str : '')).join(' ');
+  expect(words).toContain('Quarterly report');
+  expect(words).toContain('Draft of 2 of 3');
+  expect(words).toContain('Page 2 of 3');
+  void loaded;
+
+  expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
+  expect(errors).toEqual([]);
+});

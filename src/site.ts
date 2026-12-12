@@ -107,6 +107,10 @@ export type PageId =
   | 'trim-audio'
   | 'audio-waveform'
   | 'pdf-to-text'
+  | 'compress-pdf'
+  | 'grayscale-pdf'
+  | 'sign-pdf'
+  | 'header-footer-pdf'
   | 'about'
   | 'mcp'
   | 'contact';
@@ -1094,6 +1098,50 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-13',
   },
   {
+    id: 'compress-pdf',
+    path: '/compress-pdf/',
+    title: 'Compress a PDF - smaller, made in your browser | toolspace',
+    description:
+      'Make a PDF smaller by redrawing each page as a picture at the resolution you choose. Done in your browser, and it says when the file did not shrink.',
+    name: 'Compress PDF',
+    blurb: 'Shrink a heavy PDF.',
+    priority: 0.9,
+    lastmod: '2026-12-13',
+  },
+  {
+    id: 'grayscale-pdf',
+    path: '/grayscale-pdf/',
+    title: 'Make a PDF greyscale - black and white PDF | toolspace',
+    description:
+      'Turn a colour PDF grey for a mono printer. Each page is redrawn in grey in your browser, with the size change shown before you save.',
+    name: 'Greyscale PDF',
+    blurb: 'Turn a colour PDF grey.',
+    priority: 0.85,
+    lastmod: '2026-12-13',
+  },
+  {
+    id: 'sign-pdf',
+    path: '/sign-pdf/',
+    title: 'Sign a PDF - draw a signature, place it | toolspace',
+    description:
+      'Draw your signature with a finger or the mouse and put it on the page you choose, in the corner you choose. Nothing is uploaded and no account is needed.',
+    name: 'Sign PDF',
+    blurb: 'Put your signature on a PDF.',
+    priority: 0.9,
+    lastmod: '2026-12-13',
+  },
+  {
+    id: 'header-footer-pdf',
+    path: '/header-footer-pdf/',
+    title: 'Add a header and footer to a PDF | toolspace',
+    description:
+      'Put a line of text at the top and the bottom of every page, with page numbers if you want them. {page} and {pages} fill themselves in. Nothing uploaded.',
+    name: 'Header and footer',
+    blurb: 'Add text and page numbers to every page.',
+    priority: 0.85,
+    lastmod: '2026-12-13',
+  },
+  {
     id: 'trim-audio',
     path: '/trim-audio/',
     title: 'Trim audio - cut a clip and save a WAV | toolspace',
@@ -1439,6 +1487,35 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
     'pdf to txt',
     'convert pdf to text online',
     'get text out of pdf'
+  ],
+  'compress-pdf': [
+    'compress pdf',
+    'reduce pdf size',
+    'make pdf smaller',
+    'pdf compressor',
+    'shrink pdf file',
+    'pdf size reducer'
+  ],
+  'grayscale-pdf': [
+    'grayscale pdf',
+    'greyscale pdf',
+    'pdf to black and white',
+    'make pdf greyscale',
+    'mono pdf'
+  ],
+  'sign-pdf': [
+    'sign pdf',
+    'add signature to pdf',
+    'pdf signature',
+    'sign a document online',
+    'electronic signature pdf'
+  ],
+  'header-footer-pdf': [
+    'add header to pdf',
+    'add footer to pdf',
+    'pdf page numbers',
+    'header and footer pdf',
+    'stamp text on pdf'
   ],
   'trim-audio': [
     'trim audio',

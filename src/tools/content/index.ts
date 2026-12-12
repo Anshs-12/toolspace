@@ -59,6 +59,10 @@ import crop_pdf from './crop-pdf';
 import resize_pdf from './resize-pdf';
 import pdf_metadata from './pdf-metadata';
 import pdf_to_text from './pdf-to-text';
+import compress_pdf from './compress-pdf';
+import grayscale_pdf from './grayscale-pdf';
+import sign_pdf from './sign-pdf';
+import header_footer_pdf from './header-footer-pdf';
 import trim_audio from './trim-audio';
 import audio_waveform from './audio-waveform';
 
@@ -122,6 +126,10 @@ export const NEW_TOOL_CONTENT = {
   'resize-pdf': resize_pdf,
   'pdf-metadata': pdf_metadata,
   'pdf-to-text': pdf_to_text,
+  'compress-pdf': compress_pdf,
+  'grayscale-pdf': grayscale_pdf,
+  'sign-pdf': sign_pdf,
+  'header-footer-pdf': header_footer_pdf,
   'trim-audio': trim_audio,
   'audio-waveform': audio_waveform,
 } satisfies Record<string, ToolContent>;
