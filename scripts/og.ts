@@ -74,7 +74,8 @@ function wrap(text: string, perLine: number): string {
 }
 
 function cardHtml(title: string, kicker: string, description: string, accent: string, path: string): string {
-  const short = title.replace(/ \| toolspace$/, '');
+  // Drop the site suffix and the trailing "free", which reads as an ad in a card
+  const short = title.replace(/ \| toolspace$/, '').replace(/, free$/, '');
   return `<!doctype html>
 <html lang="en">
   <head>
