@@ -161,7 +161,7 @@ export default function TicTacToe() {
       <p className="tagline">Strangers from around the world. No names. No chat.</p>
       <div className="game-status" aria-live="polite" aria-atomic="true">
         {match && (match.opponentIsBot
-          ? <span className="connection"><span aria-hidden="true">🤖</span> <span>Practice partner</span></span>
+          ? <span className="connection"><span>Practice partner</span></span>
           : <span className="connection"><Flag country={match.opponent} /> <span>Connected</span></span>)}
         <span><strong>{status}</strong>{match && !match.winner && <span className="own-mark"> You’re {match.mark}.</span>}</span>
       </div>
