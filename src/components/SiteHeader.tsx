@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Menu, Moon, Search, Star, Sun } from 'lucide-react';
+import { ChevronDown, Menu, Moon, Search, Star, Sun } from 'lucide-react';
 import type { ResolvedTheme, ThemeChoice } from '@/lib/theme';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -15,7 +15,7 @@ import {
 import { cn } from '@/lib/utils';
 import { pageById, REPO_URL, type PageId } from '@/site';
 import CommandPalette from './CommandPalette';
-import { TOOL_GROUPS } from './ToolShell';
+import { TOOL_GROUPS, useOpenGroups } from './ToolShell';
 import { GitHubIcon, LogoMark } from './Icons';
 import { formatStars, useRepoStars } from '@/lib/repoStars';
 
@@ -58,6 +58,7 @@ interface SiteHeaderProps {
 }
 
 const SiteHeader: React.FC<SiteHeaderProps> = ({ current, app = false, resolvedTheme, onThemeChange }) => {
+  const [openGroups, toggleGroup] = useOpenGroups(current);
   const [paletteOpen, setPaletteOpen] = useState(false);
   // Filled in after load from GitHub's public API; stays null (no count shown) if it can't be read
   const stars = formatStars(useRepoStars());
@@ -158,18 +159,34 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ current, app = false, resolvedT
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="max-h-[75svh] w-64 overflow-y-auto">
-            {TOOL_GROUPS.map((group) => (
-              <React.Fragment key={group.label}>
-                <DropdownMenuLabel className="pt-2 font-mono text-[11px] font-normal text-faint">{group.label.toLowerCase()}</DropdownMenuLabel>
-                {group.ids.map((id) => (
-                  <DropdownMenuItem key={id} asChild>
-                    <a href={pageById(id).path} aria-current={id === current ? 'page' : undefined} className={id === current ? 'font-semibold' : undefined}>
-                      {pageById(id).name}
-                    </a>
+            {TOOL_GROUPS.map((group) => {
+              const expanded = openGroups.has(group.label);
+              return (
+                <React.Fragment key={group.label}>
+                  <DropdownMenuItem
+                    aria-expanded={expanded}
+                    onSelect={(event) => {
+                      // Keep the menu open so the group can be opened in place
+                      event.preventDefault();
+                      toggleGroup(group.label);
+                    }}
+                    className="justify-between font-mono text-[11px] text-faint"
+                  >
+                    {group.label.toLowerCase()}
+                    <ChevronDown className={cn('size-3.5 transition-transform', expanded ? '' : '-rotate-90')} aria-hidden="true" />
                   </DropdownMenuItem>
-                ))}
-              </React.Fragment>
-            ))}
+                  {expanded
+                    ? group.ids.map((id) => (
+                        <DropdownMenuItem key={id} asChild>
+                          <a href={pageById(id).path} aria-current={id === current ? 'page' : undefined} className={id === current ? 'font-semibold' : undefined}>
+                            {pageById(id).name}
+                          </a>
+                        </DropdownMenuItem>
+                      ))
+                    : null}
+                </React.Fragment>
+              );
+            })}
             <DropdownMenuSeparator />
             {SITE_LINKS.map((id) => (
               <DropdownMenuItem key={id} asChild>

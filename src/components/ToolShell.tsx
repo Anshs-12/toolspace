@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Asterisk,
   Binary,
@@ -19,6 +19,7 @@ import {
   SquarePen,
   BookOpen,
   Clock,
+  ChevronDown,
   Columns2,
   KeyRound,
   Languages,
@@ -344,26 +345,90 @@ function useSidebarScroll(ref: React.RefObject<HTMLElement | null>, revealActive
   }, [ref, revealActive]);
 }
 
+const OPEN_GROUPS_KEY = 'toolspace-sidebar-open';
+
+/** The groups a page starts with open: its own, or all of them on a page that belongs to none. */
+function defaultOpenGroups(current: PageId): Set<string> {
+  const own = groupOf(current);
+  return new Set(own ? [own] : TOOL_GROUPS.map((g) => g.label));
+}
+
+/**
+ * Which groups are expanded. A page opens its own group and leaves the rest as
+ * they were; the choice is kept for the session so moving between pages does
+ * not close what was opened. The first render is always the default, so the
+ * prerendered HTML and the browser agree, and the saved choice is applied once
+ * the page is live.
+ */
+export function useOpenGroups(current: PageId) {
+  const [open, setOpen] = useState<Set<string>>(() => defaultOpenGroups(current));
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(OPEN_GROUPS_KEY) ?? '[]') as unknown;
+      const known = new Set(TOOL_GROUPS.map((g) => g.label));
+      const next = new Set(Array.isArray(saved) ? saved.filter((l): l is string => typeof l === 'string' && known.has(l)) : []);
+      const own = groupOf(current);
+      if (own) next.add(own);
+      setOpen(next.size > 0 ? next : defaultOpenGroups(current));
+    } catch {
+      // Storage unavailable: the default stands
+    }
+    // Only on the first render of a page: the group for that page is fixed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const toggle = useCallback((label: string) => {
+    setOpen((previous) => {
+      const next = new Set(previous);
+      if (next.has(label)) next.delete(label);
+      else next.add(label);
+      try {
+        sessionStorage.setItem(OPEN_GROUPS_KEY, JSON.stringify([...next]));
+      } catch {
+        // Storage unavailable: the choice lasts for this page only
+      }
+      return next;
+    });
+  }, []);
+
+  return [open, toggle] as const;
+}
+
 /** Left navigation listing every tool (desktop; on small screens the header menu has them). */
 export function Sidebar({ current }: { current: PageId }) {
   const ref = useRef<HTMLElement>(null);
+  const [open, toggle] = useOpenGroups(current);
   // The home page's own link sits at the bottom; don't scroll down to it
   useSidebarScroll(ref, current !== 'home');
   return (
     <aside ref={ref} className="tool-sidebar" aria-label="Tools" data-clarity-unmask="True">
-      <nav className="flex flex-col gap-6" aria-label="Tools">
-        {TOOL_GROUPS.map((group) => (
-          <div key={group.label}>
-            <p className="mb-1.5 px-2.5 font-mono text-[11.5px] text-faint">{group.label.toLowerCase()}</p>
-            <div className="flex flex-col gap-0.5">
-              {group.ids.map((id) => (
-                <SideLink key={id} href={pageById(id).path} active={id === current} Icon={TOOL_ICONS[id]} iconClass={GROUP_COLORS[group.label]?.text}>
-                  {pageById(id).name}
-                </SideLink>
-              ))}
+      <nav className="flex flex-col gap-2" aria-label="Tools">
+        {TOOL_GROUPS.map((group) => {
+          const expanded = open.has(group.label);
+          const panelId = `sidebar-group-${group.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+          return (
+            <div key={group.label}>
+              <button
+                type="button"
+                onClick={() => toggle(group.label)}
+                aria-expanded={expanded}
+                aria-controls={panelId}
+                className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 font-mono text-[11.5px] text-faint transition-colors hover:bg-muted/60 hover:text-muted-foreground"
+              >
+                {group.label.toLowerCase()}
+                <ChevronDown className={cn('size-3.5 shrink-0 transition-transform', expanded ? '' : '-rotate-90')} aria-hidden="true" />
+              </button>
+              <div id={panelId} hidden={!expanded} className="mt-1 flex flex-col gap-0.5">
+                {group.ids.map((id) => (
+                  <SideLink key={id} href={pageById(id).path} active={id === current} Icon={TOOL_ICONS[id]} iconClass={GROUP_COLORS[group.label]?.text}>
+                    {pageById(id).name}
+                  </SideLink>
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
         <div className="flex flex-col gap-0.5 border-t pt-4">
           <SideLink href="/" active={current === 'home'} Icon={LayoutGrid}>
             All tools
