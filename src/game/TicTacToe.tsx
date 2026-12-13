@@ -160,7 +160,9 @@ export default function TicTacToe() {
       <ActivePlayers />
       <p className="tagline">Strangers from around the world. No names. No chat.</p>
       <div className="game-status" aria-live="polite" aria-atomic="true">
-        {match && <span className="connection"><Flag country={match.opponent} /> <span>Connected</span></span>}
+        {match && (match.opponentIsBot
+          ? <span className="connection"><span aria-hidden="true">🤖</span> <span>Practice partner</span></span>
+          : <span className="connection"><Flag country={match.opponent} /> <span>Connected</span></span>)}
         <span><strong>{status}</strong>{match && !match.winner && <span className="own-mark"> You’re {match.mark}.</span>}</span>
       </div>
       <div className="board" role="group" aria-label="Tic tac toe board">
@@ -183,7 +185,9 @@ export default function TicTacToe() {
           {searching ? 'Searching…' : match || screen.type === 'left' ? 'Next' : 'Find a match'}
         </button>
       </div>
-      {(match?.opponentWantsAgain || !match) && <p className="game-note" role="status">{match ? 'Opponent wants a rematch.' : 'Only your country flag is shown to the other player.'}</p>}
+      {match?.opponentIsBot
+        ? <p className="game-note" role="status">Nobody else is waiting, so you are playing the practice partner. A person takes over as soon as one is free.</p>
+        : (match?.opponentWantsAgain || !match) && <p className="game-note" role="status">{match ? 'Opponent wants a rematch.' : 'Only your country flag is shown to the other player.'}</p>}
       <noscript>Turn on JavaScript to play.</noscript>
     </main>
   </>;

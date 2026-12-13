@@ -1,4 +1,5 @@
 import { MOVE_MS, PRESENCE_PATH, RESULT_MS, SEARCH_MS, other, outcome, parseCommand, type Match, type Mark, type Update } from './protocol';
+import { partnerMove } from './partner';
 
 // Per-WebSocket attachments survive Cloudflare hibernation, but disappear when
 // the socket closes. No storage API, analytics, IP address, or cookies are used.
@@ -25,8 +26,14 @@ interface Player {
   // In ephemeral socket memory, never keyed by an IP or a device ID.
   windowStart: number;
   commands: number;
+  /** Rounds played against the partner on this connection. */
+  botRounds?: number;
 }
 const MAX_CONNECTIONS = 256;
+/** The practice partner: no socket, no storage, and only ever the peer of a real visitor. */
+const BOT_ID = 'practice-partner';
+/** Rounds the partner plays before it leaves, so a forgotten tab cannot keep it. */
+const BOT_ROUNDS = 3;
 const MAX_VIEWERS = 256;
 const PRESENCE = 'presence';
 const MAX_COMMANDS_PER_SECOND = 10;
@@ -91,12 +98,25 @@ export class TicTacToeRoom {
     for (const socket of subscribers) this.sendCount(socket, payload);
   }
 
-  private peer(player: Player): { socket: RoomSocket; player: Player } | undefined {
+  private peer(player: Player): { socket?: RoomSocket; player: Player } | undefined {
     if (!player.match) return;
+    if (player.match.peerId === BOT_ID) return { player: this.botPlayer(player) };
     const socket = this.state.getWebSockets(player.match.peerId)[0];
     if (socket?.readyState !== WebSocket.OPEN) return;
     const peer = read(socket);
     if (peer?.match?.peerId === player.id) return { socket, player: peer };
+  }
+
+  /** The partner's side of the current match, rebuilt from the visitor's view. */
+  private botPlayer(human: Player): Player {
+    const view = human.match!.view;
+    return {
+      id: BOT_ID,
+      country: '',
+      windowStart: 0,
+      commands: 0,
+      match: { peerId: human.id, view: { ...view, mark: other(view.mark), opponent: human.country, opponentIsBot: false } },
+    };
   }
 
   private detach(socket: RoomSocket, player: Player, peerUpdate: 'left' | 'expired') {
@@ -104,8 +124,10 @@ export class TicTacToeRoom {
     if (peer) {
       peer.player.lastPeer = player.id;
       delete peer.player.match;
-      save(peer.socket, peer.player);
-      send(peer.socket, { type: peerUpdate });
+      if (peer.socket) {
+        save(peer.socket, peer.player);
+        send(peer.socket, { type: peerUpdate });
+      }
     }
     if (player.match) player.lastPeer = player.match.peerId;
     delete player.match;
@@ -123,28 +145,42 @@ export class TicTacToeRoom {
     const random = crypto.getRandomValues(new Uint32Array(2));
     const peer = possible.length ? possible[random[0] % possible.length] : undefined;
     if (peer) {
-      this.start(socket, player, peer.socket, peer.player, random[0] + 1, random[1] % 2 ? 'X' : 'O', now);
+      this.start(socket, player, peer, peer.player, random[0] + 1, random[1] % 2 ? 'X' : 'O', now);
       return;
     }
-    player.waitingUntil = now + SEARCH_MS;
-    save(socket, player);
-    send(socket, { type: 'waiting', expiresAt: player.waitingUntil });
+    // Nobody real is waiting, so the visitor plays the practice partner rather
+    // than sitting in an empty room. The partner is never a waiting player, so it
+    // cannot pair with itself, block a real match or take a connection slot.
+    const partner: Player = { id: BOT_ID, country: '', windowStart: 0, commands: 0 };
+    player.botRounds = 1;
+    this.start(socket, player, { player: partner }, partner, 1, 'X', now);
+    return;
   }
 
-  private start(a: RoomSocket, first: Player, b: RoomSocket, second: Player, round: number, mark: Mark, now: number) {
+  private start(a: RoomSocket, first: Player, b: { socket?: RoomSocket; player: Player }, second: Player, round: number, mark: Mark, now: number) {
     const common = { type: 'match' as const, round, revision: 0, board: Array<null>(9).fill(null), turn: 'X' as const, winner: null, line: [], wantsAgain: false, opponentWantsAgain: false, expiresAt: now + MOVE_MS };
-    first.match = { peerId: second.id, view: { ...common, mark, opponent: second.country } };
+    first.match = { peerId: second.id, view: { ...common, mark, opponent: second.country, ...(second.id === BOT_ID ? { opponentIsBot: true } : {}) } };
     second.match = { peerId: first.id, view: { ...common, mark: other(mark), opponent: first.country } };
     delete first.waitingUntil;
     delete second.waitingUntil;
     this.sync(a, first, b, second);
   }
 
-  private sync(a: RoomSocket, first: Player, b: RoomSocket, second: Player) {
+  /** Puts a mark on the board for one side and hands the turn to the other. */
+  private place(view: Match, theirs: Match, cell: number, mark: Mark, now: number) {
+    const board = view.board.slice();
+    board[cell] = mark;
+    const { winner, line } = outcome(board);
+    const change = { board, winner, line, turn: other(mark), revision: view.revision + 1, expiresAt: now + (winner ? RESULT_MS : MOVE_MS) };
+    Object.assign(view, change);
+    Object.assign(theirs, change);
+  }
+
+  private sync(a: RoomSocket, first: Player, b: { socket?: RoomSocket; player: Player }, second: Player) {
     save(a, first);
-    save(b, second);
+    if (b.socket) save(b.socket, second);
     send(a, first.match!.view);
-    send(b, second.match!.view);
+    if (b.socket) send(b.socket, second.match!.view);
   }
 
   webSocketMessage(socket: RoomSocket, raw: string | ArrayBuffer) {
@@ -193,23 +229,41 @@ export class TicTacToeRoom {
     const theirs = peer.player.match!.view;
     if (command.type === 'again') {
       if (!view.winner || view.wantsAgain) return;
+      if (peer.player.id === BOT_ID) {
+        const played = (player.botRounds ?? 1) + 1;
+        if (played > BOT_ROUNDS) {
+          // Enough: the partner leaves the way a person does, with the same message.
+          player.lastPeer = BOT_ID;
+          delete player.match;
+          save(socket, player);
+          send(socket, { type: 'left' });
+          this.broadcastCount();
+          return;
+        }
+        player.botRounds = played;
+        this.start(socket, player, peer, peer.player, view.round + 1, other(view.mark), now);
+        return;
+      }
       if (theirs.wantsAgain) {
-        this.start(socket, player, peer.socket, peer.player, view.round + 1, other(view.mark), now);
+        this.start(socket, player, peer, peer.player, view.round + 1, other(view.mark), now);
       } else {
         view.wantsAgain = true;
         theirs.opponentWantsAgain = true;
-        this.sync(socket, player, peer.socket, peer.player);
+        this.sync(socket, player, peer, peer.player);
       }
       return;
     }
     if (view.winner || view.turn !== view.mark || command.revision !== view.revision || view.board[command.cell]) return;
-    const board = view.board.slice();
-    board[command.cell] = view.mark;
-    const { winner, line } = outcome(board);
-    const change = { board, winner, line, turn: other(view.mark), revision: view.revision + 1, expiresAt: now + (winner ? RESULT_MS : MOVE_MS) };
-    Object.assign(view, change);
-    Object.assign(theirs, change);
-    this.sync(socket, player, peer.socket, peer.player);
+    this.place(view, theirs, command.cell, view.mark, now);
+    this.sync(socket, player, peer, peer.player);
+    // The partner answers at once: it has no socket of its own to wait on.
+    if (peer.player.id === BOT_ID && !view.winner && view.turn === theirs.mark) {
+      const reply = partnerMove(theirs.board, theirs.mark);
+      if (reply !== null) {
+        this.place(theirs, view, reply, theirs.mark, now);
+        this.sync(socket, player, peer, peer.player);
+      }
+    }
   }
 
   webSocketClose(socket: RoomSocket, code: number) {

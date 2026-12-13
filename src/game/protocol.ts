@@ -17,6 +17,8 @@ export type Match = {
   winner: Finish;
   line: number[];
   opponent: string;
+  /** True when the other side is the practice partner, not a person. */
+  opponentIsBot?: boolean;
   wantsAgain: boolean;
   opponentWantsAgain: boolean;
   expiresAt: number;
