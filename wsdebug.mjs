@@ -1,0 +1,21 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch();
+const page = await browser.newPage();
+page.on('websocket', (ws) => {
+  console.log('WS', ws.url());
+  ws.on('framesent', (f) => console.log('SENT', String(f.payload).slice(0, 200)));
+  ws.on('framereceived', (f) => console.log('RECV', String(f.payload).slice(0, 260)));
+  ws.on('socketerror', (e) => console.log('WSERR', e));
+  ws.on('close', () => console.log('WSCLOSE'));
+});
+page.on('console', (m) => { if (m.type() === 'error') console.log('CONSOLE', m.text().slice(0, 200)); });
+await page.goto('https://toolspace.tech/tic-tac-toe/', { waitUntil: 'domcontentloaded' });
+await page.getByRole('button', { name: /Find a match/i }).click();
+await page.waitForTimeout(1500);
+const index = await page.evaluate(() => [...document.querySelectorAll('.board .cell')].findIndex((c) => !c.disabled && !c.textContent.trim()));
+console.log('clicking cell', index);
+await page.locator('.board .cell').nth(index).click();
+await page.waitForTimeout(3000);
+console.log('status:', await page.evaluate(() => document.querySelector('.game-status')?.textContent?.replace(/\s+/g, ' ').trim()));
+console.log('board:', await page.evaluate(() => [...document.querySelectorAll('.board .cell')].map((c) => c.textContent.trim() || '.').join('')));
+await browser.close();

@@ -166,6 +166,20 @@ export class TicTacToeRoom {
     this.sync(a, first, b, second);
   }
 
+  /**
+   * The partner answers at once when it is its turn: it has no socket to wait
+   * on, and a round can start with its move when the marks swap after a rematch.
+   */
+  private partnerTurn(socket: RoomSocket, player: Player, peer: { socket?: RoomSocket; player: Player }, now: number) {
+    const view = player.match?.view;
+    const theirs = peer.player.match?.view;
+    if (!view || !theirs || peer.player.id !== BOT_ID || view.winner || view.turn !== theirs.mark) return;
+    const reply = partnerMove(theirs.board, theirs.mark);
+    if (reply === null) return;
+    this.place(theirs, view, reply, theirs.mark, now);
+    this.sync(socket, player, peer, peer.player);
+  }
+
   /** Puts a mark on the board for one side and hands the turn to the other. */
   private place(view: Match, theirs: Match, cell: number, mark: Mark, now: number) {
     const board = view.board.slice();
@@ -242,6 +256,7 @@ export class TicTacToeRoom {
         }
         player.botRounds = played;
         this.start(socket, player, peer, peer.player, view.round + 1, other(view.mark), now);
+        this.partnerTurn(socket, player, peer, now);
         return;
       }
       if (theirs.wantsAgain) {
@@ -256,14 +271,7 @@ export class TicTacToeRoom {
     if (view.winner || view.turn !== view.mark || command.revision !== view.revision || view.board[command.cell]) return;
     this.place(view, theirs, command.cell, view.mark, now);
     this.sync(socket, player, peer, peer.player);
-    // The partner answers at once: it has no socket of its own to wait on.
-    if (peer.player.id === BOT_ID && !view.winner && view.turn === theirs.mark) {
-      const reply = partnerMove(theirs.board, theirs.mark);
-      if (reply !== null) {
-        this.place(theirs, view, reply, theirs.mark, now);
-        this.sync(socket, player, peer, peer.player);
-      }
-    }
+    this.partnerTurn(socket, player, peer, now);
   }
 
   webSocketClose(socket: RoomSocket, code: number) {
