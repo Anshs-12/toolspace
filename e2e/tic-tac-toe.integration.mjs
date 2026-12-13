@@ -29,8 +29,11 @@ try {
   await status(a, 'Looking for an opponent…');
   await find(b);
   await Promise.all([status(a, 'Connected'), status(b, 'Connected')]);
-  if (process.env.REQUIRE_FLAG) {
-    for (const p of [a, b]) assert.ok(await p.locator('.flag').evaluate(flag => flag instanceof HTMLImageElement && flag.complete && flag.naturalWidth > 0));
+  if (process.env.REQUIRE_FLAG === '1') {
+    for (const p of [a, b]) await p.waitForFunction(() => {
+      const flag = document.querySelector('.flag');
+      return flag instanceof HTMLImageElement && flag.complete && flag.naturalWidth > 0;
+    });
   }
   const aStarts = (await a.locator('.own-mark').textContent()).includes('X');
   const [x, o] = aStarts ? [a, b] : [b, a];

@@ -114,6 +114,11 @@ describe('worker: tic tac toe socket', () => {
     expect((await worker.fetch(browser('https://other.example'), env)).status).toBe(403);
     expect((await worker.fetch(browser(), env)).status).toBe(503);
   });
+  it('opts game HTML out of Cloudflare response transformations, without changing other pages', async () => {
+    const pages = { ASSETS: { fetch: async () => new Response('<title>test</title>', { headers: { 'Content-Type': 'text/html' } }) } };
+    expect((await worker.fetch(new Request(`${SITE_URL}/tic-tac-toe/`), pages)).headers.get('cache-control')).toBe('public, no-transform');
+    expect((await worker.fetch(new Request(`${SITE_URL}/`), pages)).headers.get('cache-control')).toBeNull();
+  });
   it('passes the edge country code without cookies or other client headers', async () => {
     const req = browser();
     Object.assign(req, { cf: { country: 'IN', city: 'test' } });

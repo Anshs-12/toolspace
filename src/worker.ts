@@ -17,7 +17,7 @@ import { type CounterBinding } from './mcp/counter';
 import { MCP_PATH, handleMcp } from './mcp/server';
 import { STATS_PATH, handleStats } from './mcp/stats';
 import { type UsageDb } from './mcp/usage';
-import { SOCKET_PATH } from './game/protocol';
+import { GAME_PATH, SOCKET_PATH } from './game/protocol';
 export { TicTacToeRoom } from './game/room';
 
 interface Env {
@@ -113,6 +113,11 @@ export default {
     }
     if (res.headers.get('Content-Type')?.includes('text/html')) {
       const headers: Record<string, string> = { Link: DESCRIBED_BY };
+      // Prevent Cloudflare's automatic Web Analytics snippet on the game only.
+      // https://developers.cloudflare.com/web-analytics/faq/
+      if (pathname === GAME_PATH || pathname === GAME_PATH.slice(0, -1)) {
+        headers['Cache-Control'] = 'public, no-transform';
+      }
       // The same URL can also answer with markdown, so caches must key on Accept
       if (PAGE_PATHS.has(pathname)) headers.Vary = 'Accept';
       return withHeaders(res, headers);
