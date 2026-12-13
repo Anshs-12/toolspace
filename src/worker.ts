@@ -17,7 +17,7 @@ import { type CounterBinding } from './mcp/counter';
 import { MCP_PATH, handleMcp } from './mcp/server';
 import { STATS_PATH, handleStats } from './mcp/stats';
 import { type UsageDb } from './mcp/usage';
-import { GAME_PATH, SOCKET_PATH } from './game/protocol';
+import { GAME_PATH, PRESENCE_PATH, SOCKET_PATH } from './game/protocol';
 export { TicTacToeRoom } from './game/room';
 
 interface Env {
@@ -70,7 +70,7 @@ export default {
       return Response.redirect(`${SITE_URL}${url.pathname}${url.search}`, 301);
     }
     const { pathname } = url;
-    if (pathname === SOCKET_PATH) {
+    if (pathname === SOCKET_PATH || pathname === PRESENCE_PATH) {
       const drop = (status: number) => new Response(null, { status, headers: { 'Cache-Control': 'no-store' } });
       if (request.method !== 'GET' || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return drop(426);
       if (request.headers.get('Origin') !== url.origin || url.search) return drop(403);
@@ -78,7 +78,9 @@ export default {
       const { cf } = request as Request & { cf?: { country?: string } };
       const country = cf?.country ?? '';
       // Rebuild the internal request without forwarding visitor headers, cookies or IP.
-      const internal = new Request('https://game.internal/socket', { headers: { Upgrade: 'websocket', 'X-Game-Country': country } });
+      const headers = new Headers({ Upgrade: 'websocket' });
+      if (pathname === SOCKET_PATH) headers.set('X-Game-Country', country);
+      const internal = new Request(`https://game.internal${pathname}`, { headers });
       const room = env.TIC_TAC_TOE.get(env.TIC_TAC_TOE.idFromName('global-v1'));
       return room.fetch(internal);
     }

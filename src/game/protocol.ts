@@ -1,5 +1,6 @@
 export const GAME_PATH = '/tic-tac-toe/';
 export const SOCKET_PATH = '/tic-tac-toe/socket';
+export const PRESENCE_PATH = '/tic-tac-toe/presence';
 export const SEARCH_MS = 90_000;
 export const MOVE_MS = 75_000;
 export const RESULT_MS = 60_000;

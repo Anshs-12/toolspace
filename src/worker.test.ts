@@ -128,4 +128,13 @@ describe('worker: tic tac toe socket', () => {
     } });
     expect(await result.json()).toEqual([['upgrade', 'websocket'], ['x-game-country', 'IN']]);
   });
+  it('opens a read-only presence connection without forwarding the visitor country or cookies', async () => {
+    const req = new Request(`${SITE_URL}/tic-tac-toe/presence`, { headers: { Origin: SITE_URL, Upgrade: 'websocket', Cookie: 'local=value' } });
+    Object.assign(req, { cf: { country: 'IN' } });
+    const result = await worker.fetch(req, { ...env, TIC_TAC_TOE: {
+      idFromName: name => name,
+      get: () => ({ fetch: async (internal: Request) => new Response(JSON.stringify({ path: new URL(internal.url).pathname, headers: [...internal.headers] })) }),
+    } });
+    expect(await result.json()).toEqual({ path: '/tic-tac-toe/presence', headers: [['upgrade', 'websocket']] });
+  });
 });

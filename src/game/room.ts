@@ -1,15 +1,16 @@
-import { MOVE_MS, RESULT_MS, SEARCH_MS, other, outcome, parseCommand, type Match, type Mark, type Update } from './protocol';
+import { MOVE_MS, PRESENCE_PATH, RESULT_MS, SEARCH_MS, other, outcome, parseCommand, type Match, type Mark, type Update } from './protocol';
 
 // Per-WebSocket attachments survive Cloudflare hibernation, but disappear when
 // the socket closes. No storage API, analytics, IP address, or cookies are used.
 interface RoomSocket extends WebSocket {
   serializeAttachment(data: Player): void;
-  deserializeAttachment(): Player;
+  deserializeAttachment(): Player | null;
 }
 declare const WebSocketPair: new () => { 0: RoomSocket; 1: RoomSocket };
 interface State {
   acceptWebSocket(socket: RoomSocket, tags: string[]): void;
   getWebSockets(tag?: string): RoomSocket[];
+  getTags(socket: RoomSocket): string[];
 }
 interface MatchPlayer {
   peerId: string;
@@ -26,6 +27,8 @@ interface Player {
   commands: number;
 }
 const MAX_CONNECTIONS = 256;
+const MAX_VIEWERS = 256;
+const PRESENCE = 'presence';
 const MAX_COMMANDS_PER_SECOND = 10;
 const read = (socket: RoomSocket) => socket.deserializeAttachment();
 const save = (socket: RoomSocket, player: Player) => socket.serializeAttachment(player);
@@ -36,18 +39,56 @@ function send(socket: RoomSocket, update: Update) {
 }
 
 export class TicTacToeRoom {
+  private lastBroadcast: number | undefined;
   constructor(private readonly state: State) {}
+
+  private playerSockets() {
+    // Also include games opened just before the presence feature was deployed.
+    return this.state.getWebSockets().filter(socket => !this.state.getTags(socket).includes(PRESENCE));
+  }
 
   fetch(request: Request): Response {
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response(null, { status: 426 });
-    if (this.state.getWebSockets().length >= MAX_CONNECTIONS) return new Response(null, { status: 503 });
+    const watcher = new URL(request.url).pathname === PRESENCE_PATH;
+    // Presence-only visitors have a separate cap and do not occupy game slots.
+    if ((watcher ? this.state.getWebSockets(PRESENCE) : this.playerSockets()).length >= (watcher ? MAX_VIEWERS : MAX_CONNECTIONS)) return new Response(null, { status: 503 });
     const { 0: client, 1: socket } = new WebSocketPair();
+    if (watcher) {
+      this.state.acceptWebSocket(socket, [PRESENCE]);
+      this.sendCount(socket, JSON.stringify({ active: this.activeCount() }));
+      return new Response(null, { status: 101, webSocket: client } as ResponseInit & { webSocket: RoomSocket });
+    }
     const id = crypto.randomUUID();
     const country = request.headers.get('X-Game-Country') ?? '';
     this.state.acceptWebSocket(socket, [id]);
     const player: Player = { id, country: /^[A-Z]{2}$/.test(country) && country !== 'XX' ? country : '', windowStart: 0, commands: 0 };
     this.enqueue(socket, player, Date.now());
+    this.broadcastCount();
     return new Response(null, { status: 101, webSocket: client } as ResponseInit & { webSocket: RoomSocket });
+  }
+
+  private activeCount() {
+    const now = Date.now();
+    return this.playerSockets().filter(socket => {
+      if (socket.readyState !== WebSocket.OPEN) return false;
+      const p = read(socket);
+      return (p?.match?.view.expiresAt ?? p?.waitingUntil ?? 0) > now;
+    }).length;
+  }
+
+  private sendCount(socket: RoomSocket, payload: string) {
+    if (socket.readyState !== WebSocket.OPEN) return;
+    try { socket.send(payload); } catch { /* subscriber disconnected */ }
+  }
+
+  private broadcastCount() {
+    const subscribers = this.state.getWebSockets(PRESENCE);
+    if (!subscribers.length) return;
+    const active = this.activeCount();
+    if (active === this.lastBroadcast) return;
+    this.lastBroadcast = active;
+    const payload = JSON.stringify({ active });
+    for (const socket of subscribers) this.sendCount(socket, payload);
   }
 
   private peer(player: Player): { socket: RoomSocket; player: Player } | undefined {
@@ -73,7 +114,7 @@ export class TicTacToeRoom {
   }
 
   private enqueue(socket: RoomSocket, player: Player, now: number) {
-    const possible = this.state.getWebSockets().flatMap(candidate => {
+    const possible = this.playerSockets().flatMap(candidate => {
       if (candidate === socket || candidate.readyState !== WebSocket.OPEN) return [];
       const p = read(candidate);
       if (!p || p.id === player.id || p.id === player.lastPeer || p.lastPeer === player.id || p.match || !p.waitingUntil || p.waitingUntil <= now) return [];
@@ -107,6 +148,10 @@ export class TicTacToeRoom {
   }
 
   webSocketMessage(socket: RoomSocket, raw: string | ArrayBuffer) {
+    if (this.state.getTags(socket).includes(PRESENCE)) {
+      socket.close(1008, 'Read only');
+      return;
+    }
     const player = read(socket);
     if (!player) return;
     const now = Date.now();
@@ -117,6 +162,7 @@ export class TicTacToeRoom {
     if (++player.commands > MAX_COMMANDS_PER_SECOND || typeof raw !== 'string' || raw.length > 128) {
       this.detach(socket, player, 'left');
       socket.close(1008, 'Too many or invalid messages');
+      this.broadcastCount();
       return;
     }
     save(socket, player);
@@ -127,11 +173,13 @@ export class TicTacToeRoom {
       if (player.waitingUntil && player.waitingUntil > now) return;
       this.detach(socket, player, 'left');
       this.enqueue(socket, player, now);
+      this.broadcastCount();
       return;
     }
     if ((view && view.expiresAt <= now) || (player.waitingUntil && player.waitingUntil <= now)) {
       this.detach(socket, player, 'expired');
       send(socket, { type: 'expired' });
+      this.broadcastCount();
       return;
     }
     if (command.type === 'expire' || !view || !('round' in command) || command.round !== view.round) return;
@@ -139,6 +187,7 @@ export class TicTacToeRoom {
     if (!peer) {
       this.detach(socket, player, 'left');
       send(socket, { type: 'left' });
+      this.broadcastCount();
       return;
     }
     const theirs = peer.player.match!.view;
@@ -165,13 +214,19 @@ export class TicTacToeRoom {
 
   webSocketClose(socket: RoomSocket, code: number) {
     const player = read(socket);
-    if (player) this.detach(socket, player, 'left');
+    if (player) {
+      this.detach(socket, player, 'left');
+      this.broadcastCount();
+    }
     if (socket.readyState === WebSocket.CLOSING) socket.close(code === 1005 || code === 1006 || code === 1015 ? 1000 : code);
   }
 
   webSocketError(socket: RoomSocket) {
     const player = read(socket);
-    if (player) this.detach(socket, player, 'left');
+    if (player) {
+      this.detach(socket, player, 'left');
+      this.broadcastCount();
+    }
     if (socket.readyState === WebSocket.OPEN) socket.close(1011, 'Connection lost');
   }
 }

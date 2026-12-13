@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { SOCKET_PATH, type Command, type Mark, type Update } from './protocol';
+import { PRESENCE_PATH, SOCKET_PATH, type Command, type Mark, type Update } from './protocol';
 
 // Local icons from flag-icons, MIT license in public/game/flags/LICENSE.txt.
 const flags = new Set('ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bv bw by bz ca cc cd cf cg ch ci ck cl cm cn co cp cr cu cv cw cx cy cz de dg dj dk dm do dz ec ee eg eh er es et fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu ic id ie il im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pc pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sj sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug um us uy uz va vc ve vg vi vn vu wf ws xk ye yt za zm zw'.split(' '));
@@ -12,6 +12,64 @@ function Symbol({ mark }: { mark: Mark }) {
   return <svg viewBox="0 0 40 40" fill="none" aria-hidden="true" className={`mark mark-${mark.toLowerCase()}`}>
     {mark === 'X' ? <path d="M9 9l22 22M31 9L9 31" /> : <circle cx="20" cy="20" r="13" />}
   </svg>;
+}
+
+function socketUrl(path: string) {
+  const url = new URL(path, location.href);
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  return url;
+}
+
+function ActivePlayers() {
+  const [count, setCount] = useState<number | null>(null);
+  const [connecting, setConnecting] = useState(true);
+  useEffect(() => {
+    let socket: WebSocket | undefined;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let delay = 2000;
+    function stop() {
+      clearTimeout(retry);
+      const current = socket;
+      socket = undefined;
+      current?.close();
+    }
+    function open() {
+      stop();
+      socket = new WebSocket(socketUrl(PRESENCE_PATH));
+      const current = socket;
+      current.onmessage = event => {
+        if (current !== socket) return;
+        const { active } = JSON.parse(event.data);
+        if (Number.isSafeInteger(active) && active >= 0) {
+          delay = 2000;
+          setConnecting(false);
+          setCount(active);
+        }
+      };
+      current.onclose = () => {
+        if (current !== socket) return;
+        setConnecting(false);
+        setCount(null);
+        retry = setTimeout(open, delay);
+        delay = Math.min(delay * 2, 60_000);
+      };
+    }
+    function hide() { stop(); setCount(null); }
+    function show(event: PageTransitionEvent) { if (event.persisted) open(); }
+    window.addEventListener('pagehide', hide);
+    window.addEventListener('pageshow', show);
+    open();
+    return () => {
+      stop();
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pageshow', show);
+    };
+  }, []);
+  return <span className="active-badge" data-live={count !== null}
+      title="Live count of connections waiting or playing. Opening the page does not join the game.">
+    <span className="active-dot" aria-hidden="true" />
+    {count === null ? (connecting ? 'Checking active players…' : 'Live count unavailable') : <><strong>{count}</strong> active {count === 1 ? 'player' : 'players'}</>}
+  </span>;
 }
 
 type Screen = Update | { type: 'idle' | 'connecting' | 'offline' | 'stopped' | 'departed' };
@@ -39,10 +97,8 @@ export default function TicTacToe() {
   function connect() {
     close();
     setScreen({ type: 'connecting' });
-    const url = new URL(SOCKET_PATH, location.href);
-    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
     try {
-      const socket = new WebSocket(url);
+      const socket = new WebSocket(socketUrl(SOCKET_PATH));
       socketRef.current = socket;
       socket.onmessage = event => {
         if (socketRef.current !== socket) return;
@@ -101,6 +157,7 @@ export default function TicTacToe() {
     <header className="game-header"><a href="/" aria-label="Back to toolspace"><img width="22" height="22" src="/icon.svg" alt="" />toolspace</a></header>
     <main className="game">
       <h1>Tic tac toe</h1>
+      <ActivePlayers />
       <p className="tagline">Strangers from around the world. No names. No chat.</p>
       <div className="game-status" aria-live="polite" aria-atomic="true">
         {match && <span className="connection"><Flag country={match.opponent} /> <span>Connected</span></span>}

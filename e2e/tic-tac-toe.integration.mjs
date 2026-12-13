@@ -11,6 +11,7 @@ const action = (p, name) => p.getByRole('button', { name, exact: true });
 const again = p => p.getByRole('button', { name: 'Play again', exact: true });
 const cell = (p, i, mark = 'empty') => p.getByRole('button', { name: `Square ${i}: ${mark}`, exact: true });
 const status = (p, text) => p.getByText(text, { exact: true }).waitFor({ timeout: 7000 });
+const count = (p, label) => p.locator('.active-badge').getByText(label, { exact: true }).waitFor({ timeout: 7000 });
 const find = p => p.getByRole('button', { name: 'Find a match' }).click();
 try {
   const a = await page(), b = await page({ width: 390, height: 844 });
@@ -22,19 +23,23 @@ try {
     p.on('request', req => origins.add(new URL(req.url()).origin));
   }
   await Promise.all([a.goto(url), b.goto(url)]);
+  await Promise.all([count(a, '0 active players'), count(b, '0 active players')]);
   if (process.env.SAVE_GAME_SCREENSHOTS) await a.screenshot({ path: '/downloads/tic-tac-toe-start.png' });
   assert.equal(await a.locator('.actions button').count(), 2);
   assert.equal(await a.locator('.board button').count(), 9);
   assert.ok(await again(a).isDisabled());
   await find(a);
   await status(a, 'Looking for an opponent…');
+  await Promise.all([count(a, '1 active player'), count(b, '1 active player')]);
   if (process.env.SAVE_GAME_SCREENSHOTS) await a.screenshot({ path: '/downloads/tic-tac-toe-stop.png' });
   await action(a, 'Stop').click();
   await status(a, 'Search stopped.');
+  await Promise.all([count(a, '0 active players'), count(b, '0 active players')]);
   await find(b);
   await status(b, 'Looking for an opponent…'); // the stopped socket cannot be matched
   await find(a);
   await Promise.all([status(a, 'Connected'), status(b, 'Connected')]);
+  await Promise.all([count(a, '2 active players'), count(b, '2 active players')]);
   if (process.env.REQUIRE_FLAG === '1') {
     for (const p of [a, b]) await p.waitForFunction(() => {
       const flag = document.querySelector('.flag');
@@ -67,6 +72,7 @@ try {
   await c.goto(url);
   await find(c);
   await status(c, 'Looking for an opponent…');
+  await count(c, '3 active players');
   await next(a).click();
   await status(b, 'Opponent left.');
   await status(c, 'Connected');
@@ -79,9 +85,10 @@ try {
   await action(b, 'Leave').click();
   await status(b, 'You left the match.');
   await status(c, 'Opponent left.');
+  await Promise.all([count(b, '0 active players'), count(c, '0 active players')]);
   assert.deepEqual(problems, []);
   assert.deepEqual([...origins], [new URL(url).origin]);
-  console.log('PASS: two separate browsers match, play a synchronized win, consent to rematch, stop searching, switch to a third player, explicitly leave, and see disconnect. Zero external page requests or errors.');
+  console.log('PASS: two separate browsers match, play a synchronized win, consent to rematch, stop searching, switch to a third player, explicitly leave, see disconnect, and see the active count change on all pages. Zero external page requests or errors.');
 } finally {
   await browser.close();
 }
