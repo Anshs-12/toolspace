@@ -35,7 +35,7 @@ const content: ToolContent = {
     { title: 'RFC 1918: Address Allocation for Private Internets', url: 'https://datatracker.ietf.org/doc/html/rfc1918', about: 'the private IPv4 ranges' },
     { title: 'RFC 3021: Using 31-Bit Prefixes on Point-to-Point Links', url: 'https://datatracker.ietf.org/doc/html/rfc3021', about: 'why a /31 has two usable addresses' },
   ],
-  related: ['number-base-converter', 'chmod-calculator', 'http-status', 'unix-timestamp'],
+  related: ['number-base-converter', 'chmod-calculator', 'http-status', 'unix-timestamp', 'spf-dmarc'],
 };
 
 export default content;

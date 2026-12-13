@@ -28,7 +28,7 @@ const content: ToolContent = {
     { title: 'Comparing a query that can match many nodes', body: '@.tags[*] == \'x\' is not allowed, because it can return several values. Filter the array instead: @.tags[?@ == \'x\'].' },
     { title: 'Expecting a string to equal a number', body: '13 == \'13\' is false. Values must have the same type to be equal, and < and > only work between two numbers or two strings.' },
   ],
-  related: ['json-viewer', 'json-formatter', 'json-validator', 'regex-tester'],
+  related: ['json-viewer', 'json-formatter', 'json-validator', 'regex-tester', 'json-ld'],
 };
 
 export default content;

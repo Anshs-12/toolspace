@@ -143,6 +143,12 @@ export const GUIDES: Record<GuideId, Guide> = {
           shows far more “changes” than there really are.
         </p>
 
+        <p>
+          This guide is about JSON. If the two files are not JSON — a text file, a stylesheet, a script, a config — the
+          same normalising trick does not apply, and the job is closer to{' '}
+          <a href="/guides/compare-two-files-online/">comparing two files online</a>.
+        </p>
+
         <h2>Why a plain diff of JSON misleads</h2>
         <p>JSON has two kinds of differences that don’t change the data at all:</p>
         <ul>

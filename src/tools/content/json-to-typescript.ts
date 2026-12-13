@@ -45,7 +45,7 @@ const content: ToolContent = {
     { title: 'Leaving unknown[] in place', body: 'An empty array gives no clue about its items. Paste a sample where it has at least one item, or write the item type yourself.' },
     { title: 'Using the types as validation', body: 'TypeScript types disappear at runtime, so they can’t check data from an API. Use the Zod output, or another runtime check, for data you don’t control.' },
   ],
-  related: ['json-formatter', 'json-validator', 'json-to-yaml', 'mock-json'],
+  related: ['json-formatter', 'json-validator', 'json-to-yaml', 'mock-json', 'json-ld'],
 };
 
 export default content;

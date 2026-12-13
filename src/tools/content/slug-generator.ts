@@ -28,7 +28,7 @@ const content: ToolContent = {
     { title: 'Mixed case in URLs', body: 'Many servers treat /About and /about as different pages. Lowercase slugs avoid duplicate addresses.' },
     { title: 'Cutting slugs mid-word', body: 'how-to-bake-br looks broken. The maximum length here always cuts at the last whole word that fits.' },
   ],
-  related: ['case-converter', 'url-encoder', 'title-case', 'line-cleaner'],
+  related: ['case-converter', 'url-encoder', 'title-case', 'line-cleaner', 'utm-builder'],
 };
 
 export default content;

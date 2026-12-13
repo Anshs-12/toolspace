@@ -32,7 +32,7 @@ const content: ToolContent = {
   sources: [
     { title: 'RFC 9309: Robots Exclusion Protocol', url: 'https://datatracker.ietf.org/doc/html/rfc9309', about: 'the robots.txt standard, including how Allow and Disallow are matched' },
   ],
-  related: ['meta-tag-generator', 'regex-tester', 'url-encoder', 'slug-generator'],
+  related: ['meta-tag-generator', 'regex-tester', 'url-encoder', 'slug-generator', 'sitemap-xml'],
 };
 
 export default content;

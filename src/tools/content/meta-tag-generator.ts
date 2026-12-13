@@ -53,7 +53,7 @@ const content: ToolContent = {
   sources: [
     { title: 'The Open Graph protocol', url: 'https://ogp.me/', about: 'the og: tags link previews are built from' },
   ],
-  related: ['robots-txt', 'html-entities', 'slug-generator', 'url-encoder'],
+  related: ['robots-txt', 'html-entities', 'slug-generator', 'url-encoder', 'utm-builder'],
 };
 
 export default content;

@@ -25,7 +25,7 @@ const content: ToolContent = {
     { title: 'RFC 9110: HTTP Semantics', url: 'https://datatracker.ietf.org/doc/html/rfc9110', about: 'the official meaning of each status code' },
     { title: 'HTTP response status codes on MDN', url: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status', about: 'browser behavior and examples for each code' },
   ],
-  related: ['url-encoder', 'jwt-decoder', 'json-formatter', 'robots-txt'],
+  related: ['url-encoder', 'jwt-decoder', 'json-formatter', 'robots-txt', 'csp-builder'],
 };
 
 export default content;

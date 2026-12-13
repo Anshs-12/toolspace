@@ -27,7 +27,7 @@ const content: ToolContent = {
     { title: 'Expecting Minify to shrink scripts', body: 'Inline JavaScript and CSS are kept as written. Minify them with your build tool, or use the CSS beautifier’s Minify mode for styles.' },
     { title: 'Escaping by hand', body: 'A literal < or & in text should be &lt; or &amp;. The HTML entity encoder converts a whole block at once.' },
   ],
-  related: ['code-beautifier', 'css-beautifier', 'html-entities', 'markdown-preview'],
+  related: ['code-beautifier', 'css-beautifier', 'html-entities', 'markdown-preview', 'javascript-beautifier'],
 };
 
 export default content;

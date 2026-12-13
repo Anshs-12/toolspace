@@ -245,7 +245,7 @@ export const TOOL_CONTENT: Record<ToolId, ToolContent> = {
       { title: 'YAML 1.2.2 specification', url: 'https://yaml.org/spec/1.2.2/', about: 'the YAML version used when reading YAML' },
       { title: 'RFC 8259: The JSON Data Interchange Format', url: 'https://datatracker.ietf.org/doc/html/rfc8259', about: 'the JSON standard' },
     ],
-    related: ['yaml-validator', 'json-formatter', 'json-to-typescript'],
+    related: ['yaml-validator', 'json-formatter', 'json-to-typescript', 'csv-to-json', 'i18n-json-checker'],
   },
   'json-viewer': {
     h1: 'JSON viewer',
@@ -274,7 +274,7 @@ export const TOOL_CONTENT: Record<ToolId, ToolContent> = {
       { title: 'Mixing path styles', body: 'Paths here are JavaScript style ($.a[0].b). jq writes the same path as .a[0].b: drop the $.' },
       { title: 'Searching with one letter', body: 'Search starts at two characters, so a single letter doesn’t filter the tree.' },
     ],
-    related: ['json-formatter', 'json-to-csv', 'json-diff', 'json-to-typescript'],
+    related: ['json-formatter', 'json-to-csv', 'json-diff', 'json-to-typescript', 'csv-to-json'],
   },
   base64: {
     h1: 'Base64 encode and decode',
@@ -482,7 +482,7 @@ export const TOOL_CONTENT: Record<ToolId, ToolContent> = {
       { title: 'Forgetting the word after a colon', body: 'The first word after a colon starts a subtitle and is capitalized: "The End: A Story", not "The End: a Story".' },
       { title: 'Changing brand names and acronyms', body: 'iPhone, eBay and NASA keep their own capitals. The converter leaves words with inner capitals and all-caps words alone.' },
     ],
-    related: ['case-converter', 'slug-generator', 'word-counter'],
+    related: ['case-converter', 'slug-generator', 'word-counter', 'serp-preview'],
   },
   'word-counter': {
     h1: 'Word counter',
@@ -505,7 +505,7 @@ export const TOOL_CONTENT: Record<ToolId, ToolContent> = {
       { title: 'How many words do we read per minute? (Brysbaert, 2019)', url: 'https://doi.org/10.1016/j.jml.2019.104047', about: 'the review behind the 238 words a minute reading speed' },
       { title: 'Counting characters (X developer docs)', url: 'https://docs.x.com/fundamentals/counting-characters', about: 'how X counts links, emoji and CJK characters' },
     ],
-    related: ['case-converter', 'title-case', 'line-cleaner', 'lorem-ipsum'],
+    related: ['case-converter', 'title-case', 'line-cleaner', 'lorem-ipsum', 'serp-preview'],
   },
   'password-generator': {
     h1: 'Password generator',
@@ -633,7 +633,7 @@ export const TOOL_CONTENT: Record<ToolId, ToolContent> = {
       { q: 'What about Rust, Kotlin, Swift or Ruby?', a: 'Their formatters can’t run in a browser yet. They’ll be added as browser builds become available.' },
       { q: 'Is my code uploaded?', a: 'No. Formatting happens in this tab, so it’s safe for private and proprietary code.' },
     ],
-    related: ['python-formatter', 'java-beautifier', 'sql-formatter', 'json-formatter'],
+    related: ['python-formatter', 'java-beautifier', 'sql-formatter', 'json-formatter', 'javascript-beautifier'],
   },
   'markdown-preview': {
     h1: 'Markdown preview',
@@ -664,6 +664,6 @@ export const TOOL_CONTENT: Record<ToolId, ToolContent> = {
       { title: 'Tables without the separator row', body: 'A table needs the | --- | line under the header; without it the pipes show as plain text.' },
       { title: 'Under-indented nested lists', body: 'Nested items must line up with the parent item’s text: 2 spaces under "- ", 3 under "1. ".' },
     ],
-    related: ['html-entities', 'html-beautifier', 'word-counter'],
+    related: ['html-entities', 'html-beautifier', 'word-counter', 'llms-txt'],
   },
 };

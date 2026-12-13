@@ -44,7 +44,7 @@ const content: ToolContent = {
   sources: [
     { title: 'YAML 1.2.2 specification', url: 'https://yaml.org/spec/1.2.2/', about: 'the YAML version used to check files' },
   ],
-  related: ['json-to-yaml', 'json-validator', 'json-formatter'],
+  related: ['json-to-yaml', 'json-validator', 'json-formatter', 'i18n-json-checker'],
 };
 
 export default content;

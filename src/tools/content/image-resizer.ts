@@ -20,7 +20,7 @@ const content: ToolContent = {
     { title: 'Saving photos as PNG', body: 'PNG is lossless, so photos get large. Use JPEG or WebP for photos and PNG for screenshots and graphics.' },
     { title: 'Forgetting high-density screens', body: 'An image shown 400 CSS pixels wide on a 2× display needs about 800 real pixels to look crisp.' },
   ],
-  related: ['image-compressor', 'aspect-ratio', 'favicon-generator'],
+  related: ['image-compressor', 'aspect-ratio', 'favicon-generator', 'exif-remover'],
 };
 
 export default content;
