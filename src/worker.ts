@@ -17,6 +17,8 @@ import { type CounterBinding } from './mcp/counter';
 import { MCP_PATH, handleMcp } from './mcp/server';
 import { STATS_PATH, handleStats } from './mcp/stats';
 import { type UsageDb } from './mcp/usage';
+import { SOCKET_PATH } from './game/protocol';
+export { TicTacToeRoom } from './game/room';
 
 interface Env {
   ASSETS: { fetch: (request: Request) => Promise<Response> };
@@ -24,6 +26,7 @@ interface Env {
   MCP_USAGE?: CounterBinding;
   /** D1 database behind the /stats page (src/mcp/stats.ts); absent until it exists. */
   USAGE_DB?: UsageDb;
+  TIC_TAC_TOE?: { idFromName(name: string): unknown; get(id: unknown): { fetch(request: Request): Promise<Response> } };
 }
 
 /** What the Worker needs from its execution context: a place to finish counting after the answer. */
@@ -67,6 +70,18 @@ export default {
       return Response.redirect(`${SITE_URL}${url.pathname}${url.search}`, 301);
     }
     const { pathname } = url;
+    if (pathname === SOCKET_PATH) {
+      const drop = (status: number) => new Response(null, { status, headers: { 'Cache-Control': 'no-store' } });
+      if (request.method !== 'GET' || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return drop(426);
+      if (request.headers.get('Origin') !== url.origin || url.search) return drop(403);
+      if (!env.TIC_TAC_TOE) return drop(503);
+      const { cf } = request as Request & { cf?: { country?: string } };
+      const country = cf?.country ?? '';
+      // Rebuild the internal request without forwarding visitor headers, cookies or IP.
+      const internal = new Request('https://game.internal/socket', { headers: { Upgrade: 'websocket', 'X-Game-Country': country } });
+      const room = env.TIC_TAC_TOE.get(env.TIC_TAC_TOE.idFromName('global-v1'));
+      return room.fetch(internal);
+    }
     // The MCP endpoint (src/mcp/server.ts): stateless, JSON in and out, no assets involved
     if (pathname === MCP_PATH) return handleMcp(request, env, ctx);
     // The usage counts page (src/mcp/stats.ts): server-rendered, noindex, opened by URL only

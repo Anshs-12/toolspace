@@ -128,6 +128,7 @@ const isTool = (id: PageId): id is ToolId => id in TOOL_CONTENT;
 /** One renderer per page id. */
 export const RENDERERS: Record<PageId, Renderer> = Object.fromEntries(
   PAGES.map((p): [PageId, Renderer] => {
+    if (p.id === 'tic-tac-toe') return [p.id, page => ({ title: page.name, summary: page.description, body: 'Select Find a match to play a random opponent. Put three of your marks in a row to win. Select Play again to offer a rematch, or Next to look for someone else. Only country flags are shown; no names, accounts or chat.' })];
     if (p.id === 'home') return [p.id, homePage];
     if (p.id === 'diff-checker') return [p.id, (page) => diffPage('text', page)];
     if (p.id === 'json-diff') return [p.id, (page) => diffPage('json', page)];

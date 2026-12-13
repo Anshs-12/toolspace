@@ -92,6 +92,7 @@ ${SITE_NAME} is free to use with no account, paid plan or limits, and MIT licens
 ${mdLink('home', 'Home')}
 ${mdLink('about', 'About')}
 ${mdLink('mcp', 'MCP server')}
+${mdLink('tic-tac-toe', 'Tic tac toe (online game)')}
 ${mdLink('contact', 'Contact')}
 
 ## Guides

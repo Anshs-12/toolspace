@@ -45,7 +45,7 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin || /^\/tic-tac-toe(?:\/|$)/.test(url.pathname) || url.pathname.startsWith('/game/flags/')) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(

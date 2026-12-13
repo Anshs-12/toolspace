@@ -1,0 +1,34 @@
+:root{color-scheme:light dark;--bg:#fcfcfa;--card:#fff;--ink:#191916;--muted:#646159;--line:#e3dfd6;--hover:#f1eee7;--x:#337454;--o:#b14639;--win:#dcf0df;--win-border:#99caa6;--button:#1a1a17;--button-ink:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#10110f;--card:#1a1b18;--ink:#f3f3ea;--muted:#aaa99d;--line:#33342d;--hover:#24271f;--x:#83dbae;--o:#f29683;--win:#20372a;--win-border:#4e8f69;--button:#f3f3ea;--button-ink:#171814}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+.game-header{max-width:1120px;margin:auto;padding:18px 22px}
+.game-header a{display:inline-flex;align-items:center;gap:7px;color:inherit;text-decoration:none;font-weight:650;letter-spacing:-.03em}
+.game-header img{border-radius:5px}
+.game{width:min(100% - 36px, 430px);margin:clamp(32px,7vh,78px) auto 48px;text-align:center}
+h1{font-size:clamp(44px,9vw,59px);line-height:1;letter-spacing:-.075em;margin:0;font-weight:760}
+.tagline{color:var(--muted);margin:12px 0 24px;font-size:14px}
+.game-status{min-height:61px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;margin-bottom:11px}
+.connection{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:12px}
+.flag{object-fit:cover;border-radius:3px;box-shadow:0 0 0 1px var(--line);display:grid;place-items:center}
+.flag-empty{width:28px;height:21px;background:var(--card);color:var(--muted)}
+.own-mark{color:var(--muted)}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+button{font:inherit;cursor:pointer;color:inherit}
+button:disabled{cursor:default}
+button:focus-visible,a:focus-visible{outline:2px solid var(--x);outline-offset:3px}
+.cell{display:grid;place-items:center;aspect-ratio:1;border:1px solid var(--line);border-radius:15px;background:var(--card);padding:0;touch-action:manipulation}
+.cell:not(:disabled):hover{background:var(--hover);border-color:var(--muted)}
+.cell.winning{background:var(--win);border-color:var(--win-border)}
+.mark{width:54%;height:54%;stroke-width:3.5;stroke-linecap:round}
+.mark-x{stroke:var(--x)}
+.mark-o{stroke:var(--o)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}
+.actions button{min-height:45px;padding:8px 4px;border-radius:9px;font-weight:650;font-size:14px;border:1px solid var(--line)}
+.again{background:var(--card)}
+.again:disabled,.next:disabled{opacity:.55}
+.again:not(:disabled):hover{background:var(--hover)}
+.next{background:var(--button);color:var(--button-ink)}
+.next:not(:disabled):hover{filter:brightness(.85)}
+.game-note{min-height:22px;margin:12px 0 0;color:var(--muted);font-size:12px}
+@media(max-width:480px){.game-header{padding:15px 18px}.game{margin-top:32px}.cell{border-radius:12px}.tagline{margin-bottom:15px}}

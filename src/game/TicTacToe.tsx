@@ -1,0 +1,123 @@
+import { useEffect, useRef, useState } from 'react';
+import { SOCKET_PATH, type Command, type Mark, type Update } from './protocol';
+
+// Local icons from flag-icons, MIT license in public/game/flags/LICENSE.txt.
+const flags = new Set('ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bv bw by bz ca cc cd cf cg ch ci ck cl cm cn co cp cr cu cv cw cx cy cz de dg dj dk dm do dz ec ee eg eh er es et fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu ic id ie il im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pc pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sj sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug um us uy uz va vc ve vg vi vn vu wf ws xk ye yt za zm zw'.split(' '));
+function Flag({ country }: { country: string }) {
+  const file = `${country.toLowerCase()}.svg`;
+  if (!flags.has(country.toLowerCase())) return <span className="flag flag-empty" aria-label="Country unavailable" role="img">⚑</span>;
+  return <img width="28" height="21" className="flag" src={`/game/flags/${file}`} alt={country.toUpperCase() + ' flag'} />;
+}
+function Symbol({ mark }: { mark: Mark }) {
+  return <svg viewBox="0 0 40 40" fill="none" aria-hidden="true" className={`mark mark-${mark.toLowerCase()}`}>
+    {mark === 'X' ? <path d="M9 9l22 22M31 9L9 31" /> : <circle cx="20" cy="20" r="13" />}
+  </svg>;
+}
+
+type Screen = Update | { type: 'idle' | 'connecting' | 'offline' };
+export default function TicTacToe() {
+  const [screen, setScreen] = useState<Screen>({ type: 'idle' });
+  const socketRef = useRef<WebSocket | null>(null);
+  const match = screen.type === 'match' ? screen : null;
+  const deadline = 'expiresAt' in screen ? screen.expiresAt : null;
+  const canMove = !!match && !match.winner && match.turn === match.mark;
+
+  function send(command: Command) {
+    if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify(command));
+  }
+  function close() {
+    const socket = socketRef.current;
+    socketRef.current = null;
+    socket?.close();
+  }
+  function connect() {
+    close();
+    setScreen({ type: 'connecting' });
+    const url = new URL(SOCKET_PATH, location.href);
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+    try {
+      const socket = new WebSocket(url);
+      socketRef.current = socket;
+      socket.onmessage = event => {
+        if (socketRef.current !== socket) return;
+        const update = JSON.parse(event.data) as Update & { sentAt: number };
+        if ('expiresAt' in update) update.expiresAt = Date.now() + Math.max(0, update.expiresAt - update.sentAt);
+        setScreen(update);
+      };
+      socket.onclose = () => {
+        if (socketRef.current === socket) {
+          socketRef.current = null;
+          setScreen(current => ['left', 'expired'].includes(current.type) ? current : { type: 'offline' });
+        }
+      };
+    } catch {
+      setScreen({ type: 'offline' });
+    }
+  }
+
+  useEffect(() => {
+    function pageHide() { close(); setScreen({ type: 'idle' }); }
+    window.addEventListener('pagehide', pageHide);
+    return () => { window.removeEventListener('pagehide', pageHide); close(); };
+  }, []);
+  useEffect(() => {
+    if (screen.type === 'left' || screen.type === 'expired') {
+      const timeout = setTimeout(close, 60_000);
+      return () => clearTimeout(timeout);
+    }
+    if (screen.type !== 'connecting' && deadline === null) return;
+    const timeout = setTimeout(() => {
+      if (screen.type === 'connecting') {
+        close();
+        setScreen({ type: 'offline' });
+      } else if (screen.type === 'waiting') {
+        close();
+        setScreen({ type: 'expired' });
+      } else send({ type: 'expire' });
+    }, deadline !== null ? Math.max(0, deadline - Date.now()) + 400 : 12_000);
+    return () => clearTimeout(timeout);
+  }, [deadline, screen.type]);
+
+  const status = match ? (
+    match.winner === 'draw' ? 'Draw.' : match.winner ? (match.winner === match.mark ? 'You won.' : 'You lost.') : canMove ? 'Your turn.' : 'Their turn.'
+  ) : screen.type === 'waiting' ? 'Looking for an opponent…'
+    : screen.type === 'connecting' ? 'Connecting…'
+    : screen.type === 'left' ? 'Opponent left.'
+    : screen.type === 'expired' ? 'Timed out. Try another match.'
+    : screen.type === 'offline' ? 'Couldn’t connect. Try again.'
+    : 'Play a random stranger.';
+
+  return <>
+    <header className="game-header"><a href="/" aria-label="Back to toolspace"><img width="22" height="22" src="/icon.svg" alt="" />toolspace</a></header>
+    <main className="game">
+      <h1>Tic tac toe</h1>
+      <p className="tagline">Strangers from around the world. No names. No chat.</p>
+      <div className="game-status" aria-live="polite" aria-atomic="true">
+        {match && <span className="connection"><Flag country={match.opponent} /> <span>Connected</span></span>}
+        <span><strong>{status}</strong>{match && !match.winner && <span className="own-mark"> You’re {match.mark}.</span>}</span>
+      </div>
+      <div className="board" role="group" aria-label="Tic tac toe board">
+        {Array.from({ length: 9 }, (_, i) => {
+          const mark = match?.board[i];
+          return <button key={i} type="button" className={`cell${match?.line.includes(i) ? ' winning' : ''}`} disabled={!canMove || !!mark}
+            aria-label={`Square ${i + 1}${mark ? `: ${mark}` : ': empty'}`}
+            onClick={() => match && send({ type: 'move', cell: i, round: match.round, revision: match.revision })}>
+            {mark && <Symbol mark={mark} />}
+          </button>;
+        })}
+      </div>
+      <div className="actions">
+        <button type="button" className="again" disabled={!match?.winner || match.wantsAgain}
+          onClick={() => match && send({ type: 'again', round: match.round })}>
+          {match?.wantsAgain ? 'Waiting for them…' : 'Play again'}
+        </button>
+        <button type="button" className="next" disabled={screen.type === 'connecting' || screen.type === 'waiting'}
+          onClick={() => socketRef.current?.readyState === WebSocket.OPEN ? send({ type: 'next' }) : connect()}>
+          {screen.type === 'idle' ? 'Find a match' : 'Next'}
+        </button>
+      </div>
+      {(match?.opponentWantsAgain || !match) && <p className="game-note" role="status">{match ? 'Opponent wants a rematch.' : 'Only your country flag is shown to the other player.'}</p>}
+      <noscript>Turn on JavaScript to play.</noscript>
+    </main>
+  </>;
+}

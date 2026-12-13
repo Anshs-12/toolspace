@@ -35,13 +35,17 @@ JavaScript runs.
 
 What stays in the browser: tool input (text, files, tokens, images) is
 processed by code in the page. The tool code makes no network requests with
-it, and the Content Security Policy (`src/csp.ts`) only allows connections
-to Umami and Clarity, described below.
+it. See the analytics below for what the browser sends separately.
 
 What the server side is: static files served from Cloudflare behind a small
 Worker (`src/worker.ts`) that redirects http and the old address, and serves
-the Markdown versions of pages. It handles page requests only; no tool
-receives input from it.
+the Markdown versions of pages and the separate MCP endpoint.
+
+[Tic tac toe](https://toolspace.tech/tic-tac-toe/) is an online game, not a local tool.
+It uses hibernating WebSockets for matchmaking and moves. Cloudflare provides a
+country code when available. The game has no accounts, chat, analytics, or saved
+match history. Runtime socket attachments hold current state only until disconnect.
+Country flags are served locally from flag-icons (MIT; see `public/game/flags/LICENSE.txt`).
 
 What is sent: cookieless usage counts to [Umami Cloud](https://umami.is)
 (page paths and a `tool-run` event with the tool's ID), and Microsoft
@@ -51,7 +55,7 @@ address. Details are below and on the About page.
 
 ## Analytics
 
-Two services, both for every visitor on `toolspace.tech` with no banner, and
+Two services on the developer tool pages, neither enabled on the game and
 neither with Do Not Track on. Umami sets no cookies. Page views and tool runs
 are counted with only the tool's ID, never tool input.
 

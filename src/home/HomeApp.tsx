@@ -181,6 +181,7 @@ export default function HomeApp() {
             ))}
           </section>
           <p className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[14px]">
+            <a href="/tic-tac-toe/" className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">Play tic tac toe</a>
             <a href="/about/" className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
               About toolspace
             </a>

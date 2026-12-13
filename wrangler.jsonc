@@ -17,6 +17,8 @@
   },
   // Usage counting for the MCP endpoint: one row per tool call, tool name and
   // outcome only (src/mcp/counter.ts). No input, no output, no caller details.
+  "durable_objects": { "bindings": [{ "name": "TIC_TAC_TOE", "class_name": "TicTacToeRoom" }] },
+  "migrations": [{ "tag": "tic-tac-toe-v1", "new_sqlite_classes": ["TicTacToeRoom"] }],
   "analytics_engine_datasets": [
     { "binding": "MCP_USAGE", "dataset": "mcp_usage" }
   ],

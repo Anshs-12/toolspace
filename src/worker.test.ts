@@ -105,3 +105,22 @@ describe('worker: markdown for agents', () => {
     expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*');
   });
 });
+
+describe('worker: tic tac toe socket', () => {
+  const path = `${SITE_URL}/tic-tac-toe/socket`;
+  const browser = (origin = SITE_URL) => new Request(path, { headers: { Origin: origin, Upgrade: 'websocket', Cookie: 'local=value', 'CF-IPCountry': 'GB' } });
+  it('rejects plain HTTP and cross-origin upgrades', async () => {
+    expect((await worker.fetch(new Request(path), env)).status).toBe(426);
+    expect((await worker.fetch(browser('https://other.example'), env)).status).toBe(403);
+    expect((await worker.fetch(browser(), env)).status).toBe(503);
+  });
+  it('passes the edge country code without cookies or other client headers', async () => {
+    const req = browser();
+    Object.assign(req, { cf: { country: 'IN', city: 'test' } });
+    const result = await worker.fetch(req, { ...env, TIC_TAC_TOE: {
+      idFromName: name => name,
+      get: () => ({ fetch: async (internal: Request) => new Response(JSON.stringify([...internal.headers])) }),
+    } });
+    expect(await result.json()).toEqual([['upgrade', 'websocket'], ['x-game-country', 'IN']]);
+  });
+});

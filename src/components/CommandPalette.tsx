@@ -7,7 +7,7 @@ import { pageById, type Page, type PageId } from '@/site';
 import { GROUP_COLORS, TOOL_GROUPS, TOOL_ICONS, type ToolPageId } from './ToolShell';
 
 /** Pages offered, in sidebar order, then the site pages. */
-const ORDER: PageId[] = [...TOOL_GROUPS.flatMap((g) => g.ids), 'home', 'about', 'contact'];
+const ORDER: PageId[] = [...TOOL_GROUPS.flatMap((g) => g.ids), 'tic-tac-toe', 'home', 'about', 'contact'];
 const ORDERED = ORDER.map(pageById);
 const GROUP_OF = new Map<PageId, string>(TOOL_GROUPS.flatMap((g) => g.ids.map((id) => [id, g.label] as [PageId, string])));
 

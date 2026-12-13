@@ -104,6 +104,7 @@ import { pageById, REPO_URL, type PageId } from '@/site';
 export type ToolPageId = Exclude<PageId, 'home'>;
 
 export const TOOL_ICONS: Record<ToolPageId, typeof Columns2> = {
+  'tic-tac-toe': LayoutGrid,
   mcp: Terminal,
   'diff-checker': GitCompareArrows,
   'json-diff': Columns2,

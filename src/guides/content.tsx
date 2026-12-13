@@ -648,8 +648,8 @@ df.to_csv("data.csv", index=False, encoding="utf-8-sig")`}</Code>
             history, so don’t share links that contain secrets.
           </p>
           <p>
-            There is one exception, and it is not a page: the MCP endpoint at <code>/mcp</code>, which lets an AI agent run
-            the same conversions the pages do. Text sent there is processed on Cloudflare for that one request; toolspace
+            The separate MCP endpoint at <code>/mcp</code>, which lets an AI agent run
+            the same conversions the pages do, runs on the server. Text sent there is processed on Cloudflare for that one request; toolspace
             does not store it, log it or show it to anyone. Tools that need a key, a password or a file are listed there
             too, but they only hand back the page that does the work on your device.
           </p>
@@ -657,6 +657,12 @@ df.to_csv("data.csv", index=False, encoding="utf-8-sig")`}</Code>
 
         <details id="analytics">
           <summary>Analytics and cookies</summary>
+          <p>
+            The <a href="/tic-tac-toe/">online tic tac toe game</a> does not run Umami or Clarity. It needs a live connection
+            to match players and keep moves in sync. Cloudflare supplies a country code from the request, if available. The
+            other player sees only the corresponding flag. The game does not use accounts, cookies, chat or saved game history.
+            Cloudflare, like any site host, receives normal network request metadata.
+          </p>
           <p>
             To see which tools get used, the site sends usage counts to Umami, an analytics service that sets no cookies. A
             count is sent when a page opens and when a tool produces a new result. Each one contains the page’s address
@@ -698,7 +704,7 @@ df.to_csv("data.csv", index=False, encoding="utf-8-sig")`}</Code>
         <details>
           <summary>Works offline</summary>
           <p>
-            After your first visit, the site keeps a copy of itself in your browser, so the tools work without a connection.
+            After your first visit, the site keeps a copy of itself in your browser, so the developer tools work without a connection. The multiplayer game needs internet.
             The code beautifier’s larger language engines are saved the first time you use each one. You can also install
             toolspace as an app from your browser’s menu.
           </p>

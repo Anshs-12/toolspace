@@ -20,7 +20,7 @@ describe('tool groups', () => {
     const listed = TOOL_GROUPS.flatMap((group) => group.ids);
     expect(new Set(listed).size).toBe(listed.length);
     for (const page of PAGES) {
-      if (['home', 'about', 'contact', 'mcp', 'diff-checker', 'json-diff'].includes(page.id)) continue;
+      if (['home', 'tic-tac-toe', 'about', 'contact', 'mcp', 'diff-checker', 'json-diff'].includes(page.id)) continue;
       if (page.id.startsWith('guide-')) continue;
       expect(listed, page.id).toContain(page.id);
       expect(TOOL_ICONS[page.id as keyof typeof TOOL_ICONS], page.id).toBeDefined();

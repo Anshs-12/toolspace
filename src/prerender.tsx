@@ -1,3 +1,4 @@
+import TicTacToe from './game/TicTacToe';
 import { renderToString } from 'react-dom/server';
 import type { PageId } from '@/site';
 import App from '@/App';
@@ -13,6 +14,7 @@ export { siteFiles, LLMS_FULL_LIMIT } from '@/lib/md/siteFiles';
  * browser then renders it fresh; editors and tools start working once it has.
  */
 export function render(page: PageId): string {
+  if (page === 'tic-tac-toe') return renderToString(<TicTacToe />);
   if (page === 'home') return renderToString(<HomeApp />);
   if (page === 'diff-checker' || page === 'json-diff') return renderToString(<App variant={page === 'json-diff' ? 'json' : 'text'} />);
   if (page in GUIDES) return renderToString(<GuideApp page={page as GuideId} />);

@@ -19,6 +19,7 @@ export const CONTACT_EMAIL = 'anshxcookies@gmail.com';
 
 export type PageId =
   | 'home'
+  | 'tic-tac-toe'
   | 'diff-checker'
   | 'json-diff'
   | 'json-formatter'
@@ -171,6 +172,16 @@ export const PAGES: Page[] = [
     lastmod: '2026-11-24',
     aiSummary:
       'The home page of toolspace (toolspace.tech), a free and open source collection of developer tools (diff, JSON, encoding, text, code, image and web utilities) that run entirely in the browser, with no sign-up and no uploads.',
+  },
+  {
+    id: 'tic-tac-toe',
+    path: '/tic-tac-toe/',
+    title: 'Tic tac toe online with strangers | toolspace',
+    description: 'Play tic tac toe against a random stranger. See only their country flag, play again if you both agree, or go next. No names, chat or sign-up.',
+    name: 'Tic tac toe',
+    blurb: 'Play a round against a random stranger, no chat or account.',
+    lastmod: '2026-12-13',
+    priority: 0.7,
   },
   {
     id: 'diff-checker',

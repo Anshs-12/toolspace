@@ -60,11 +60,13 @@ function contentSecurityPolicy(): Plugin {
   return {
     name: 'content-security-policy',
     apply: 'build',
-    transformIndexHtml() {
+    transformIndexHtml(_html, ctx) {
+      const game = ctx.path === '/tic-tac-toe/index.html';
+      const policy = game ? "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' wss://toolspace.tech; base-uri 'none'; form-action 'none'" : CSP;
       return [
         {
           tag: 'meta',
-          attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP },
+          attrs: { 'http-equiv': 'Content-Security-Policy', content: policy },
           injectTo: 'head-prepend',
         },
       ];
@@ -123,7 +125,7 @@ function structuredData(page: Page): HtmlTagDescriptor {
       name: page.id === 'home' ? 'toolspace' : `${page.name} by toolspace`,
       url,
       description: page.description,
-      applicationCategory: 'DeveloperApplication',
+      applicationCategory: page.id === 'tic-tac-toe' ? 'GameApplication' : 'DeveloperApplication',
       operatingSystem: 'Any (runs in the browser)',
       isAccessibleForFree: true,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
@@ -196,6 +198,7 @@ function headTags(page: Page): HtmlTagDescriptor[] {
     { tag: 'link', attrs: { rel: 'icon', href: '/icon.svg', type: 'image/svg+xml' }, injectTo: 'head' },
     { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }, injectTo: 'head' },
     { tag: 'link', attrs: { rel: 'manifest', href: '/site.webmanifest' }, injectTo: 'head' },
+    ...(page.id === 'tic-tac-toe' ? [] : [
     // Applies the saved theme before first paint (plain script from public/)
     { tag: 'script', attrs: { src: '/theme-init.js' }, injectTo: 'head' },
     // Registers the service worker that makes the site work offline (plain script from public/)
@@ -221,6 +224,7 @@ function headTags(page: Page): HtmlTagDescriptor[] {
     },
     // Restores the sidebar's scroll position before the first paint (plain script from public/)
     { tag: 'script', attrs: { src: '/sidebar-scroll.js' }, injectTo: 'body' },
+    ] satisfies HtmlTagDescriptor[]),
     structuredData(page),
   ];
 }
@@ -267,6 +271,7 @@ const PRECACHE_MAX_BYTES = 400 * 1024;
 function writeServiceWorker(outDir: string) {
   const files = new Set<string>(['/404.html']);
   for (const page of PAGES) {
+    if (page.id === 'tic-tac-toe') continue; // requires a live connection
     files.add(page.path);
     const html = fs.readFileSync(path.resolve(outDir, htmlFile(page)), 'utf8');
     for (const m of html.matchAll(/(?:src|href)="(\/[^"#?]+)"/g)) {
