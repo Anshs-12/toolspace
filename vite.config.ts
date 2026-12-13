@@ -161,6 +161,7 @@ function structuredData(page: Page): HtmlTagDescriptor {
 
 /** Everything in a page's <head> after charset and viewport, from its PAGES entry. */
 function headTags(page: Page): HtmlTagDescriptor[] {
+  const cardUrl = `${SITE_URL}/og/${page.id}.png`;
   const url = `${SITE_URL}${page.path}`;
   const meta = (attrs: Record<string, string>): HtmlTagDescriptor => ({ tag: 'meta', attrs, injectTo: 'head' });
   return [
@@ -185,14 +186,18 @@ function headTags(page: Page): HtmlTagDescriptor[] {
     meta({ property: 'og:description', content: page.description }),
     meta({ property: 'og:url', content: url }),
     meta({ property: 'og:type', content: 'website' }),
-    meta({ property: 'og:image', content: `${SITE_URL}/og.png` }),
+    // A card per page, rendered by scripts/og.ts and committed under public/og/. The
+    // site-wide /og.png stays as the fallback for anything without one.
+    meta({ property: 'og:image', content: cardUrl }),
+    meta({ property: 'og:image:type', content: 'image/png' }),
     meta({ property: 'og:image:width', content: '1200' }),
     meta({ property: 'og:image:height', content: '630' }),
-    meta({ property: 'og:image:alt', content: 'toolspace: Every developer tool they paywall. Free.' }),
+    meta({ property: 'og:image:alt', content: `${page.name} on toolspace` }),
     meta({ name: 'twitter:card', content: 'summary_large_image' }),
     meta({ name: 'twitter:title', content: page.title }),
     meta({ name: 'twitter:description', content: page.description }),
-    meta({ name: 'twitter:image', content: `${SITE_URL}/og.png` }),
+    meta({ name: 'twitter:image', content: cardUrl }),
+    meta({ name: 'twitter:image:alt', content: `${page.name} on toolspace` }),
     // Real icon files (public/): search engines and link previews need a URL they can fetch
     { tag: 'link', attrs: { rel: 'icon', href: '/favicon.ico', sizes: '48x48' }, injectTo: 'head' },
     { tag: 'link', attrs: { rel: 'icon', href: '/icon.svg', type: 'image/svg+xml' }, injectTo: 'head' },
