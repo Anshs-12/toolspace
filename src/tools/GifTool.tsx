@@ -71,11 +71,21 @@ export default function GifTool() {
 
   const seekTo = (v: HTMLVideoElement, seconds: number) =>
     new Promise<void>((resolve) => {
+      // Seeking to the time it is already at fires no event, which would hang the run.
+      if (Math.abs(v.currentTime - seconds) < 0.001) {
+        resolve();
+        return;
+      }
+      let settled = false;
       const done = () => {
+        if (settled) return;
+        settled = true;
         v.removeEventListener('seeked', done);
         resolve();
       };
       v.addEventListener('seeked', done);
+      // A clip that never fires seeked must not stall the whole set.
+      setTimeout(done, 2000);
       v.currentTime = seconds;
     });
 
