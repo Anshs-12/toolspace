@@ -86,6 +86,10 @@ import normalise_audio from './normalise-audio';
 import audio_speed from './audio-speed';
 import audio_to_wav from './audio-to-wav';
 import video_to_sticker from './video-to-sticker';
+import video_to_frames from './video-to-frames';
+import trim_video from './trim-video';
+import compress_video from './compress-video';
+import video_to_gif from './video-to-gif';
 
 export const NEW_TOOL_CONTENT = {
   'uuid-generator': uuid_generator,
@@ -174,4 +178,8 @@ export const NEW_TOOL_CONTENT = {
   'audio-speed': audio_speed,
   'audio-to-wav': audio_to_wav,
   'video-to-sticker': video_to_sticker,
+  'video-to-frames': video_to_frames,
+  'trim-video': trim_video,
+  'compress-video': compress_video,
+  'video-to-gif': video_to_gif,
 } satisfies Record<string, ToolContent>;

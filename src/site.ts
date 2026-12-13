@@ -110,6 +110,10 @@ export type PageId =
   | 'audio-waveform'
   | 'fade-audio'
   | 'video-to-sticker'
+  | 'video-to-frames'
+  | 'trim-video'
+  | 'compress-video'
+  | 'video-to-gif'
   | 'normalise-audio'
   | 'audio-speed'
   | 'audio-to-wav'
@@ -1384,6 +1388,50 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-11',
   },
   {
+    id: 'video-to-gif',
+    path: '/video-to-gif/',
+    title: 'Video to GIF - a looping GIF from a clip | toolspace',
+    description:
+      'Turn a few seconds of video into a looping GIF: pick the frame rate, width and range. Frames are read and compressed in your browser, nothing uploaded.',
+    name: 'Video to GIF',
+    blurb: 'A few seconds of clip as a looping GIF.',
+    priority: 0.9,
+    lastmod: '2026-12-13',
+  },
+  {
+    id: 'compress-video',
+    path: '/compress-video/',
+    title: 'Compress a video - smaller clip, in your browser | toolspace',
+    description:
+      'Shrink a video by re-recording it at a lower bitrate in your browser: pick a target, see the before and after sizes, save a WebM. Nothing uploaded.',
+    name: 'Compress video',
+    blurb: 'Make a clip smaller without an upload.',
+    priority: 0.9,
+    lastmod: '2026-12-13',
+  },
+  {
+    id: 'trim-video',
+    path: '/trim-video/',
+    title: 'Trim a video - cut a clip in your browser | toolspace',
+    description:
+      'Cut a video to the part you want: type the start and end in seconds and save the section as WebM. Played and recorded in your browser, never uploaded.',
+    name: 'Trim video',
+    blurb: 'Cut a clip down to the part you keep.',
+    priority: 0.9,
+    lastmod: '2026-12-13',
+  },
+  {
+    id: 'video-to-frames',
+    path: '/video-to-frames/',
+    title: 'Video to frames - save stills from a clip | toolspace',
+    description:
+      'Extract frames from a video at the interval you choose and save them as PNGs at the original resolution. Read in your browser, nothing uploaded.',
+    name: 'Video to frames',
+    blurb: 'Save still frames out of a clip.',
+    priority: 0.9,
+    lastmod: '2026-12-13',
+  },
+  {
     id: 'video-to-sticker',
     path: '/video-to-sticker/',
     title: 'Video to sticker - a frame as a WhatsApp sticker | toolspace',
@@ -1920,6 +1968,10 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
     'audio visualizer image',
     'waveform from mp3'
   ],
+  'video-to-gif': ['video to gif', 'make a gif from a video', 'convert video to gif', 'gif maker', 'clip to gif'],
+  'compress-video': ['compress video', 'reduce video size', 'make video smaller', 'video compressor online', 'shrink a video file'],
+  'trim-video': ['trim video', 'cut a video', 'trim video online', 'crop video length', 'cut a clip'],
+  'video-to-frames': ['video to frames', 'extract frames from video', 'video frame extractor', 'save a still from a video', 'video to images'],
   'video-to-sticker': ['video to sticker', 'make a sticker from a video', 'whatsapp sticker maker', 'frame from video', 'video frame to image'],
   'fade-audio': [
     'fade audio',
