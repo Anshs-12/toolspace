@@ -114,6 +114,7 @@ const TOOLS = {
   'trim-audio': lazy(() => import('./TrimAudioTool')),
   'audio-waveform': lazy(() => import('./AudioWaveformTool')),
   'fade-audio': lazy(() => import('./FadeAudioTool')),
+  'video-to-sticker': lazy(() => import('./StickerTool')),
   'normalise-audio': lazy(() => import('./NormaliseAudioTool')),
   'audio-speed': lazy(() => import('./AudioSpeedTool')),
   'audio-to-wav': lazy(() => import('./AudioToWavTool')),

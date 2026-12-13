@@ -20,6 +20,8 @@ export const CSP_DIRECTIVES = [
   "worker-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
+  // A clip the visitor picks from their own device, played from a blob in their tab (the sticker and video pages). Nothing remote.
+  "media-src 'self' blob:",
   // The web app manifest (public/site.webmanifest), which lists the icons
   "manifest-src 'self'",
   "font-src 'self'",

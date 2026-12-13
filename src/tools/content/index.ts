@@ -85,6 +85,7 @@ import fade_audio from './fade-audio';
 import normalise_audio from './normalise-audio';
 import audio_speed from './audio-speed';
 import audio_to_wav from './audio-to-wav';
+import video_to_sticker from './video-to-sticker';
 
 export const NEW_TOOL_CONTENT = {
   'uuid-generator': uuid_generator,
@@ -172,4 +173,5 @@ export const NEW_TOOL_CONTENT = {
   'normalise-audio': normalise_audio,
   'audio-speed': audio_speed,
   'audio-to-wav': audio_to_wav,
+  'video-to-sticker': video_to_sticker,
 } satisfies Record<string, ToolContent>;

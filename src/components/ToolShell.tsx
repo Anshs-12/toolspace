@@ -97,6 +97,7 @@ import {
   FileSearch,
   GitMerge,
   Scissors,
+  Sticker,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { pageById, REPO_URL, type PageId } from '@/site';
@@ -216,6 +217,7 @@ export const TOOL_ICONS: Record<ToolPageId, typeof Columns2> = {
   'trim-audio': AudioLines,
   'audio-waveform': AudioWaveform,
   'fade-audio': TrendingUp,
+  'video-to-sticker': Sticker,
   'normalise-audio': Volume2,
   'audio-speed': Gauge,
   'audio-to-wav': FileAudio,
@@ -232,6 +234,7 @@ export const TOOL_GROUPS: { label: string; ids: ToolPageId[] }[] = [
   { label: 'Generate', ids: ['qr-code', 'password-generator', 'uuid-generator', 'mock-json'] },
   { label: 'Design', ids: ['color-converter', 'css-gradient', 'color-palette', 'contrast-checker', 'aspect-ratio', 'px-to-rem'] },
   { label: 'Image', ids: ['image-compressor', 'image-resizer', 'exif-remover', 'favicon-generator', 'svg-optimizer'] },
+  { label: 'Video', ids: ['video-to-sticker'] },
   { label: 'Audio', ids: ['trim-audio', 'fade-audio', 'normalise-audio', 'audio-speed', 'audio-to-wav', 'audio-waveform'] },
   { label: 'PDF', ids: ['merge-pdf', 'split-pdf', 'organize-pdf', 'delete-pdf-pages', 'add-page-numbers', 'header-footer-pdf', 'watermark-pdf', 'crop-pdf', 'resize-pdf', 'compress-pdf', 'grayscale-pdf', 'pdf-metadata', 'pdf-to-text', 'rotate-pdf', 'image-to-pdf', 'pdf-to-image', 'pdf-page-counter', 'sign-pdf', 'flatten-pdf', 'n-up-pdf', 'extract-images-pdf', 'fill-pdf-form', 'extract-pages', 'image-watermark', 'annotate-pdf', 'ocr-pdf', 'compare-pdf', 'remove-blank-pages', 'autocrop-pdf', 'pdf-to-markdown', 'add-form-field', 'split-pdf-bookmarks', 'resize-pdf-to-size', 'rotate-pages'] },
   { label: 'Web', ids: ['meta-tag-generator', 'robots-txt', 'llms-txt', 'sitemap-xml', 'serp-preview', 'json-ld', 'utm-builder', 'ab-test', 'csp-builder', 'spf-dmarc', 'http-status', 'subnet-calculator', 'user-agent-parser'] },
@@ -255,6 +258,7 @@ export const GROUP_COLORS: Record<string, { text: string; tile: string }> = {
   Code: { text: 'text-indigo-600 dark:text-indigo-400', tile: 'bg-indigo-100 dark:bg-indigo-500/15' },
   Image: { text: 'text-fuchsia-600 dark:text-fuchsia-400', tile: 'bg-fuchsia-100 dark:bg-fuchsia-500/15' },
   Audio: { text: 'text-lime-600 dark:text-lime-400', tile: 'bg-lime-100 dark:bg-lime-500/15' },
+  Video: { text: 'text-purple-600 dark:text-purple-400', tile: 'bg-purple-100 dark:bg-purple-500/15' },
   PDF: { text: 'text-red-600 dark:text-red-400', tile: 'bg-red-100 dark:bg-red-500/15' },
   Web: { text: 'text-teal-600 dark:text-teal-400', tile: 'bg-teal-100 dark:bg-teal-500/15' },
   Business: { text: 'text-orange-600 dark:text-orange-400', tile: 'bg-orange-100 dark:bg-orange-500/15' },

@@ -34,7 +34,7 @@ const content: ToolContent = {
     { title: 'Web Audio API, W3C specification', url: 'https://www.w3.org/TR/webaudio/', about: 'the browser decoding a file into samples, which the waveform is drawn from' },
     { title: 'PNG specification (W3C)', url: 'https://www.w3.org/TR/png-3/', about: 'the image format the picture is saved as' },
   ],
-  related: ['trim-audio', 'image-compressor', 'image-resizer'],
+  related: ['trim-audio', 'fade-audio', 'audio-to-wav'],
 };
 
 export default content;

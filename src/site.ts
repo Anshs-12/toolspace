@@ -109,6 +109,7 @@ export type PageId =
   | 'trim-audio'
   | 'audio-waveform'
   | 'fade-audio'
+  | 'video-to-sticker'
   | 'normalise-audio'
   | 'audio-speed'
   | 'audio-to-wav'
@@ -1383,6 +1384,17 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-11',
   },
   {
+    id: 'video-to-sticker',
+    path: '/video-to-sticker/',
+    title: 'Video to sticker - a frame as a WhatsApp sticker | toolspace',
+    description:
+      'Pick a frame from a clip on your device and save it as a 512 by 512 WebP sticker for WhatsApp. The video plays in your browser and is never uploaded.',
+    name: 'Video to sticker',
+    blurb: 'Turn one frame of a clip into a sticker.',
+    priority: 0.9,
+    lastmod: '2026-12-13',
+  },
+  {
     id: 'fade-audio',
     path: '/fade-audio/',
     title: 'Fade audio in and out - soft start, soft ending | toolspace',
@@ -1908,6 +1920,7 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
     'audio visualizer image',
     'waveform from mp3'
   ],
+  'video-to-sticker': ['video to sticker', 'make a sticker from a video', 'whatsapp sticker maker', 'frame from video', 'video frame to image'],
   'fade-audio': [
     'fade audio',
     'fade in fade out',
