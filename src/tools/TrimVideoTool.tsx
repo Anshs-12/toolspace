@@ -7,6 +7,27 @@ import { useToolRun } from '@/lib/analytics';
 const field =
   'h-9 w-[110px] rounded-lg border bg-background px-2 text-center font-mono text-[14px] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
+/** Resolves when playback reaches `seconds`, or after `ceilingMs` if it never does. */
+function waitUntil(v: HTMLVideoElement, seconds: number, ceilingMs: number) {
+  return new Promise<void>((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      v.removeEventListener('timeupdate', onTime);
+      clearTimeout(guard);
+      resolve();
+    };
+    const onTime = () => {
+      if (v.currentTime >= seconds || v.ended) finish();
+    };
+    v.addEventListener('timeupdate', onTime);
+    // timeupdate rather than requestAnimationFrame: a background or headless tab
+    // stops painting, and a frame-driven loop then never finishes.
+    const guard = setTimeout(finish, Math.max(3000, ceilingMs));
+  });
+}
+
 const MAX_BYTES = 200 * 1024 * 1024;
 const ACCEPT = 'video/*,.mp4,.m4v,.mov,.webm,.ogv';
 
@@ -106,17 +127,7 @@ export default function TrimVideoTool() {
       });
       recorder.start();
       await v.play();
-      await new Promise<void>((resolve) => {
-        const check = () => {
-          if (v.currentTime >= to || v.ended) {
-            v.removeEventListener('timeupdate', check);
-            resolve();
-            return;
-          }
-          requestAnimationFrame(check);
-        };
-        requestAnimationFrame(check);
-      });
+      await waitUntil(v, to, (to - from) * 1000 + 5000);
       v.pause();
       recorder.stop();
       await finished;
