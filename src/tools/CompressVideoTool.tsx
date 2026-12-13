@@ -25,6 +25,11 @@ function waitUntil(v: HTMLVideoElement, seconds: number, ceilingMs: number) {
   });
 }
 
+/** KB below a megabyte, so a small clip does not read "0.0 MB from 0.0 MB". */
+function size(bytes: number): string {
+  return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
 const MAX_BYTES = 200 * 1024 * 1024;
 const ACCEPT = 'video/*,.mp4,.m4v,.mov,.webm,.ogv';
 
@@ -202,14 +207,14 @@ export default function CompressVideoTool() {
               <Download /> {busy ? 'Re-recording…' : 'Compress the clip'}
             </Button>
             <span className="text-[13px] text-muted-foreground">
-              {duration ? `${duration.toFixed(2)} s long, ${((file?.size ?? 0) / 1024 / 1024).toFixed(1)} MB now` : 'Reading the clip…'}
+              {duration ? `${duration.toFixed(2)} s long, ${size(file?.size ?? 0)} now` : 'Reading the clip…'}
             </span>
           </div>
 
           {result ? (
             <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
               <span className="text-[13px]">
-                {(result.bytes / 1024 / 1024).toFixed(1)} MB from {(result.before / 1024 / 1024).toFixed(1)} MB, WebM
+                {size(result.bytes)} from {size(result.before)}, WebM
               </span>
               <Button variant="outline" size="sm" onClick={save}>
                 <Download /> Save the clip
