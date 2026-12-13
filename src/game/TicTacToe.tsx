@@ -14,13 +14,15 @@ function Symbol({ mark }: { mark: Mark }) {
   </svg>;
 }
 
-type Screen = Update | { type: 'idle' | 'connecting' | 'offline' };
+type Screen = Update | { type: 'idle' | 'connecting' | 'offline' | 'stopped' | 'departed' };
 export default function TicTacToe() {
   const [screen, setScreen] = useState<Screen>({ type: 'idle' });
   const socketRef = useRef<WebSocket | null>(null);
   const match = screen.type === 'match' ? screen : null;
   const deadline = 'expiresAt' in screen ? screen.expiresAt : null;
   const canMove = !!match && !match.winner && match.turn === match.mark;
+  const searching = screen.type === 'connecting' || screen.type === 'waiting';
+  const playing = !!match && !match.winner;
 
   function send(command: Command) {
     if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify(command));
@@ -29,6 +31,10 @@ export default function TicTacToe() {
     const socket = socketRef.current;
     socketRef.current = null;
     socket?.close();
+  }
+  function stop() {
+    close();
+    setScreen({ type: playing ? 'departed' : 'stopped' });
   }
   function connect() {
     close();
@@ -66,7 +72,9 @@ export default function TicTacToe() {
       return () => clearTimeout(timeout);
     }
     if (screen.type !== 'connecting' && deadline === null) return;
+    const watchedSocket = socketRef.current;
     const timeout = setTimeout(() => {
+      if (socketRef.current !== watchedSocket) return;
       if (screen.type === 'connecting') {
         close();
         setScreen({ type: 'offline' });
@@ -82,6 +90,8 @@ export default function TicTacToe() {
     match.winner === 'draw' ? 'Draw.' : match.winner ? (match.winner === match.mark ? 'You won.' : 'You lost.') : canMove ? 'Your turn.' : 'Their turn.'
   ) : screen.type === 'waiting' ? 'Looking for an opponent…'
     : screen.type === 'connecting' ? 'Connecting…'
+    : screen.type === 'stopped' ? 'Search stopped.'
+    : screen.type === 'departed' ? 'You left the match.'
     : screen.type === 'left' ? 'Opponent left.'
     : screen.type === 'expired' ? 'Timed out. Try another match.'
     : screen.type === 'offline' ? 'Couldn’t connect. Try again.'
@@ -107,13 +117,13 @@ export default function TicTacToe() {
         })}
       </div>
       <div className="actions">
-        <button type="button" className="again" disabled={!match?.winner || match.wantsAgain}
-          onClick={() => match && send({ type: 'again', round: match.round })}>
-          {match?.wantsAgain ? 'Waiting for them…' : 'Play again'}
+        <button type="button" className="again" disabled={!searching && !playing && (!match?.winner || match.wantsAgain)}
+          onClick={() => searching || playing ? stop() : match && send({ type: 'again', round: match.round })}>
+          {searching ? 'Stop' : playing ? 'Leave' : match?.wantsAgain ? 'Waiting for them…' : 'Play again'}
         </button>
-        <button type="button" className="next" disabled={screen.type === 'connecting' || screen.type === 'waiting'}
+        <button type="button" className="next" disabled={searching}
           onClick={() => socketRef.current?.readyState === WebSocket.OPEN ? send({ type: 'next' }) : connect()}>
-          {screen.type === 'idle' ? 'Find a match' : 'Next'}
+          {searching ? 'Searching…' : match || screen.type === 'left' ? 'Next' : 'Find a match'}
         </button>
       </div>
       {(match?.opponentWantsAgain || !match) && <p className="game-note" role="status">{match ? 'Opponent wants a rematch.' : 'Only your country flag is shown to the other player.'}</p>}

@@ -7,6 +7,7 @@ const url = process.env.TOOLSPACE_GAME_URL ?? 'http://127.0.0.1:8793/tic-tac-toe
 const browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox'] });
 const page = async (viewport = { width: 1280, height: 900 }) => (await browser.newContext({ viewport, colorScheme: 'light', serviceWorkers: 'block' })).newPage();
 const next = p => p.getByRole('button', { name: 'Next', exact: true });
+const action = (p, name) => p.getByRole('button', { name, exact: true });
 const again = p => p.getByRole('button', { name: 'Play again', exact: true });
 const cell = (p, i, mark = 'empty') => p.getByRole('button', { name: `Square ${i}: ${mark}`, exact: true });
 const status = (p, text) => p.getByText(text, { exact: true }).waitFor({ timeout: 7000 });
@@ -27,7 +28,12 @@ try {
   assert.ok(await again(a).isDisabled());
   await find(a);
   await status(a, 'Looking for an opponent…');
+  if (process.env.SAVE_GAME_SCREENSHOTS) await a.screenshot({ path: '/downloads/tic-tac-toe-stop.png' });
+  await action(a, 'Stop').click();
+  await status(a, 'Search stopped.');
   await find(b);
+  await status(b, 'Looking for an opponent…'); // the stopped socket cannot be matched
+  await find(a);
   await Promise.all([status(a, 'Connected'), status(b, 'Connected')]);
   if (process.env.REQUIRE_FLAG === '1') {
     for (const p of [a, b]) await p.waitForFunction(() => {
@@ -38,7 +44,8 @@ try {
   const aStarts = (await a.locator('.own-mark').textContent()).includes('X');
   const [x, o] = aStarts ? [a, b] : [b, a];
   assert.ok(await cell(o, 1).isDisabled());
-  assert.ok(await again(x).isDisabled());
+  assert.ok(await action(x, 'Leave').isEnabled());
+  assert.equal(await again(x).count(), 0);
   await cell(x, 1).click();
   await cell(o, 1, 'X').waitFor();
   await cell(o, 4).click();
@@ -65,9 +72,16 @@ try {
   await status(c, 'Connected');
   await a.close();
   await status(c, 'Opponent left.');
+  await next(c).click();
+  await status(c, 'Looking for an opponent…');
+  await next(b).click();
+  await Promise.all([status(b, 'Connected'), status(c, 'Connected')]);
+  await action(b, 'Leave').click();
+  await status(b, 'You left the match.');
+  await status(c, 'Opponent left.');
   assert.deepEqual(problems, []);
   assert.deepEqual([...origins], [new URL(url).origin]);
-  console.log('PASS: two separate browsers match, play a synchronized win, consent to rematch, skip to a third player, and see disconnect. Zero external page requests or errors.');
+  console.log('PASS: two separate browsers match, play a synchronized win, consent to rematch, stop searching, switch to a third player, explicitly leave, and see disconnect. Zero external page requests or errors.');
 } finally {
   await browser.close();
 }
