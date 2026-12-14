@@ -224,10 +224,12 @@
     user-select: none;
   }
 
-  /* Tool pages: sidebar + main column */
+  /* Tool pages: sidebar + main column. The column animates and the sidebar's
+     contents keep their width, so it slides in and out rather than appearing. */
   .tool-shell {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    transition: grid-template-columns 260ms cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .tool-sidebar {
@@ -239,15 +241,33 @@
       grid-template-columns: 216px minmax(0, 1fr);
     }
 
-    .tool-sidebar[data-open='true'] {
+    .tool-sidebar {
       display: block;
       position: sticky;
       top: 65px;
       align-self: start;
       height: calc(100svh - 65px);
-      overflow-y: auto;
+      overflow: hidden auto;
       padding: 24px 16px 24px 0;
       border-right: 1px solid var(--border);
+      transition: visibility 0s linear 0s;
+    }
+
+    /* Clipped by the column as it narrows, so the list slides out of view */
+    .tool-sidebar > nav {
+      width: 200px;
+    }
+
+    /* Hidden once the slide is done, so it leaves the tab order and the a11y tree */
+    .tool-shell[data-sidebar='closed'] .tool-sidebar {
+      visibility: hidden;
+      transition: visibility 0s linear 260ms;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tool-shell {
+      transition: none;
     }
   }
 

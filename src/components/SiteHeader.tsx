@@ -58,7 +58,7 @@ interface SiteHeaderProps {
 }
 
 const SiteHeader: React.FC<SiteHeaderProps> = ({ current, app = false, resolvedTheme, onThemeChange }) => {
-  const [openGroups, toggleGroup] = useOpenGroups(current);
+  const [openGroups, toggleGroup] = useOpenGroups();
   const [paletteOpen, setPaletteOpen] = useState(false);
   // Filled in after load from GitHub's public API; stays null (no count shown) if it can't be read
   const stars = formatStars(useRepoStars());

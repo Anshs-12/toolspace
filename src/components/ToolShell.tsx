@@ -9,7 +9,7 @@ import {
   Globe,
   Heading,
   Image as ImageIcon,
-  PanelLeft,
+  Menu,
   Sparkles,
   Type,
   Info,
@@ -372,35 +372,32 @@ function useSidebarScroll(ref: React.RefObject<HTMLElement | null>, revealActive
 
 const OPEN_GROUPS_KEY = 'toolspace-sidebar-open';
 
-/** The groups a page starts with open: its own, or all of them on a page that belongs to none. */
-function defaultOpenGroups(current: PageId): Set<string> {
-  const own = groupOf(current);
-  return new Set(own ? [own] : TOOL_GROUPS.map((g) => g.label));
+/**
+ * Every section starts closed, so the sidebar is a list of section names until
+ * the visitor opens one. Nothing is opened for them by the page they landed on.
+ */
+function defaultOpenGroups(): Set<string> {
+  return new Set();
 }
 
 /**
- * Which groups are expanded. A page opens its own group and leaves the rest as
- * they were; the choice is kept for the session so moving between pages does
- * not close what was opened. The first render is always the default, so the
- * prerendered HTML and the browser agree, and the saved choice is applied once
- * the page is live.
+ * Which sections are expanded. All of them start closed; a section the visitor
+ * opened stays open as they move between pages, because the choice is kept for
+ * the session. The first render is always all closed, so the prerendered HTML
+ * and the browser agree, and the saved choice is applied once the page is live.
  */
-export function useOpenGroups(current: PageId) {
-  const [open, setOpen] = useState<Set<string>>(() => defaultOpenGroups(current));
+export function useOpenGroups() {
+  const [open, setOpen] = useState<Set<string>>(defaultOpenGroups);
 
   useEffect(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem(OPEN_GROUPS_KEY) ?? '[]') as unknown;
       const known = new Set(TOOL_GROUPS.map((g) => g.label));
       const next = new Set(Array.isArray(saved) ? saved.filter((l): l is string => typeof l === 'string' && known.has(l)) : []);
-      const own = groupOf(current);
-      if (own) next.add(own);
-      setOpen(next.size > 0 ? next : defaultOpenGroups(current));
+      setOpen(next);
     } catch {
       // Storage unavailable: the default stands
     }
-    // Only on the first render of a page: the group for that page is fixed.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const toggle = useCallback((label: string) => {
@@ -423,7 +420,7 @@ export function useOpenGroups(current: PageId) {
 /** Left navigation listing every tool (desktop; on small screens the header menu has them). */
 export function Sidebar({ current, open: sidebarOpen }: { current: PageId; open: boolean }) {
   const ref = useRef<HTMLElement>(null);
-  const [open, toggle] = useOpenGroups(current);
+  const [open, toggle] = useOpenGroups();
   // The home page's own link sits at the bottom; don't scroll down to it
   useSidebarScroll(ref, current !== 'home');
   return (
@@ -494,15 +491,15 @@ export default function ToolShell({
   /** Content below the tool. */
   children?: React.ReactNode;
 }) {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
-  // Closed unless this visitor has opened it before. The first render is always
-  // closed, so the prerendered HTML and the browser agree.
+  // Open for a first-time visitor, and it stays however they left it. The first
+  // render is always open, so the prerendered HTML and the browser agree.
   useEffect(() => {
     try {
-      if (localStorage.getItem(SIDEBAR_KEY) === 'open') setSidebarOpen(true);
+      if (localStorage.getItem(SIDEBAR_KEY) === 'closed') setSidebarOpen(false);
     } catch {
-      // Storage unavailable: stay closed
+      // Storage unavailable: open stands
     }
   }, []);
 
@@ -530,10 +527,10 @@ export default function ToolShell({
                 onClick={toggleSidebar}
                 aria-expanded={sidebarOpen}
                 aria-controls="tool-sidebar"
-                className="hidden items-center gap-1.5 rounded-md border px-2 py-1 text-[12px] text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground lg:inline-flex"
+                aria-label={sidebarOpen ? 'Hide the tools list' : 'Show the tools list'}
+                className="hidden size-8 items-center justify-center rounded-md border text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground lg:inline-flex"
               >
-                <PanelLeft className="size-3.5" aria-hidden="true" />
-                {sidebarOpen ? 'Hide tools' : 'All tools'}
+                <Menu className="size-4" aria-hidden="true" />
               </button>
             </div>
             <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.025em]">{title}</h1>
