@@ -237,6 +237,12 @@
   }
 
   @media (min-width: 1024px) {
+    /* The sidebar keeps its own column, which shrinks to nothing when closed, so
+       the tool never drops below it. */
+    .tool-shell {
+      grid-template-columns: 0 minmax(0, 1fr);
+    }
+
     .tool-shell[data-sidebar='open'] {
       grid-template-columns: 216px minmax(0, 1fr);
     }
