@@ -15,6 +15,38 @@ describe('practice partner', () => {
     expect(partnerMove(board('O  XX    '), 'O')).toBe(5);
   });
 
+  it('sometimes misses the block, so a person can win', () => {
+    // Same position, but the roll says miss: it must not take the blocking square,
+    // and whatever it plays still has to be legal.
+    const cells = board('O  XX    ');
+    const move = partnerMove(cells, 'O', 0.01);
+    expect(move).not.toBe(5);
+    expect(move).not.toBeNull();
+    expect(cells[move!]).toBeNull();
+  });
+
+  it('still takes a win it can see, even on a miss', () => {
+    // O holds 0 and 1, so 2 wins it outright whatever the roll says.
+    const cells = board('OO XX    ');
+    expect(partnerMove(cells, 'O', 0.01)).toBe(2);
+    expect(partnerMove(cells, 'O', 0.99)).toBe(2);
+  });
+
+  it('blocks on every roll above the miss chance', () => {
+    const cells = board('O  XX    ');
+    for (const roll of [0.25, 0.5, 0.99, 1]) expect(partnerMove(cells, 'O', roll)).toBe(5);
+  });
+
+  it('misses about a quarter of the time across many rolls', () => {
+    const cells = board('O  XX    ');
+    let misses = 0;
+    const trials = 4000;
+    for (let i = 0; i < trials; i++) if (partnerMove(cells, 'O', Math.random()) !== 5) misses++;
+    // One chance in four, with room for sampling noise.
+    expect(misses / trials).toBeGreaterThan(0.2);
+    expect(misses / trials).toBeLessThan(0.3);
+  });
+
   it('takes the middle when nothing forces its hand', () => {
     expect(partnerMove(board('X        '), 'O')).toBe(4);
   });

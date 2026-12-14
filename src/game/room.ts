@@ -192,7 +192,7 @@ export class TicTacToeRoom {
     const view = player.match?.view;
     const theirs = peer.player.match?.view;
     if (!view || !theirs || peer.player.id !== BOT_ID || view.winner || view.turn !== theirs.mark) return;
-    const reply = partnerMove(theirs.board, theirs.mark);
+    const reply = partnerMove(theirs.board, theirs.mark, Math.random());
     if (reply === null) return;
     this.place(theirs, view, reply, theirs.mark, now);
     this.sync(socket, player, peer, peer.player);
