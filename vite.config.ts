@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { build, defineConfig, type HtmlTagDescriptor, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { CSP, UMAMI_HOST, UMAMI_WEBSITE_ID } from './src/csp';
+import { CSP, GAME_CSP, UMAMI_HOST, UMAMI_WEBSITE_ID } from './src/csp';
 import { CONTACT_EMAIL, GOOGLE_SITE_VERIFICATION, PAGES, REPO_URL, SITE_NAME, SITE_URL, WHATISNEW_VERIFY, type Page, type PageId } from './src/site';
 import { markdownPath } from './src/lib/md/negotiate';
 import { TOOL_CONTENT } from './src/tools/content';
@@ -62,7 +62,7 @@ function contentSecurityPolicy(): Plugin {
     apply: 'build',
     transformIndexHtml(_html, ctx) {
       const game = ctx.path === '/tic-tac-toe/index.html';
-      const policy = game ? "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' wss://toolspace.tech; base-uri 'none'; form-action 'none'" : CSP;
+      const policy = game ? GAME_CSP : CSP;
       return [
         {
           tag: 'meta',
@@ -159,6 +159,30 @@ function structuredData(page: Page): HtmlTagDescriptor {
   return { tag: 'script', attrs: { type: 'application/ld+json' }, children: json, injectTo: 'head' };
 }
 
+/**
+ * Umami analytics, cookieless (README "Analytics"). The allowlist that rebuilds every payload, then our pinned copy of
+ * the Umami Cloud tracker (public/umami.js; no third-party script runs here). Both deferred, so they run in this order.
+ * Sends only on the live domain and not with Do Not Track on; src/csp.ts allows its endpoint.
+ */
+const umamiTags: HtmlTagDescriptor[] = [
+  { tag: 'script', attrs: { src: '/umami-config.js', defer: true }, injectTo: 'head' },
+  {
+    tag: 'script',
+    attrs: {
+      src: '/umami.js',
+      defer: true,
+      'data-website-id': UMAMI_WEBSITE_ID,
+      'data-host-url': UMAMI_HOST,
+      'data-domains': new URL(SITE_URL).hostname,
+      'data-exclude-hash': 'true',
+      'data-exclude-search': 'true',
+      'data-do-not-track': 'true',
+      'data-before-send': 'toolspaceUmamiBeforeSend',
+    },
+    injectTo: 'head',
+  },
+];
+
 /** Everything in a page's <head> after charset and viewport, from its PAGES entry. */
 function headTags(page: Page): HtmlTagDescriptor[] {
   const cardUrl = `${SITE_URL}/og/${page.id}.png`;
@@ -203,33 +227,21 @@ function headTags(page: Page): HtmlTagDescriptor[] {
     { tag: 'link', attrs: { rel: 'icon', href: '/icon.svg', type: 'image/svg+xml' }, injectTo: 'head' },
     { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }, injectTo: 'head' },
     { tag: 'link', attrs: { rel: 'manifest', href: '/site.webmanifest' }, injectTo: 'head' },
-    ...(page.id === 'tic-tac-toe' ? [] : [
-    // Applies the saved theme before first paint (plain script from public/)
-    { tag: 'script', attrs: { src: '/theme-init.js' }, injectTo: 'head' },
-    // Registers the service worker that makes the site work offline (plain script from public/)
-    { tag: 'script', attrs: { src: '/sw-register.js', defer: true }, injectTo: 'head' },
-    // Umami analytics, cookieless (README "Analytics"). The allowlist that rebuilds every payload, then our pinned copy
-    // of the Umami Cloud tracker (public/umami.js; no third-party script runs here). Both deferred, so they run in this
-    // order. Sends only on the live domain and not with Do Not Track on; src/csp.ts allows its endpoint.
-    { tag: 'script', attrs: { src: '/umami-config.js', defer: true }, injectTo: 'head' },
-    {
-      tag: 'script',
-      attrs: {
-        src: '/umami.js',
-        defer: true,
-        'data-website-id': UMAMI_WEBSITE_ID,
-        'data-host-url': UMAMI_HOST,
-        'data-domains': new URL(SITE_URL).hostname,
-        'data-exclude-hash': 'true',
-        'data-exclude-search': 'true',
-        'data-do-not-track': 'true',
-        'data-before-send': 'toolspaceUmamiBeforeSend',
-      },
-      injectTo: 'head',
-    },
-    // Restores the sidebar's scroll position before the first paint (plain script from public/)
-    { tag: 'script', attrs: { src: '/sidebar-scroll.js' }, injectTo: 'body' },
-    ] satisfies HtmlTagDescriptor[]),
+    ...(page.id === 'tic-tac-toe'
+      ? [
+          // The game is its own page: no sidebar to restore and no service worker to register, but it is a page
+          // like any other, so it carries the same cookieless analytics as the rest of the site.
+          ...umamiTags,
+        ]
+      : [
+          // Applies the saved theme before first paint (plain script from public/)
+          { tag: 'script', attrs: { src: '/theme-init.js' }, injectTo: 'head' },
+          // Registers the service worker that makes the site work offline (plain script from public/)
+          { tag: 'script', attrs: { src: '/sw-register.js', defer: true }, injectTo: 'head' },
+          ...umamiTags,
+          // Restores the sidebar's scroll position before the first paint (plain script from public/)
+          { tag: 'script', attrs: { src: '/sidebar-scroll.js' }, injectTo: 'body' },
+        ]),
     structuredData(page),
   ];
 }

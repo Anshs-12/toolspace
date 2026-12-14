@@ -32,3 +32,18 @@ export const CSP_DIRECTIVES = [
 ];
 
 export const CSP = CSP_DIRECTIVES.join('; ');
+
+/**
+ * The game page's own policy: it has no WebAssembly formatters and no GitHub star count, so it asks for less than the
+ * rest of the site. It still allows the two analytics services, because the game is measured like every other page.
+ */
+export const GAME_CSP = [
+  "default-src 'none'",
+  "script-src 'self' https://www.clarity.ms https://scripts.clarity.ms",
+  "style-src 'self'",
+  "img-src 'self'",
+  // Its own socket, plus Umami's endpoint and Clarity's (whose host differs per project: a.clarity.ms, h.clarity.ms ...)
+  `connect-src 'self' wss://toolspace.tech ${UMAMI_HOST} https://*.clarity.ms`,
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ');
