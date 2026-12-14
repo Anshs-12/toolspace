@@ -53,6 +53,29 @@ function send(socket: RoomSocket, update: Update) {
   }
 }
 
+/** The parts of a player the count needs. */
+export interface Countable {
+  match?: { peerId: string; view: { expiresAt: number } };
+  waitingUntil?: number;
+}
+
+/**
+ * Everyone taking part right now: each open connection that is waiting or in a
+ * live match, plus the practice partner for every match it is in. It is a count
+ * of participants, so a visitor alone with the partner reads 2, two people
+ * playing each other read 2, and an empty room reads 0.
+ */
+export function activeParticipants(players: Countable[], now: number): number {
+  let count = 0;
+  for (const player of players) {
+    const live = (player.match?.view.expiresAt ?? player.waitingUntil ?? 0) > now;
+    if (!live) continue;
+    count += 1;
+    if (player.match?.peerId === BOT_ID) count += 1;
+  }
+  return count;
+}
+
 export class TicTacToeRoom {
   private lastBroadcast: number | undefined;
   constructor(private readonly state: State) {}
@@ -84,11 +107,12 @@ export class TicTacToeRoom {
 
   private activeCount() {
     const now = Date.now();
-    return this.playerSockets().filter(socket => {
-      if (socket.readyState !== WebSocket.OPEN) return false;
-      const p = read(socket);
-      return (p?.match?.view.expiresAt ?? p?.waitingUntil ?? 0) > now;
-    }).length;
+    const players = this.playerSockets().flatMap(socket => {
+      if (socket.readyState !== WebSocket.OPEN) return [];
+      const player = read(socket);
+      return player ? [player] : [];
+    });
+    return activeParticipants(players, now);
   }
 
   private sendCount(socket: RoomSocket, payload: string) {
