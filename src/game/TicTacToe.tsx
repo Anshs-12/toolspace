@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { PRESENCE_PATH, SOCKET_PATH, type Command, type Mark, type Update } from './protocol';
+import { activeLabel } from './labels';
 
 // Local icons from flag-icons, MIT license in public/game/flags/LICENSE.txt.
 const flags = new Set('ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bv bw by bz ca cc cd cf cg ch ci ck cl cm cn co cp cr cu cv cw cx cy cz de dg dj dk dm do dz ec ee eg eh er es et fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu ic id ie il im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pc pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sj sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug um us uy uz va vc ve vg vi vn vu wf ws xk ye yt za zm zw'.split(' '));
@@ -22,6 +23,7 @@ function socketUrl(path: string) {
 
 function ActivePlayers() {
   const [count, setCount] = useState<number | null>(null);
+  const [games, setGames] = useState<number | null>(null);
   const [connecting, setConnecting] = useState(true);
   useEffect(() => {
     let socket: WebSocket | undefined;
@@ -39,11 +41,12 @@ function ActivePlayers() {
       const current = socket;
       current.onmessage = event => {
         if (current !== socket) return;
-        const { active } = JSON.parse(event.data);
+        const { active, games } = JSON.parse(event.data);
         if (Number.isSafeInteger(active) && active >= 0) {
           delay = 2000;
           setConnecting(false);
           setCount(active);
+          if (Number.isSafeInteger(games) && games >= 0) setGames(games);
         }
       };
       current.onclose = () => {
@@ -65,11 +68,16 @@ function ActivePlayers() {
       window.removeEventListener('pageshow', show);
     };
   }, []);
-  return <span className="active-badge" data-live={count !== null}
-      title="Live count of connections waiting or playing. Opening the page does not join the game.">
-    <span className="active-dot" aria-hidden="true" />
-    {count === null ? (connecting ? 'Checking active players…' : 'Live count unavailable') : <><strong>{count}</strong> active {count === 1 ? 'player' : 'players'}</>}
-  </span>;
+  return <>
+    <span className="active-badge" data-live={count !== null}
+      title="Live count of people waiting or playing, including the practice partner. Opening the page does not join the game.">
+      <span className="active-dot" aria-hidden="true" />
+      {count === null && connecting ? 'Checking active players…' : activeLabel(count)}
+    </span>
+    {games !== null && games > 0 && (
+      <span className="games-played">{games.toLocaleString('en-US')} {games === 1 ? 'game' : 'games'} played</span>
+    )}
+  </>;
 }
 
 type Screen = Update | { type: 'idle' | 'connecting' | 'offline' | 'stopped' | 'departed' };

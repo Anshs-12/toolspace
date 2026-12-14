@@ -1,5 +1,6 @@
 import { MOVE_MS, PRESENCE_PATH, RESULT_MS, SEARCH_MS, other, outcome, parseCommand, type Match, type Mark, type Update } from './protocol';
 import { partnerMove } from './partner';
+import { roundFinished } from './labels';
 
 // Per-WebSocket attachments survive Cloudflare hibernation, but disappear when
 // the socket closes. No storage API, analytics, IP address, or cookies are used.
@@ -12,6 +13,13 @@ interface State {
   acceptWebSocket(socket: RoomSocket, tags: string[]): void;
   getWebSockets(tag?: string): RoomSocket[];
   getTags(socket: RoomSocket): string[];
+  /** Durable Object storage: the only thing this room keeps beyond open connections. */
+  storage: {
+    get<T>(key: string): Promise<T | undefined>;
+    put(key: string, value: unknown): Promise<void>;
+  };
+  /** Keeps the write alive after the message that triggered it returns. */
+  waitUntil?(promise: Promise<unknown>): void;
 }
 interface MatchPlayer {
   peerId: string;
@@ -42,6 +50,8 @@ const BOT_ROUNDS = 3;
  * sits staring at a search box.
  */
 const PARTNER_WAIT_MS = 4_000;
+/** Storage key for the finished-round total. */
+const GAMES_KEY = 'gamesPlayed';
 const MAX_VIEWERS = 256;
 const PRESENCE = 'presence';
 const MAX_COMMANDS_PER_SECOND = 10;
@@ -78,6 +88,10 @@ export function activeParticipants(players: Countable[], now: number): number {
 
 export class TicTacToeRoom {
   private lastBroadcast: number | undefined;
+  /** The finished-round total, read from storage once and then kept in step. */
+  private games: number | undefined;
+  /** Serialises the read-modify-write of the total. */
+  private counting: Promise<void> = Promise.resolve();
   constructor(private readonly state: State) {}
 
   private playerSockets() {
@@ -93,7 +107,7 @@ export class TicTacToeRoom {
     const { 0: client, 1: socket } = new WebSocketPair();
     if (watcher) {
       this.state.acceptWebSocket(socket, [PRESENCE]);
-      this.sendCount(socket, JSON.stringify({ active: this.activeCount() }));
+      void this.presence().then((payload) => this.sendCount(socket, payload));
       return new Response(null, { status: 101, webSocket: client } as ResponseInit & { webSocket: RoomSocket });
     }
     const id = crypto.randomUUID();
@@ -115,19 +129,44 @@ export class TicTacToeRoom {
     return activeParticipants(players, now);
   }
 
+  private async gamesPlayed(): Promise<number> {
+    if (this.games !== undefined) return this.games;
+    const stored = await this.state.storage.get<number>(GAMES_KEY);
+    this.games = Number.isSafeInteger(stored) && stored! > 0 ? stored! : 0;
+    return this.games;
+  }
+
+  /** Adds one finished round, once, and tells the viewers. */
+  private countRound() {
+    this.counting = this.counting.then(async () => {
+      const total = (await this.gamesPlayed()) + 1;
+      this.games = total;
+      await this.state.storage.put(GAMES_KEY, total);
+      this.broadcastCount(true);
+    });
+    this.state.waitUntil?.(this.counting);
+    return this.counting;
+  }
+
   private sendCount(socket: RoomSocket, payload: string) {
     if (socket.readyState !== WebSocket.OPEN) return;
     try { socket.send(payload); } catch { /* subscriber disconnected */ }
   }
 
-  private broadcastCount() {
+  /** { active, games } as the badge reads it. */
+  private async presence() {
+    return JSON.stringify({ active: this.activeCount(), games: await this.gamesPlayed() });
+  }
+
+  private broadcastCount(force = false) {
     const subscribers = this.state.getWebSockets(PRESENCE);
     if (!subscribers.length) return;
     const active = this.activeCount();
-    if (active === this.lastBroadcast) return;
+    if (!force && active === this.lastBroadcast) return;
     this.lastBroadcast = active;
-    const payload = JSON.stringify({ active });
-    for (const socket of subscribers) this.sendCount(socket, payload);
+    void this.presence().then((payload) => {
+      for (const socket of subscribers) this.sendCount(socket, payload);
+    });
   }
 
   private peer(player: Player): { socket?: RoomSocket; player: Player } | undefined {
@@ -218,18 +257,20 @@ export class TicTacToeRoom {
     if (!view || !theirs || peer.player.id !== BOT_ID || view.winner || view.turn !== theirs.mark) return;
     const reply = partnerMove(theirs.board, theirs.mark, Math.random());
     if (reply === null) return;
-    this.place(theirs, view, reply, theirs.mark, now);
+    if (this.place(theirs, view, reply, theirs.mark, now)) void this.countRound();
     this.sync(socket, player, peer, peer.player);
   }
 
   /** Puts a mark on the board for one side and hands the turn to the other. */
   private place(view: Match, theirs: Match, cell: number, mark: Mark, now: number) {
+    const before = view.winner;
     const board = view.board.slice();
     board[cell] = mark;
     const { winner, line } = outcome(board);
     const change = { board, winner, line, turn: other(mark), revision: view.revision + 1, expiresAt: now + (winner ? RESULT_MS : MOVE_MS) };
     Object.assign(view, change);
     Object.assign(theirs, change);
+    return roundFinished(before, winner);
   }
 
   private sync(a: RoomSocket, first: Player, b: { socket?: RoomSocket; player: Player }, second: Player) {
@@ -311,7 +352,7 @@ export class TicTacToeRoom {
       return;
     }
     if (view.winner || view.turn !== view.mark || command.revision !== view.revision || view.board[command.cell]) return;
-    this.place(view, theirs, command.cell, view.mark, now);
+    if (this.place(view, theirs, command.cell, view.mark, now)) void this.countRound();
     this.sync(socket, player, peer, peer.player);
     this.partnerTurn(socket, player, peer, now);
   }
