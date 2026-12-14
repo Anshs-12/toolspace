@@ -978,6 +978,19 @@
     height: 100%;
   }
 
+  /* Text inside a tool: typed text at the page's own colour and a step larger,
+     and a placeholder soft enough not to shout but dark enough not to read as
+     disabled. Scoped to the tool area so the header and menus keep their sizes. */
+  main :is(textarea, input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color'])) {
+    font-size: 14px;
+    color: var(--text);
+  }
+
+  main :is(textarea, input:not([type='checkbox']))::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+  }
+
   /* A clear ring on the editor that has the keyboard */
   .tool-editor .cm-editor.cm-focused,
   .tool-editor:focus-within .cm-editor {

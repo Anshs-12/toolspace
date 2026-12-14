@@ -170,7 +170,7 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ current, app = false, resolvedT
                       event.preventDefault();
                       toggleGroup(group.label);
                     }}
-                    className="group justify-between font-mono text-[11px] text-faint"
+                    className="group justify-between font-mono text-[12px] font-semibold text-foreground/80"
                   >
                     <span className="flex items-center gap-2">
                       {(() => {

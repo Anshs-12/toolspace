@@ -318,8 +318,10 @@ const SideLink: React.FC<{
     aria-current={active ? 'page' : undefined}
     {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
     className={cn(
-      'flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[14px] transition-colors',
-      active ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+      'flex h-9 items-center gap-2.5 rounded-lg border-l-2 py-0 pr-2.5 pl-2 text-[15px] transition-colors',
+      active
+        ? 'border-foreground bg-muted font-semibold text-foreground'
+        : 'border-transparent text-foreground/75 hover:bg-muted/60 hover:text-foreground',
     )}
   >
     <Icon className={cn('size-4 shrink-0', iconClass)} aria-hidden="true" />
@@ -436,7 +438,7 @@ export function Sidebar({ current, open: sidebarOpen }: { current: PageId; open:
                 onClick={() => toggle(group.label)}
                 aria-expanded={expanded}
                 aria-controls={panelId}
-                className="group flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 font-mono text-[11.5px] text-faint transition-colors hover:bg-muted/60 hover:text-muted-foreground"
+                className="group flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 font-mono text-[12.5px] font-semibold text-foreground/80 transition-colors hover:bg-muted/60 hover:text-foreground"
               >
                 {(() => {
                   const GroupIcon = GROUP_ICONS[group.label] ?? LayoutGrid;

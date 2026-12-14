@@ -128,7 +128,7 @@ const decorations = ViewPlugin.fromClass(
 const theme = EditorView.theme({
   '&': { height: '100%', backgroundColor: 'transparent', color: 'var(--text)' },
   '&.cm-focused': { outline: 'none' },
-  '.cm-scroller': { fontFamily: 'var(--font-mono)', fontSize: '13px', lineHeight: '21px', overflow: 'auto' },
+  '.cm-scroller': { fontFamily: 'var(--font-mono)', fontSize: '14.5px', lineHeight: '23px', overflow: 'auto' },
   '.cm-content': { padding: '10px 0', caretColor: 'var(--text)' },
   '.cm-line': { padding: '0 14px' },
   '.cm-cursor': { borderLeftColor: 'var(--text)' },
@@ -139,7 +139,7 @@ const theme = EditorView.theme({
     fontSize: '11.5px',
   },
   '.cm-lineNumbers .cm-gutterElement': { padding: '0 9px 0 8px', minWidth: '40px' },
-  '.cm-placeholder': { color: 'var(--text-faint)', whiteSpace: 'normal' },
+  '.cm-placeholder': { color: 'var(--text-muted)', whiteSpace: 'normal' },
 });
 
 const NARROW = '(max-width: 640px)';
