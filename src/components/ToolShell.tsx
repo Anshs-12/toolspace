@@ -530,7 +530,7 @@ export default function ToolShell({
                 onClick={toggleSidebar}
                 aria-expanded={sidebarOpen}
                 aria-controls="tool-sidebar"
-                className="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[12px] text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                className="hidden items-center gap-1.5 rounded-md border px-2 py-1 text-[12px] text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground lg:inline-flex"
               >
                 <PanelLeft className="size-3.5" aria-hidden="true" />
                 {sidebarOpen ? 'Hide tools' : 'All tools'}
