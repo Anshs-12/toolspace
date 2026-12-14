@@ -1,21 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { activeLabel, roundFinished } from './labels';
+import { activeLabel, roundFinished, showsBadge } from './labels';
 
-describe('active badge label', () => {
-  it('invites instead of reporting a zero', () => {
-    const label = activeLabel(0);
-    expect(label).toBe("Nobody's playing right now, you're first in");
-    expect(label).not.toMatch(/\b0\b/);
+describe('active badge', () => {
+  it('is absent at zero, so the page shows no empty-room message', () => {
+    expect(showsBadge(0)).toBe(false);
+  });
+
+  it('is absent while the count is still unknown', () => {
+    expect(showsBadge(null)).toBe(false);
+  });
+
+  it('returns as soon as there is a participant', () => {
+    expect(showsBadge(1)).toBe(true);
+    expect(showsBadge(2)).toBe(true);
   });
 
   it('shows the number from one upwards', () => {
     expect(activeLabel(1)).toBe('1 active player');
     expect(activeLabel(2)).toBe('2 active players');
     expect(activeLabel(7)).toBe('7 active players');
-  });
-
-  it('says nothing numeric when the count is unknown', () => {
-    expect(activeLabel(null)).toBe('Live count unavailable');
   });
 });
 

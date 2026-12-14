@@ -1,12 +1,16 @@
 import type { Finish } from './protocol';
 
 /**
- * What the badge says. A zero is a report of emptiness on a page whose whole
- * point is that someone is there to play, so it invites instead of counting.
+ * Whether the badge shows at all. A zero is a report of emptiness on a page
+ * whose whole point is that somebody is there to play, so the badge is simply
+ * absent until there is a real participant to count.
  */
-export function activeLabel(count: number | null): string {
-  if (count === null) return 'Live count unavailable';
-  if (count === 0) return "Nobody's playing right now, you're first in";
+export function showsBadge(count: number | null): boolean {
+  return count !== null && count >= 1;
+}
+
+/** What the badge says, once it is showing. */
+export function activeLabel(count: number): string {
   return `${count} active ${count === 1 ? 'player' : 'players'}`;
 }
 
