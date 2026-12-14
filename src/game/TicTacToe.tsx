@@ -91,6 +91,9 @@ export default function TicTacToe() {
   const canMove = !!match && !match.winner && match.turn === match.mark;
   const searching = screen.type === 'connecting' || screen.type === 'waiting';
   const playing = !!match && !match.winner;
+  // Stop while searching, Leave match during a round, Play again after one: with
+  // none of those there is nothing for the left button to do, so it is not drawn.
+  const showLeft = searching || playing || !!match?.winner;
 
   function send(command: Command) {
     if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify(command));
@@ -185,11 +188,13 @@ export default function TicTacToe() {
           </button>;
         })}
       </div>
-      <div className="actions">
-        <button type="button" className="again" disabled={!searching && !playing && (!match?.winner || match.wantsAgain)}
-          onClick={() => searching || playing ? stop() : match && send({ type: 'again', round: match.round })}>
-          {searching ? 'Stop' : playing ? 'Leave match' : match?.wantsAgain ? 'Waiting for them…' : 'Play again'}
-        </button>
+      <div className={`actions${showLeft ? '' : ' actions-single'}`}>
+        {showLeft && (
+          <button type="button" className="again" disabled={!searching && !playing && (!match?.winner || match.wantsAgain)}
+            onClick={() => searching || playing ? stop() : match && send({ type: 'again', round: match.round })}>
+            {searching ? 'Stop' : playing ? 'Leave match' : match?.wantsAgain ? 'Waiting for them…' : 'Play again'}
+          </button>
+        )}
         <button type="button" className="next" disabled={searching}
           onClick={() => socketRef.current?.readyState === WebSocket.OPEN ? send({ type: 'next' }) : connect()}>
           {searching ? 'Searching…' : match || screen.type === 'left' ? 'Next opponent' : 'Find a match'}
