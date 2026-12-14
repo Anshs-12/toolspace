@@ -13,6 +13,8 @@ h1{font-size:clamp(44px,9vw,59px);line-height:1;letter-spacing:-.075em;margin:0;
 .flag{object-fit:cover;border-radius:3px;box-shadow:0 0 0 1px var(--line);display:grid;place-items:center}
 .flag-empty{width:28px;height:21px;background:var(--card);color:var(--muted)}
 .own-mark{color:var(--muted)}
+.game-clock{font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted);letter-spacing:0.02em}
+.game-clock[data-low='true']{color:#b42318;font-weight:600}
 .board{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
 button{font:inherit;cursor:pointer;color:inherit}
 button:disabled{cursor:default}

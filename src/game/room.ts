@@ -1,5 +1,5 @@
-import { MOVE_MS, PRESENCE_PATH, RESULT_MS, SEARCH_MS, other, outcome, parseCommand, type Match, type Mark, type Update } from './protocol';
-import { partnerMove } from './partner';
+import { MOVE_MS, PRESENCE_PATH, RESULT_MS, SEARCH_MS, other, outcome, parseCommand, timeoutChange, turnClock, type Match, type Mark, type Update } from './protocol';
+import { partnerDelay, partnerMove } from './partner';
 import { roundFinished } from './labels';
 
 // Per-WebSocket attachments survive Cloudflare hibernation, but disappear when
@@ -88,6 +88,8 @@ export function activeParticipants(players: Countable[], now: number): number {
 
 export class TicTacToeRoom {
   private lastBroadcast: number | undefined;
+  /** One pending "thinking" timer per visitor, so the partner cannot move twice. */
+  private readonly thinking = new Map<string, ReturnType<typeof setTimeout>>();
   /** The finished-round total, read from storage once and then kept in step. */
   private games: number | undefined;
   /** Serialises the read-modify-write of the total. */
@@ -237,7 +239,7 @@ export class TicTacToeRoom {
   }
 
   private start(a: RoomSocket, first: Player, b: { socket?: RoomSocket; player: Player }, second: Player, round: number, mark: Mark, now: number) {
-    const common = { type: 'match' as const, round, revision: 0, board: Array<null>(9).fill(null), turn: 'X' as const, winner: null, line: [], wantsAgain: false, opponentWantsAgain: false, expiresAt: now + MOVE_MS };
+    const common = { type: 'match' as const, round, revision: 0, board: Array<null>(9).fill(null), turn: 'X' as const, winner: null, line: [], wantsAgain: false, opponentWantsAgain: false, expiresAt: now + MOVE_MS, reason: null, timeoutMark: null };
     first.match = { peerId: second.id, view: { ...common, mark, opponent: second.country, ...(second.id === BOT_ID ? { opponentIsBot: true } : {}) } };
     second.match = { peerId: first.id, view: { ...common, mark: other(mark), opponent: first.country } };
     delete first.waitingUntil;
@@ -248,16 +250,55 @@ export class TicTacToeRoom {
   }
 
   /**
-   * The partner answers at once when it is its turn: it has no socket to wait
-   * on, and a round can start with its move when the marks swap after a rematch.
+   * The partner's turn. It has no socket to wait on, so its move is put on a
+   * timer: two to five seconds, picked per move, so it reads like someone
+   * thinking rather than a script answering. A rematch can start with its move
+   * when the marks swap, and that move waits too.
    */
   private partnerTurn(socket: RoomSocket, player: Player, peer: { socket?: RoomSocket; player: Player }, now: number) {
     const view = player.match?.view;
     const theirs = peer.player.match?.view;
     if (!view || !theirs || peer.player.id !== BOT_ID || view.winner || view.turn !== theirs.mark) return;
+    const round = view.round;
+    clearTimeout(this.thinking.get(player.id));
+    const timer = setTimeout(() => {
+      this.thinking.delete(player.id);
+      this.partnerMove(socket, player.id, round);
+    }, partnerDelay());
+    this.thinking.set(player.id, timer);
+    this.state.waitUntil?.(new Promise<void>((resolve) => {
+      setTimeout(resolve, partnerDelay() + 1_000);
+    }));
+  }
+
+  /** The partner's move once its thinking time is up, re-checked against the live round. */
+  private partnerMove(socket: RoomSocket, playerId: string, round: number) {
+    const player = read(socket);
+    if (!player || player.id !== playerId) return;
+    const view = player.match?.view;
+    if (!view || view.round !== round || view.winner) return;
+    const peer = this.peer(player);
+    const theirs = peer?.player.match?.view;
+    if (!peer || !theirs || peer.player.id !== BOT_ID || view.turn !== theirs.mark) return;
     const reply = partnerMove(theirs.board, theirs.mark, Math.random());
     if (reply === null) return;
-    if (this.place(theirs, view, reply, theirs.mark, now)) void this.countRound();
+    if (this.place(theirs, view, reply, theirs.mark, Date.now())) void this.countRound();
+    this.sync(socket, player, peer, peer.player);
+  }
+
+  /**
+   * Someone's 30 seconds ran out. The round ends there rather than hanging: the
+   * other player wins on time, both sides are told, and the board stays put so
+   * the result can be read.
+   */
+  private timeOut(socket: RoomSocket, player: Player, peer: { socket?: RoomSocket; player: Player }, now: number) {
+    const view = player.match!.view;
+    const theirs = peer.player.match!.view;
+    if (view.winner) return;
+    const change = timeoutChange(view, now);
+    Object.assign(view, change);
+    Object.assign(theirs, change);
+    void this.countRound();
     this.sync(socket, player, peer, peer.player);
   }
 
@@ -267,7 +308,7 @@ export class TicTacToeRoom {
     const board = view.board.slice();
     board[cell] = mark;
     const { winner, line } = outcome(board);
-    const change = { board, winner, line, turn: other(mark), revision: view.revision + 1, expiresAt: now + (winner ? RESULT_MS : MOVE_MS) };
+    const change = { board, winner, line, turn: other(mark), revision: view.revision + 1, expiresAt: turnClock(now, !!winner) };
     Object.assign(view, change);
     Object.assign(theirs, change);
     return roundFinished(before, winner);
@@ -309,12 +350,38 @@ export class TicTacToeRoom {
       this.broadcastCount();
       return;
     }
-    if ((view && view.expiresAt <= now) || (player.waitingUntil && player.waitingUntil <= now)) {
+    if (player.waitingUntil && player.waitingUntil <= now) {
       this.detach(socket, player, 'expired');
       send(socket, { type: 'expired' });
       this.broadcastCount();
       return;
     }
+    // The clock is the server's, not the tab's: whoever reports it first, the
+    // round only ends on time once the deadline has actually passed.
+    if (view && view.expiresAt <= now) {
+      if (view.winner) {
+        this.detach(socket, player, 'expired');
+        send(socket, { type: 'expired' });
+        this.broadcastCount();
+        return;
+      }
+      const peerAtDeadline = this.peer(player);
+      if (!peerAtDeadline) {
+        this.detach(socket, player, 'left');
+        send(socket, { type: 'left' });
+        this.broadcastCount();
+        return;
+      }
+      // The partner always moves inside its window, so it never loses on time.
+      if (peerAtDeadline.player.id === BOT_ID && view.turn === peerAtDeadline.player.match!.view.mark) {
+        this.partnerMove(socket, player.id, view.round);
+        return;
+      }
+      this.timeOut(socket, player, peerAtDeadline, now);
+      return;
+    }
+    // 'expire' carries no weight of its own: the deadline check above already
+    // ended the round if the clock really had run out.
     if (command.type === 'expire' || !view || !('round' in command) || command.round !== view.round) return;
     const peer = this.peer(player);
     if (!peer) {
@@ -360,6 +427,8 @@ export class TicTacToeRoom {
   webSocketClose(socket: RoomSocket, code: number) {
     const player = read(socket);
     if (player) {
+      clearTimeout(this.thinking.get(player.id));
+      this.thinking.delete(player.id);
       this.detach(socket, player, 'left');
       this.broadcastCount();
     }

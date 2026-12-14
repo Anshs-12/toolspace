@@ -1,5 +1,20 @@
 import { other, outcome, type Cell, type Mark } from './protocol';
 
+/** The partner's thinking time, picked fresh for every move so the pace varies. */
+export const PARTNER_MIN_MS = 2_000;
+export const PARTNER_MAX_MS = 5_000;
+
+/**
+ * How long the partner waits before its next move: somewhere between 2 and 5
+ * seconds. An instant reply is the tell that gives a bot away, so the wait is
+ * picked per move rather than once per round. `roll` is a parameter so a test
+ * can pin the ends of the range.
+ */
+export function partnerDelay(roll = Math.random()): number {
+  const span = PARTNER_MAX_MS - PARTNER_MIN_MS;
+  return PARTNER_MIN_MS + Math.round(roll * span);
+}
+
 /** How often the partner overlooks a threat it could block: about one chance in four. */
 export const MISS_CHANCE = 0.25;
 

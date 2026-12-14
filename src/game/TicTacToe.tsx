@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { PRESENCE_PATH, SOCKET_PATH, type Command, type Mark, type Update } from './protocol';
-import { activeLabel, showsBadge } from './labels';
+import { activeLabel, showsBadge, timeoutLabel } from './labels';
 
 // Local icons from flag-icons, MIT license in public/game/flags/LICENSE.txt.
 const flags = new Set('ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bv bw by bz ca cc cd cf cg ch ci ck cl cm cn co cp cr cu cv cw cx cy cz de dg dj dk dm do dz ec ee eg eh er es et fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu ic id ie il im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pc pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sj sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug um us uy uz va vc ve vg vi vn vu wf ws xk ye yt za zm zw'.split(' '));
@@ -82,6 +82,26 @@ function ActivePlayers() {
   </>;
 }
 
+/**
+ * Seconds left on the current move, counted from the deadline itself rather than
+ * by ticking a number down, so a tab that was in the background for a while
+ * shows the true time the moment it comes back.
+ */
+function useSecondsLeft(deadline: number | null): number | null {
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => {
+    if (deadline === null) {
+      setLeft(null);
+      return;
+    }
+    const tick = () => setLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+    tick();
+    const id = setInterval(tick, 250);
+    return () => clearInterval(id);
+  }, [deadline]);
+  return left;
+}
+
 type Screen = Update | { type: 'idle' | 'connecting' | 'offline' | 'stopped' | 'departed' };
 export default function TicTacToe() {
   const [screen, setScreen] = useState<Screen>({ type: 'idle' });
@@ -91,6 +111,7 @@ export default function TicTacToe() {
   const canMove = !!match && !match.winner && match.turn === match.mark;
   const searching = screen.type === 'connecting' || screen.type === 'waiting';
   const playing = !!match && !match.winner;
+  const secondsLeft = useSecondsLeft(playing ? deadline : null);
   // Stop while searching, Leave match during a round, Play again after one: with
   // none of those there is nothing for the left button to do, so it is not drawn.
   const showLeft = searching || playing || !!match?.winner;
@@ -156,7 +177,8 @@ export default function TicTacToe() {
   }, [deadline, screen.type]);
 
   const status = match ? (
-    match.winner === 'draw' ? 'Draw.' : match.winner ? (match.winner === match.mark ? 'You won.' : 'You lost.') : canMove ? 'Your turn.' : 'Their turn.'
+    match.reason === 'timeout' && match.timeoutMark ? timeoutLabel(match.timeoutMark, match.mark)
+      : match.winner === 'draw' ? 'Draw.' : match.winner ? (match.winner === match.mark ? 'You won.' : 'You lost.') : canMove ? 'Your turn.' : 'Their turn.'
   ) : screen.type === 'waiting' ? 'Looking for an opponent…'
     : screen.type === 'connecting' ? 'Connecting…'
     : screen.type === 'stopped' ? 'Search stopped.'
@@ -177,6 +199,12 @@ export default function TicTacToe() {
           ? <span className="connection"><span>Practice partner</span></span>
           : <span className="connection"><Flag country={match.opponent} /> <span>Connected</span></span>)}
         <span><strong>{status}</strong>{match && !match.winner && <span className="own-mark"> You’re {match.mark}.</span>}</span>
+        {playing && secondsLeft !== null && (
+          <span className="game-clock" data-low={secondsLeft <= 10 ? 'true' : undefined} aria-live="off"
+            title="Time left for this move. When it runs out, the other player wins on time.">
+            {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, '0')} to move
+          </span>
+        )}
       </div>
       <div className="board" role="group" aria-label="Tic tac toe board">
         {Array.from({ length: 9 }, (_, i) => {
