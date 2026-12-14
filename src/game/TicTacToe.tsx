@@ -186,7 +186,7 @@ export default function TicTacToe() {
         </button>
       </div>
       {match?.opponentIsBot
-        ? <p className="game-note" role="status">Nobody else is waiting, so you are playing the practice partner. It plays this round out; press Next afterwards and you will be matched with a person if one is waiting.</p>
+        ? <p className="game-note" role="status">Nobody else is waiting, so you are playing the practice partner. It plays this round out; press Next opponent afterwards and you will be matched with a person if one is waiting.</p>
         : (match?.opponentWantsAgain || !match) && <p className="game-note" role="status">{match ? 'Opponent wants a rematch.' : 'Only your country flag is shown to the other player.'}</p>}
       <noscript>Turn on JavaScript to play.</noscript>
     </main>
