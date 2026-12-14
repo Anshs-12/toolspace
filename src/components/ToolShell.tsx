@@ -6,7 +6,12 @@ import {
   CaseSensitive,
   Code,
   FileText,
+  Globe,
   Heading,
+  Image as ImageIcon,
+  PanelLeft,
+  Sparkles,
+  Type,
   Info,
   Mail,
   Palette,
@@ -19,7 +24,13 @@ import {
   SquarePen,
   BookOpen,
   Clock,
+  AlignLeft,
+  AudioLines,
+  Braces,
+  Briefcase,
   ChevronDown,
+  Clapperboard,
+  Code2,
   Columns2,
   KeyRound,
   Languages,
@@ -43,10 +54,8 @@ import {
   Bot,
   BookText,
   ScanSearch,
-  Braces,
   Calculator,
   CalendarClock,
-  Code2,
   Coffee,
   Contrast,
   Database,
@@ -54,7 +63,6 @@ import {
   FileJson,
   FileType,
   Fingerprint,
-  Globe,
   Hash,
   Link2,
   ListChecks,
@@ -86,8 +94,6 @@ import {
   TextCursorInput,
   FileStack,
   ImagePlus,
-  Type,
-  AudioLines,
   AudioWaveform,
   Volume2,
   Gauge,
@@ -272,6 +278,25 @@ export const GROUP_COLORS: Record<string, { text: string; tile: string }> = {
   Guides: { text: 'text-slate-600 dark:text-slate-300', tile: 'bg-slate-100 dark:bg-slate-500/15' },
 };
 
+/** A small icon per sidebar section. Motion lives in the CSS, not here. */
+export const GROUP_ICONS: Record<string, typeof Columns2> = {
+  Compare: GitCompareArrows,
+  JSON: Braces,
+  Encode: Binary,
+  Text: Type,
+  Generate: Sparkles,
+  Design: Palette,
+  Image: ImageIcon,
+  Video: Clapperboard,
+  Audio: AudioLines,
+  PDF: FileText,
+  Web: Globe,
+  Business: Briefcase,
+  Code: Code2,
+  Formatters: AlignLeft,
+  Guides: BookOpen,
+};
+
 /** The category a page belongs to, if any. */
 export function groupOf(id: PageId): string | undefined {
   return TOOL_GROUPS.find((g) => g.ids.includes(id as ToolPageId))?.label;
@@ -396,13 +421,13 @@ export function useOpenGroups(current: PageId) {
 }
 
 /** Left navigation listing every tool (desktop; on small screens the header menu has them). */
-export function Sidebar({ current }: { current: PageId }) {
+export function Sidebar({ current, open: sidebarOpen }: { current: PageId; open: boolean }) {
   const ref = useRef<HTMLElement>(null);
   const [open, toggle] = useOpenGroups(current);
   // The home page's own link sits at the bottom; don't scroll down to it
   useSidebarScroll(ref, current !== 'home');
   return (
-    <aside ref={ref} className="tool-sidebar" aria-label="Tools" data-clarity-unmask="True">
+    <aside ref={ref} id="tool-sidebar" className="tool-sidebar" aria-label="Tools" data-clarity-unmask="True" data-open={sidebarOpen}>
       <nav className="flex flex-col gap-2" aria-label="Tools">
         {TOOL_GROUPS.map((group) => {
           const expanded = open.has(group.label);
@@ -414,9 +439,13 @@ export function Sidebar({ current }: { current: PageId }) {
                 onClick={() => toggle(group.label)}
                 aria-expanded={expanded}
                 aria-controls={panelId}
-                className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 font-mono text-[11.5px] text-faint transition-colors hover:bg-muted/60 hover:text-muted-foreground"
+                className="group flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 font-mono text-[11.5px] text-faint transition-colors hover:bg-muted/60 hover:text-muted-foreground"
               >
-                {group.label.toLowerCase()}
+                {(() => {
+                  const GroupIcon = GROUP_ICONS[group.label] ?? LayoutGrid;
+                  return <GroupIcon className={cn('group-icon size-3.5 shrink-0', GROUP_COLORS[group.label]?.text)} aria-hidden="true" />;
+                })()}
+                <span className="flex-1 text-left">{group.label.toLowerCase()}</span>
                 <ChevronDown className={cn('size-3.5 shrink-0 transition-transform', expanded ? '' : '-rotate-90')} aria-hidden="true" />
               </button>
               <div id={panelId} hidden={!expanded} className="mt-1 flex flex-col gap-0.5">
@@ -446,6 +475,8 @@ export function Sidebar({ current }: { current: PageId }) {
  * App-style layout for a tool: sidebar on the left; on the right a compact
  * heading, the tool, then whatever follows (how-to, FAQ).
  */
+const SIDEBAR_KEY = 'toolspace-sidebar-open';
+
 export default function ToolShell({
   current,
   title,
@@ -463,13 +494,48 @@ export default function ToolShell({
   /** Content below the tool. */
   children?: React.ReactNode;
 }) {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // Closed unless this visitor has opened it before. The first render is always
+  // closed, so the prerendered HTML and the browser agree.
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(SIDEBAR_KEY) === 'open') setSidebarOpen(true);
+    } catch {
+      // Storage unavailable: stay closed
+    }
+  }, []);
+
+  const toggleSidebar = () => {
+    setSidebarOpen((wasOpen) => {
+      try {
+        localStorage.setItem(SIDEBAR_KEY, wasOpen ? 'closed' : 'open');
+      } catch {
+        // Storage unavailable: the choice lasts for this page only
+      }
+      return !wasOpen;
+    });
+  };
+
   return (
-    <div className="page-wide tool-shell">
-      <Sidebar current={current} />
+    <div className="page-wide tool-shell" data-sidebar={sidebarOpen ? 'open' : 'closed'}>
+      <Sidebar current={current} open={sidebarOpen} />
       <main id="top" className="min-w-0 pt-6 pb-16 lg:pl-8">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           {/* Static text, shown in Clarity recordings; the tool below stays masked (src/lib/clarity.ts) */}
           <div className="min-w-0" data-clarity-unmask="True">
+            <div className="mb-1 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                aria-expanded={sidebarOpen}
+                aria-controls="tool-sidebar"
+                className="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[12px] text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+              >
+                <PanelLeft className="size-3.5" aria-hidden="true" />
+                {sidebarOpen ? 'Hide tools' : 'All tools'}
+              </button>
+            </div>
             <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.025em]">{title}</h1>
             <p className="mt-1 max-w-[80ch] text-[14.5px] text-muted-foreground">{description}</p>
           </div>

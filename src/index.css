@@ -235,11 +235,11 @@
   }
 
   @media (min-width: 1024px) {
-    .tool-shell {
+    .tool-shell[data-sidebar='open'] {
       grid-template-columns: 216px minmax(0, 1fr);
     }
 
-    .tool-sidebar {
+    .tool-sidebar[data-open='true'] {
       display: block;
       position: sticky;
       top: 65px;
@@ -249,6 +249,27 @@
       padding: 24px 16px 24px 0;
       border-right: 1px solid var(--border);
     }
+  }
+
+  /* Sidebar section icons: still until the pointer is on them or the section opens */
+  .group-icon {
+    transition: transform 180ms ease;
+  }
+  .group:hover .group-icon {
+    transform: translateY(-1px) scale(1.1);
+  }
+  .group[aria-expanded='true'] .group-icon {
+    animation: group-pop 420ms ease;
+  }
+  @keyframes group-pop {
+    0% { transform: scale(1) rotate(0deg); }
+    40% { transform: scale(1.18) rotate(-8deg); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .group-icon { transition: none; }
+    .group:hover .group-icon { transform: none; }
+    .group[aria-expanded='true'] .group-icon { animation: none; }
   }
 
   /* Header */

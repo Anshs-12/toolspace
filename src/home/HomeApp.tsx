@@ -83,8 +83,9 @@ export default function HomeApp() {
   return (
     <TooltipProvider delayDuration={300}>
       <SiteHeader current="home" app resolvedTheme={resolved} onThemeChange={setTheme} />
-      <div className="page-wide tool-shell">
-        <Sidebar current="home" />
+      <div className="page-wide tool-shell" data-sidebar="closed">
+        {/* The home page is the full tool list, so its sidebar would only repeat it */}
+        <Sidebar current="home" open={false} />
         <main id="top" className="min-w-0 pt-10 pb-16 lg:pl-10" data-clarity-unmask="True">
           <section className="text-center lg:pt-4">
             <h1 className="text-[clamp(30px,4.6vw,50px)] leading-[1.08] font-semibold tracking-[-0.04em]">
