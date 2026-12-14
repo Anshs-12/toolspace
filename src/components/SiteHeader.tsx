@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronDown, Menu, Moon, Search, Star, Sun } from 'lucide-react';
+import { ChevronDown, LayoutGrid, Menu, Moon, Search, Star, Sun } from 'lucide-react';
 import type { ResolvedTheme, ThemeChoice } from '@/lib/theme';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -15,7 +15,7 @@ import {
 import { cn } from '@/lib/utils';
 import { pageById, REPO_URL, type PageId } from '@/site';
 import CommandPalette from './CommandPalette';
-import { TOOL_GROUPS, useOpenGroups } from './ToolShell';
+import { GROUP_ICONS, GROUP_COLORS, TOOL_GROUPS, useOpenGroups } from './ToolShell';
 import { GitHubIcon, LogoMark } from './Icons';
 import { formatStars, useRepoStars } from '@/lib/repoStars';
 
@@ -170,9 +170,15 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ current, app = false, resolvedT
                       event.preventDefault();
                       toggleGroup(group.label);
                     }}
-                    className="justify-between font-mono text-[11px] text-faint"
+                    className="group justify-between font-mono text-[11px] text-faint"
                   >
-                    {group.label.toLowerCase()}
+                    <span className="flex items-center gap-2">
+                      {(() => {
+                        const GroupIcon = GROUP_ICONS[group.label] ?? LayoutGrid;
+                        return <GroupIcon className={cn('group-icon size-3.5 shrink-0', GROUP_COLORS[group.label]?.text)} aria-hidden="true" />;
+                      })()}
+                      {group.label.toLowerCase()}
+                    </span>
                     <ChevronDown className={cn('size-3.5 transition-transform', expanded ? '' : '-rotate-90')} aria-hidden="true" />
                   </DropdownMenuItem>
                   {expanded
