@@ -135,8 +135,8 @@ export default function TicTacToe() {
         close();
         setScreen({ type: 'offline' });
       } else if (screen.type === 'waiting') {
-        close();
-        setScreen({ type: 'expired' });
+        // The room waits a few seconds for a person, then hands over the partner.
+        send({ type: 'next' });
       } else send({ type: 'expire' });
     }, deadline !== null ? Math.max(0, deadline - Date.now()) + 400 : 12_000);
     return () => clearTimeout(timeout);

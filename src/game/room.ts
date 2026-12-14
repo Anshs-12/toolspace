@@ -28,12 +28,20 @@ interface Player {
   commands: number;
   /** Rounds played against the partner on this connection. */
   botRounds?: number;
+  /** Set once the visitor has already waited for a person, so the second ask pairs the partner. */
+  waited?: boolean;
 }
 const MAX_CONNECTIONS = 256;
 /** The practice partner: no socket, no storage, and only ever the peer of a real visitor. */
 const BOT_ID = 'practice-partner';
 /** Rounds the partner plays before it leaves, so a forgotten tab cannot keep it. */
 const BOT_ROUNDS = 3;
+/**
+ * How long a visitor waits for a real person before the partner steps in. Long
+ * enough for two people arriving together to meet, short enough that nobody
+ * sits staring at a search box.
+ */
+const PARTNER_WAIT_MS = 4_000;
 const MAX_VIEWERS = 256;
 const PRESENCE = 'presence';
 const MAX_COMMANDS_PER_SECOND = 10;
@@ -148,9 +156,17 @@ export class TicTacToeRoom {
       this.start(socket, player, peer, peer.player, random[0] + 1, random[1] % 2 ? 'X' : 'O', now);
       return;
     }
-    // Nobody real is waiting, so the visitor plays the practice partner rather
-    // than sitting in an empty room. The partner is never a waiting player, so it
-    // cannot pair with itself, block a real match or take a connection slot.
+    // Nobody real is waiting. Wait a moment for a person, then fall back to the
+    // partner, which is never a waiting player itself: it cannot pair with
+    // itself, block a real match or take a connection slot.
+    if (!player.waited) {
+      player.waited = true;
+      player.waitingUntil = now + PARTNER_WAIT_MS;
+      save(socket, player);
+      send(socket, { type: 'waiting', expiresAt: player.waitingUntil });
+      this.broadcastCount();
+      return;
+    }
     const partner: Player = { id: BOT_ID, country: '', windowStart: 0, commands: 0 };
     player.botRounds = 1;
     this.start(socket, player, { player: partner }, partner, 1, 'X', now);
@@ -163,6 +179,8 @@ export class TicTacToeRoom {
     second.match = { peerId: first.id, view: { ...common, mark: other(mark), opponent: first.country } };
     delete first.waitingUntil;
     delete second.waitingUntil;
+    delete first.waited;
+    delete second.waited;
     this.sync(a, first, b, second);
   }
 
