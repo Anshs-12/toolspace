@@ -3,10 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'" />
+    <!-- The one script on this page is the site's own cookieless analytics (public/umami.js): 'self' scripts, and a
+         connection only to Umami's endpoint. Everything else stays blocked. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src https://gateway.umami.is; base-uri 'none'; form-action 'none'" />
     <meta name="robots" content="noindex" />
     <meta name="color-scheme" content="light dark" />
     <title>Page not found · toolspace</title>
+    <meta property="og:title" content="Page not found · toolspace" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <style>
@@ -26,6 +29,20 @@
       p { color: var(--muted); }
       a { display: inline-block; margin-top: 8px; padding: 9px 18px; border-radius: 999px; background: var(--text); color: var(--bg); text-decoration: none; font-weight: 500; }
     </style>
+    <!-- Same analytics as every other page. The allowlist in umami-config.js reports this page's path, so a broken
+         link shows up in the stats; nothing else about the visitor is sent. -->
+    <script src="/umami-config.js" defer></script>
+    <script
+      src="/umami.js"
+      defer
+      data-website-id="bfdd0fe7-099d-43ab-b329-2cee9f21a87f"
+      data-host-url="https://gateway.umami.is"
+      data-domains="toolspace.tech"
+      data-exclude-hash="true"
+      data-exclude-search="true"
+      data-do-not-track="true"
+      data-before-send="toolspaceUmamiBeforeSend"
+    ></script>
   </head>
   <body>
     <main>

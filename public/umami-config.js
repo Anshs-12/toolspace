@@ -18,10 +18,16 @@
 (function () {
   var TOOL_RUN = 'tool-run';
 
+  // The page's own path. Build pages carry a canonical link; the 404 page has none,
+  // because it stands for whatever address was asked for, so there the path is read
+  // from the address bar. Path only, never the query or the fragment, and only if it
+  // looks like a site path, so nothing typed into an address can ride along.
   function staticPath() {
     var link = document.querySelector('link[rel="canonical"]');
     try {
-      return link ? new URL(link.href).pathname : null;
+      if (link) return new URL(link.href).pathname;
+      var path = location.pathname;
+      return /^\/[A-Za-z0-9._\/-]{1,80}$/.test(path) ? path : null;
     } catch (e) {
       return null;
     }
