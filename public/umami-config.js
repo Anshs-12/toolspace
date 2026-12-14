@@ -18,18 +18,19 @@
 (function () {
   var TOOL_RUN = 'tool-run';
 
-  // The page's own path. Build pages carry a canonical link; the 404 page has none,
-  // because it stands for whatever address was asked for, so there the path is read
-  // from the address bar. Path only, never the query or the fragment, and only if it
-  // looks like a site path, so nothing typed into an address can ride along.
+  /** The path every 404 reports, whatever was asked for. */
+  var NOT_FOUND = '/404';
+
+  // The page's own path, from the canonical link the build writes. A 404 has no
+  // canonical link, because it stands for whatever address was asked for, and the
+  // requested path is never sent: every 404 reports the same fixed path instead.
+  // The query and the fragment are never sent either way.
   function staticPath() {
     var link = document.querySelector('link[rel="canonical"]');
     try {
-      if (link) return new URL(link.href).pathname;
-      var path = location.pathname;
-      return /^\/[A-Za-z0-9._\/-]{1,80}$/.test(path) ? path : null;
+      return link ? new URL(link.href).pathname : NOT_FOUND;
     } catch (e) {
-      return null;
+      return NOT_FOUND;
     }
   }
 

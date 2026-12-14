@@ -32,3 +32,12 @@ describe('the 404 page is measured like every other page', () => {
     expect(page).toContain('property="og:title"');
   });
 });
+
+describe('what a 404 sends', () => {
+  const config = readFileSync('public/umami-config.js', 'utf8');
+
+  it('reports one fixed path for every 404, never the requested one', () => {
+    expect(config).toContain("var NOT_FOUND = '/404'");
+    expect(config).not.toContain('location.pathname');
+  });
+});
