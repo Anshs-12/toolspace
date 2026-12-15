@@ -5,7 +5,7 @@ import { pdfPageCount } from '@/lib/pdfMerge';
 import { splitPdf, type SplitMode, type SplitPart } from '@/lib/pdfSplit';
 import { Button } from '@/components/ui/button';
 import { Choice } from './imageShared';
-import { IconButton, StatusLine, downloadFile, formatBytes } from './shared';
+import { LinkInput, IconButton, StatusLine, downloadFile, formatBytes } from './shared';
 import ToolBar from './ToolBar';
 import { useSaved } from './saved';
 import { useToolRun } from '@/lib/analytics';
@@ -129,6 +129,7 @@ export default function SplitPdfTool() {
                 />
               </label>
             </p>
+            <LinkInput onFile={take} hint="Paste a direct link to a PDF." />
             <p className="font-mono text-[11.5px] text-faint">PDF only · read on your device</p>
           </div>
         </div>

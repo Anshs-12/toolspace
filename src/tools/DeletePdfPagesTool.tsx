@@ -6,7 +6,7 @@ import { defaultSlots, organizePdf } from '@/lib/pdfOrganize';
 import { parsePageList } from '@/lib/pdfSplit';
 import { Button } from '@/components/ui/button';
 import { Choice } from './imageShared';
-import { IconButton, StatusLine, downloadFile } from './shared';
+import { LinkInput, IconButton, StatusLine, downloadFile } from './shared';
 import ToolBar from './ToolBar';
 import { useSaved } from './saved';
 import { useToolRun } from '@/lib/analytics';
@@ -119,6 +119,7 @@ export default function DeletePdfPagesTool() {
                 />
               </label>
             </p>
+            <LinkInput onFile={take} hint="Paste a direct link to a PDF." />
             <p className="font-mono text-[11.5px] text-faint">PDF only · read on your device</p>
           </div>
         </div>

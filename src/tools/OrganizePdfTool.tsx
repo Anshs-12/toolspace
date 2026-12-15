@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { pdfPageCount } from '@/lib/pdfMerge';
 import { defaultSlots, duplicateSlot, moveSlot, organizePdf, removeSlot, turnSlot, type Slot } from '@/lib/pdfOrganize';
 import { Button } from '@/components/ui/button';
-import { IconButton, StatusLine, downloadFile } from './shared';
+import { LinkInput, IconButton, StatusLine, downloadFile } from './shared';
 import ToolBar from './ToolBar';
 import { useToolRun } from '@/lib/analytics';
 import { samplePdf } from './pdfSample';
@@ -103,6 +103,7 @@ export default function OrganizePdfTool() {
                 />
               </label>
             </p>
+            <LinkInput onFile={take} hint="Paste a direct link to a PDF." />
             <p className="font-mono text-[11.5px] text-faint">PDF only · read on your device</p>
           </div>
         </div>

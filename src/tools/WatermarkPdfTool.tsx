@@ -5,7 +5,7 @@ import { pdfPageCount } from '@/lib/pdfMerge';
 import { addWatermark, type WatermarkAngle, type WatermarkColour, type WatermarkLayout } from '@/lib/pdfWatermark';
 import { Button } from '@/components/ui/button';
 import { Choice } from './imageShared';
-import { IconButton, StatusLine, downloadFile } from './shared';
+import { LinkInput, IconButton, StatusLine, downloadFile } from './shared';
 import ToolBar from './ToolBar';
 import { useSaved } from './saved';
 import { useToolRun } from '@/lib/analytics';
@@ -165,6 +165,7 @@ export default function WatermarkPdfTool() {
                 />
               </label>
             </p>
+            <LinkInput onFile={take} hint="Paste a direct link to a PDF." />
             <p className="font-mono text-[11.5px] text-faint">PDF only · read on your device</p>
           </div>
         </div>

@@ -5,7 +5,7 @@ import { readPdfInfo } from '@/lib/pdfInfo';
 import { cropBox, cropPdf, emptiesPage, keptSize, type CropMargins } from '@/lib/pdfCrop';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { IconButton, StatusLine, downloadFile } from './shared';
+import { LinkInput, IconButton, StatusLine, downloadFile } from './shared';
 import ToolBar from './ToolBar';
 import { useSaved } from './saved';
 import { useToolRun } from '@/lib/analytics';
@@ -144,6 +144,7 @@ export default function CropPdfTool() {
                 />
               </label>
             </p>
+            <LinkInput onFile={take} hint="Paste a direct link to a PDF." />
             <p className="font-mono text-[11.5px] text-faint">PDF only · read on your device</p>
           </div>
         </div>

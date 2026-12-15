@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { pdfPageTotal } from '@/lib/pdfRender';
 import { stampLines, stampPdf } from '@/lib/pdfHeader';
 import { Button } from '@/components/ui/button';
-import { IconButton, StatusLine, downloadFile } from './shared';
+import { LinkInput, IconButton, StatusLine, downloadFile } from './shared';
 import ToolBar from './ToolBar';
 import { useSaved } from './saved';
 import { useToolRun } from '@/lib/analytics';
@@ -107,6 +107,7 @@ export default function HeaderFooterPdfTool() {
                 />
               </label>
             </p>
+            <LinkInput onFile={take} hint="Paste a direct link to a PDF." />
             <p className="font-mono text-[11.5px] text-faint">PDF only · read on your device</p>
           </div>
         </div>

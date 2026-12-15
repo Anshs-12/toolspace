@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { pdfPageTotal, renderPdfPages, type RenderFormat, type RenderedPage } from '@/lib/pdfRender';
 import { Button } from '@/components/ui/button';
 import { Choice } from './imageShared';
-import { IconButton, StatusLine, downloadFile, formatBytes } from './shared';
+import { LinkInput, IconButton, StatusLine, downloadFile, formatBytes } from './shared';
 import ToolBar from './ToolBar';
 import { useSaved } from './saved';
 import { useToolRun } from '@/lib/analytics';
@@ -132,6 +132,7 @@ export default function PdfToImageTool() {
                 />
               </label>
             </p>
+            <LinkInput onFile={take} hint="Paste a direct link to a PDF." />
             <p className="font-mono text-[11.5px] text-faint">PDF only · drawn on your device</p>
           </div>
         </div>
