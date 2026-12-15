@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Download, FileUp, Hash, RotateCcw, RotateCw, Scissors, Square, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Download, FileUp, Hash, RotateCcw, RotateCw, Scissors, Split, Square, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { defaultSlots, organizePdf, type Slot } from '@/lib/pdfOrganize';
@@ -119,6 +119,8 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
   const [active, setActive] = useState<string | null>(null);
   const [numbering, setNumbering] = useState<Numbering>({ on: false, position: 'bottom-center', start: 1, size: 10 });
   const [showNumbering, setShowNumbering] = useState(false);
+  const [splitMode, setSplitMode] = useState(false);
+  const [splits, setSplits] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -141,6 +143,8 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
       setZoom(1);
       setMarks([]);
       setActive(null);
+      setSplits([]);
+      setSplitMode(false);
     } catch {
       setDoc(null);
       setBytes(null);
@@ -201,6 +205,10 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
 
   const pick = (index: number, event: React.MouseEvent) => {
     setCurrent(index);
+    if (splitMode) {
+      setSplits((was) => (was.includes(index) ? was.filter((i) => i !== index) : [...was, index].sort((a, b) => a - b)));
+      return;
+    }
     setSelected((was) => {
       if (event.shiftKey && anchor !== null) {
         const [from, to] = anchor < index ? [anchor, index] : [index, anchor];
@@ -223,6 +231,32 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
   };
 
   const updateMark = (id: string, patch: Partial<Mark>) => setMarks((was) => was.map((m) => (m.id === id ? { ...m, ...patch } : m)));
+
+  /** The page ranges the split points carve the document into. */
+  const parts = (() => {
+    const bounds = [0, ...splits.map((index) => index + 1).filter((start) => start < slots.length), slots.length];
+    return bounds.slice(0, -1).map((start, i) => ({ start, end: bounds[i + 1]! - 1 }));
+  })();
+
+  const downloadPart = async (start: number, end: number, part: number) => {
+    if (!bytes) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const range = Array.from({ length: end - start + 1 }, (_, i) => start + i);
+      const arranged = await organizePdf(bytes, range.map((index) => slots[index]!));
+      const moved = marks
+        .map((mark) => ({ mark, at: range.indexOf(mark.page) }))
+        .filter((entry) => entry.at >= 0)
+        .map((entry) => ({ ...entry.mark, page: entry.at }));
+      const marked = await applyMarks(arranged, moved);
+      const out = await applyNumbers(marked, numbering);
+      downloadFile(new Blob([out as unknown as BlobPart], { type: 'application/pdf' }), `${fileName.replace(/\.pdf$/i, '')}-part-${part}.pdf`, 'application/pdf');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'That part could not be built');
+    }
+    setBusy(false);
+  };
 
   const extract = async () => {
     if (!bytes || !selected.length) return;
@@ -341,6 +375,16 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
           <Scissors className="size-4" aria-hidden="true" />
           <span className="sr-only">Extract pages</span>
         </Button>
+        <Button
+          variant={splitMode ? 'secondary' : 'ghost'}
+          size="sm"
+          onClick={() => setSplitMode((was) => !was)}
+          disabled={!doc}
+          title="Split the document into parts"
+        >
+          <Split className="size-4" aria-hidden="true" />
+          <span className="sr-only">Split</span>
+        </Button>
         <Button variant="ghost" size="sm" onClick={() => setShowNumbering((was) => !was)} disabled={!doc} title="Number the pages">
           <Hash className="size-4" aria-hidden="true" />
           <span className="sr-only">Page numbers</span>
@@ -352,6 +396,28 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
           </Button>
         </span>
       </div>
+
+      {splitMode && doc && (
+        <div className="border-b bg-muted/40 px-2 py-1.5 text-[13px]">
+          <p className="text-muted-foreground">
+            {splits.length ? 'Click a page to move or remove a split. Each part downloads on its own.' : 'Click the page the first part should end on. Click again to remove the split.'}
+          </p>
+          <ul className="mt-1.5 flex flex-wrap gap-1.5">
+            {parts.map((part, index) => (
+              <li key={`${part.start}-${part.end}`}>
+                <button
+                  type="button"
+                  onClick={() => downloadPart(part.start, part.end, index + 1)}
+                  className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 hover:border-foreground/30"
+                >
+                  <Download className="size-3.5" aria-hidden="true" />
+                  Part {index + 1}: pages {part.start + 1}-{part.end + 1}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {showNumbering && doc && (
         <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-2 py-1.5 text-[13px]">
@@ -484,6 +550,12 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
                       </span>
                       <span className="mt-1 block text-center font-mono text-[11px] tabular-nums text-muted-foreground">{index + 1}</span>
                     </button>
+                    {splits.includes(index) && index < slots.length - 1 && (
+                      <span className="mt-1 flex items-center gap-1 text-[10.5px] text-muted-foreground" aria-label="Split here">
+                        <Scissors className="size-3" aria-hidden="true" />
+                        <span className="h-px flex-1 border-t border-dashed border-foreground/40" />
+                      </span>
+                    )}
                   </li>
                 );
               })}
