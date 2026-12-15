@@ -76,3 +76,28 @@ export async function applyMarks(pdf: Uint8Array, marks: Mark[]): Promise<Uint8A
   }
   return doc.save();
 }
+
+/** Where the page numbers go, and what they start at. */
+export interface Numbering {
+  on: boolean;
+  position: 'bottom-center' | 'bottom-right' | 'top-center';
+  start: number;
+  size: number;
+}
+
+/** Stamps a number on every page of an arranged document. */
+export async function applyNumbers(pdf: Uint8Array, numbering: Numbering): Promise<Uint8Array> {
+  if (!numbering.on) return pdf;
+  const doc = await PDFDocument.load(pdf, { updateMetadata: false });
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  doc.getPages().forEach((page, index) => {
+    const label = String(numbering.start + index);
+    const { width, height } = page.getSize();
+    const size = Math.max(6, numbering.size);
+    const textWidth = font.widthOfTextAtSize(label, size);
+    const x = numbering.position === 'bottom-right' ? width - textWidth - 36 : (width - textWidth) / 2;
+    const y = numbering.position === 'top-center' ? height - size - 24 : 24;
+    page.drawText(label, { x, y, size, font, color: rgb(0.15, 0.15, 0.15) });
+  });
+  return doc.save();
+}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Download, FileUp, RotateCcw, RotateCw, Square, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Download, FileUp, Hash, RotateCcw, RotateCw, Scissors, Square, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { defaultSlots, organizePdf, type Slot } from '@/lib/pdfOrganize';
@@ -7,7 +7,7 @@ import { baseOptions, pdfjs } from '@/lib/pdfRender';
 import { downloadFile } from '@/tools/shared';
 import { samplePdf } from '@/tools/pdfSample';
 import { cn } from '@/lib/utils';
-import { applyMarks, type Mark } from './marks';
+import { applyMarks, applyNumbers, type Mark, type Numbering } from './marks';
 
 /** The operation the page arrived with; the proof ships rotate, delete and reorder. */
 export type PdfOperation = 'rotate' | 'delete' | 'reorder';
@@ -117,6 +117,8 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
   const [zoom, setZoom] = useState(1);
   const [marks, setMarks] = useState<Mark[]>([]);
   const [active, setActive] = useState<string | null>(null);
+  const [numbering, setNumbering] = useState<Numbering>({ on: false, position: 'bottom-center', start: 1, size: 10 });
+  const [showNumbering, setShowNumbering] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -222,13 +224,36 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
 
   const updateMark = (id: string, patch: Partial<Mark>) => setMarks((was) => was.map((m) => (m.id === id ? { ...m, ...patch } : m)));
 
+  const extract = async () => {
+    if (!bytes || !selected.length) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const chosen = selected.slice().sort((a, b) => a - b);
+      const arranged = await organizePdf(bytes, chosen.map((index) => slots[index]!));
+      // Marks follow their pages into the new file
+      const moved = marks
+        .map((mark) => ({ mark, at: chosen.indexOf(mark.page) }))
+        .filter((entry) => entry.at >= 0)
+        .map((entry) => ({ ...entry.mark, page: entry.at }));
+      const marked = await applyMarks(arranged, moved);
+      const out = await applyNumbers(marked, numbering);
+      const label = chosen.length === 1 ? `page-${chosen[0]! + 1}` : `pages-${chosen[0]! + 1}-${chosen[chosen.length - 1]! + 1}`;
+      downloadFile(new Blob([out as unknown as BlobPart], { type: 'application/pdf' }), `${fileName.replace(/\.pdf$/i, '')}-${label}.pdf`, 'application/pdf');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Those pages could not be pulled out');
+    }
+    setBusy(false);
+  };
+
   const download = async () => {
     if (!bytes) return;
     setBusy(true);
     setError(null);
     try {
       const arranged = await organizePdf(bytes, slots);
-      const out = await applyMarks(arranged, marks);
+      const marked = await applyMarks(arranged, marks);
+      const out = await applyNumbers(marked, numbering);
       downloadFile(new Blob([out as unknown as BlobPart], { type: 'application/pdf' }), `${fileName.replace(/\.pdf$/i, '')}-edited.pdf`, 'application/pdf');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'The PDF could not be built');
@@ -312,6 +337,14 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
           <Square className="size-4" aria-hidden="true" />
           <span className="sr-only">Cover an area</span>
         </Button>
+        <Button variant="ghost" size="sm" onClick={extract} disabled={!doc || !selected.length} title="Save the selected pages as their own PDF">
+          <Scissors className="size-4" aria-hidden="true" />
+          <span className="sr-only">Extract pages</span>
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => setShowNumbering((was) => !was)} disabled={!doc} title="Number the pages">
+          <Hash className="size-4" aria-hidden="true" />
+          <span className="sr-only">Page numbers</span>
+        </Button>
         <span className="ml-auto">
           <Button onClick={download} disabled={!doc || busy}>
             <Download className="size-4" aria-hidden="true" />
@@ -319,6 +352,36 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
           </Button>
         </span>
       </div>
+
+      {showNumbering && doc && (
+        <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-2 py-1.5 text-[13px]">
+          <label className="flex items-center gap-1.5">
+            <input type="checkbox" checked={numbering.on} onChange={(event) => setNumbering({ ...numbering, on: event.target.checked })} aria-label="Number the pages" />
+            Number the pages
+          </label>
+          <label className="flex items-center gap-1.5 text-muted-foreground">
+            Where
+            <select
+              value={numbering.position}
+              onChange={(event) => setNumbering({ ...numbering, position: event.target.value as Numbering['position'] })}
+              aria-label="Number position"
+              className="h-8 rounded-md border bg-background px-2 outline-none focus-visible:border-ring"
+            >
+              <option value="bottom-center">Bottom centre</option>
+              <option value="bottom-right">Bottom right</option>
+              <option value="top-center">Top centre</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-1.5 text-muted-foreground">
+            Start at
+            <input type="number" min={1} value={numbering.start} onChange={(event) => setNumbering({ ...numbering, start: Math.max(1, Number(event.target.value) || 1) })} aria-label="First page number" className="h-8 w-16 rounded-md border bg-background px-2 tabular-nums outline-none focus-visible:border-ring" />
+          </label>
+          <label className="flex items-center gap-1.5 text-muted-foreground">
+            Size
+            <input type="number" min={6} max={36} value={numbering.size} onChange={(event) => setNumbering({ ...numbering, size: Math.min(36, Math.max(6, Number(event.target.value) || 10)) })} aria-label="Number size" className="h-8 w-16 rounded-md border bg-background px-2 tabular-nums outline-none focus-visible:border-ring" />
+          </label>
+        </div>
+      )}
 
       {active && marks.some((m) => m.id === active) && (() => {
         const mark = marks.find((m) => m.id === active)!;
@@ -437,6 +500,23 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
                   onClick={(event) => pick(index, event)}
                 >
                   <PageCanvas doc={doc} pageNumber={slot.source} rotation={slot.turn} width={viewerWidth} className="block h-auto w-full" />
+                  {numbering.on && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute tabular-nums"
+                      style={{
+                        color: '#262626',
+                        left: numbering.position === 'bottom-right' ? undefined : '50%',
+                        right: numbering.position === 'bottom-right' ? '6%' : undefined,
+                        transform: numbering.position === 'bottom-right' ? undefined : 'translateX(-50%)',
+                        top: numbering.position === 'top-center' ? '3%' : undefined,
+                        bottom: numbering.position === 'top-center' ? undefined : '3%',
+                        fontSize: numbering.size * (620 / 612),
+                      }}
+                    >
+                      {numbering.start + index}
+                    </span>
+                  )}
                   {marks
                     .filter((mark) => mark.page === index)
                     .map((mark) => (
