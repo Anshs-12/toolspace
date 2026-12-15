@@ -542,7 +542,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
 
   return (
     <div className="overflow-hidden rounded-xl border bg-card">
-      <div className="flex flex-wrap items-center gap-1.5 border-b p-2">
+      <div className="flex flex-nowrap items-center gap-0.5 overflow-x-auto border-b p-2 [&_button]:px-2">
         <input
           ref={input}
           type="file"
@@ -664,7 +664,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
           <FileText className="size-4" aria-hidden="true" />
           <span className="sr-only">Download text</span>
         </Button>
-        <span className="ml-auto">
+        <span className="ml-auto shrink-0 pl-1">
           <Button onClick={download} disabled={!doc || busy}>
             <Download className="size-4" aria-hidden="true" />
             Download PDF
