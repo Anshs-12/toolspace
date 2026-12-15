@@ -93,7 +93,7 @@ function PageCanvas({ doc, pageNumber, rotation, width, className, preview }: { 
     <>
       <canvas ref={ref} className={className} style={{ width, height: height || undefined }} aria-label={`Page ${pageNumber}`} />
       {/* A page whose text has been moved shows the page as it will be saved, not as it arrived. */}
-      {preview && <img src={preview} alt="" className="absolute inset-0 size-full" />}
+      {preview && <img src={preview} alt="" className="pointer-events-none absolute inset-0 size-full" />}
     </>
   );
 }
@@ -1709,7 +1709,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
                         isSelected ? 'border-foreground/40 bg-muted' : 'border-transparent hover:border-foreground/20',
                       )}
                     >
-                      <span className="block overflow-hidden rounded-sm bg-white">
+                      <span className="relative block overflow-hidden rounded-sm bg-white">
                         <PageCanvas doc={doc} pageNumber={slot.source} rotation={slot.turn} width={104} className="block h-auto w-full" preview={linePreviews.get(index)} />
                       </span>
                       <span className="mt-1 block text-center font-mono text-[11px] tabular-nums text-muted-foreground">{index + 1}</span>
