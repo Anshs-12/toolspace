@@ -1,7 +1,7 @@
 import '@/lib/copyFeedback';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { CircleAlert, CircleCheck, Copy, Download, FolderOpen, Trash2, TriangleAlert } from 'lucide-react';
+import { CircleAlert, CircleCheck, Copy, Download, FolderOpen, Link2, Trash2, TriangleAlert } from 'lucide-react';
 import { checkJson, type JsonCheck } from '@/lib/json';
 import { parseJson, scanJson, type JsonScan } from '@/lib/jsonValue';
 import { cn } from '@/lib/utils';
@@ -186,6 +186,92 @@ export function InputActions({
         }}
       />
     </>
+  );
+}
+
+/**
+ * A link field for tools that take a file: paste a direct link to an mp4, webm,
+ * mov, gif, webp, png or jpg and it is fetched straight into this tab as a File,
+ * exactly as if it had been picked from the device. The request goes from the
+ * browser to the site hosting the file, so the file never passes through a server
+ * of ours. Many sites (X and Instagram among them) refuse that read, and then the
+ * only honest answer is to say so and ask for the file instead.
+ */
+export function LinkInput({
+  onFile,
+  hint = 'Paste a direct link to the file (mp4, webm, mov, gif, webp, png, jpg).',
+}: {
+  onFile: (file: File) => void;
+  hint?: string;
+}) {
+  const [value, setValue] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function load(event: React.FormEvent) {
+    event.preventDefault();
+    const raw = value.trim();
+    if (!raw) return;
+    let url: URL;
+    try {
+      url = new URL(raw);
+    } catch {
+      setError('That is not a link. Paste the whole address, starting with https://');
+      return;
+    }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+      setError('Only http and https links can be loaded.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(url.href, { mode: 'cors', credentials: 'omit', redirect: 'follow' });
+      if (!res.ok) {
+        setError(`That link answered ${res.status}. Open it in a tab to check it, then drop the file here.`);
+        return;
+      }
+      const blob = await res.blob();
+      const name = decodeURIComponent(url.pathname.split('/').filter(Boolean).pop() || 'from-link');
+      onFile(new File([blob], name, { type: blob.type }));
+      setValue('');
+    } catch {
+      // A CORS refusal and a dead link both land here, and neither can be told apart from the page
+      setError('That site will not let a page read its file, so the link cannot be loaded here. Open it, save the file, and drop it in instead.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={load} className="flex w-full max-w-[46ch] flex-col gap-1.5">
+      <div className="flex items-center gap-2">
+        <div className="relative min-w-0 flex-1">
+          <Link2 className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <input
+            type="url"
+            value={value}
+            onChange={(e) => {
+              setValue(e.target.value);
+              setError(null);
+            }}
+            placeholder="https://…"
+            aria-label="Link to a file"
+            className="h-9 w-full rounded-lg border bg-background pr-2 pl-8 font-mono text-[13px] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          />
+        </div>
+        <Button type="submit" variant="outline" disabled={busy || !value.trim()}>
+          {busy ? 'Loading…' : 'Load link'}
+        </Button>
+      </div>
+      {error ? (
+        <p role="alert" className="text-left text-[12.5px] text-del">
+          {error}
+        </p>
+      ) : (
+        <p className="text-left text-[12px] text-muted-foreground">{hint} It is fetched straight from that site into this tab.</p>
+      )}
+    </form>
   );
 }
 

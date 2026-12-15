@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { StatusLine } from './shared';
+import { LinkInput, StatusLine } from './shared';
 import { encodeGif, type GifFrame } from '@/lib/gif';
 import { useToolRun } from '@/lib/analytics';
 
@@ -180,6 +180,8 @@ export default function GifTool() {
             aria-label="Choose a video file"
             onChange={(e) => take(e.target.files?.[0])}
           />
+
+          <LinkInput onFile={take} />
         </div>
       ) : (
         <>

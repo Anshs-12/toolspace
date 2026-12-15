@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Check, Lightbulb, Lock, Scale, Search, UserX } from 'lucide-react';
+import { ArrowRight, Check, Lightbulb, Lock, Menu, Scale, Search, UserX } from 'lucide-react';
 import { pageById, REPO_URL, type PageId } from '@/site';
 import { searchPages } from '@/lib/search';
 import { BADGES } from './badges';
@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import SiteHeader from '@/components/SiteHeader';
 import { Footer } from '@/components/Landing';
-import { GROUP_COLORS, Sidebar, TOOL_GROUPS, TOOL_ICONS, TOOL_ONLY_GROUPS, groupOf, type ToolPageId } from '@/components/ToolShell';
+import { GROUP_COLORS, Sidebar, TOOL_GROUPS, TOOL_ICONS, TOOL_ONLY_GROUPS, groupOf, useSidebarOpen, type ToolPageId } from '@/components/ToolShell';
 
 const TOOLS = TOOL_ONLY_GROUPS.flatMap((g) => g.ids.map(pageById));
 
@@ -71,6 +71,7 @@ export const PROMISES = [
 /** The home page: sidebar of tools; popular tools; every tool by category. */
 export default function HomeApp() {
   const { resolved, setChoice: setTheme } = useTheme();
+  const [sidebarOpen, toggleSidebar] = useSidebarOpen();
   const [category, setCategory] = useState('All');
   const [query, setQuery] = useState('');
   const [showMoreBadges, setShowMoreBadges] = useState(false);
@@ -83,10 +84,20 @@ export default function HomeApp() {
   return (
     <TooltipProvider delayDuration={300}>
       <SiteHeader current="home" app resolvedTheme={resolved} onThemeChange={setTheme} />
-      <div className="page-wide tool-shell" data-sidebar="closed">
-        {/* The home page is the full tool list, so its sidebar would only repeat it */}
-        <Sidebar current="home" open={false} />
+      <div className="page-wide tool-shell" data-sidebar={sidebarOpen ? 'open' : 'closed'}>
+        {/* Navigation, not a second catalogue: the top few tools per section, and All tools for the rest */}
+        <Sidebar current="home" open={sidebarOpen} topOnly={3} />
         <main id="top" className="min-w-0 pt-10 pb-16 lg:pl-10" data-clarity-unmask="True">
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-expanded={sidebarOpen}
+            aria-controls="tool-sidebar"
+            aria-label={sidebarOpen ? 'Hide the tools list' : 'Show the tools list'}
+            className="mb-3 hidden size-8 items-center justify-center rounded-md border text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground lg:inline-flex"
+          >
+            <Menu className="size-4" aria-hidden="true" />
+          </button>
           <section className="text-center lg:pt-4">
             <h1 className="text-[clamp(30px,4.6vw,50px)] leading-[1.08] font-semibold tracking-[-0.04em]">
               All the developer tools, in one place.

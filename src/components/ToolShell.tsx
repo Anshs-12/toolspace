@@ -420,7 +420,16 @@ export function useOpenGroups() {
 }
 
 /** Left navigation listing every tool (desktop; on small screens the header menu has them). */
-export function Sidebar({ current, open: sidebarOpen }: { current: PageId; open: boolean }) {
+export function Sidebar({
+  current,
+  open: sidebarOpen,
+  topOnly,
+}: {
+  current: PageId;
+  open: boolean;
+  /** Show only the first few tools of each section, for a page that lists them all anyway. */
+  topOnly?: number;
+}) {
   const ref = useRef<HTMLElement>(null);
   const [open, toggle] = useOpenGroups();
   // The home page's own link sits at the bottom; don't scroll down to it
@@ -448,7 +457,7 @@ export function Sidebar({ current, open: sidebarOpen }: { current: PageId; open:
                 <ChevronDown className={cn('size-3.5 shrink-0 transition-transform', expanded ? '' : '-rotate-90')} aria-hidden="true" />
               </button>
               <div id={panelId} hidden={!expanded} className="mt-1 flex flex-col gap-0.5">
-                {group.ids.map((id) => (
+                {(topOnly ? group.ids.slice(0, topOnly) : group.ids).map((id) => (
                   <SideLink key={id} href={pageById(id).path} active={id === current} Icon={TOOL_ICONS[id]} iconClass={GROUP_COLORS[group.label]?.text}>
                     {pageById(id).name}
                   </SideLink>
@@ -471,10 +480,41 @@ export function Sidebar({ current, open: sidebarOpen }: { current: PageId; open:
 }
 
 /**
+ * Whether the sidebar is open. Open for a first-time visitor, and it stays however
+ * they left it. The first render is always open, so the prerendered HTML and the
+ * browser agree.
+ */
+const SIDEBAR_KEY = 'toolspace-sidebar-open';
+
+export function useSidebarOpen() {
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(SIDEBAR_KEY) === 'closed') setSidebarOpen(false);
+    } catch {
+      // Storage unavailable: open stands
+    }
+  }, []);
+
+  const toggleSidebar = useCallback(() => {
+    setSidebarOpen((wasOpen) => {
+      try {
+        localStorage.setItem(SIDEBAR_KEY, wasOpen ? 'closed' : 'open');
+      } catch {
+        // Storage unavailable: the choice lasts for this page only
+      }
+      return !wasOpen;
+    });
+  }, []);
+
+  return [sidebarOpen, toggleSidebar] as const;
+}
+
+/**
  * App-style layout for a tool: sidebar on the left; on the right a compact
  * heading, the tool, then whatever follows (how-to, FAQ).
  */
-const SIDEBAR_KEY = 'toolspace-sidebar-open';
 
 export default function ToolShell({
   current,
@@ -493,28 +533,7 @@ export default function ToolShell({
   /** Content below the tool. */
   children?: React.ReactNode;
 }) {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-
-  // Open for a first-time visitor, and it stays however they left it. The first
-  // render is always open, so the prerendered HTML and the browser agree.
-  useEffect(() => {
-    try {
-      if (localStorage.getItem(SIDEBAR_KEY) === 'closed') setSidebarOpen(false);
-    } catch {
-      // Storage unavailable: open stands
-    }
-  }, []);
-
-  const toggleSidebar = () => {
-    setSidebarOpen((wasOpen) => {
-      try {
-        localStorage.setItem(SIDEBAR_KEY, wasOpen ? 'closed' : 'open');
-      } catch {
-        // Storage unavailable: the choice lasts for this page only
-      }
-      return !wasOpen;
-    });
-  };
+  const [sidebarOpen, toggleSidebar] = useSidebarOpen();
 
   return (
     <div className="page-wide tool-shell" data-sidebar={sidebarOpen ? 'open' : 'closed'}>
