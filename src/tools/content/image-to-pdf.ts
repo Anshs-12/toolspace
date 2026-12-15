@@ -3,6 +3,7 @@ import type { ToolContent } from '../content';
 const content: ToolContent = {
   h1: 'Image to PDF',
   lede: 'Drop your pictures, put them in the order you want, and download one PDF. A baseline JPEG goes in byte for byte and other images are stored as their exact pixels, so nothing is re-compressed. It all happens in your browser.',
+  editing: 'Pages open here ready to edit: type anywhere, draw freehand, drag a band to highlight, cover an area with white, or drag a line of text that is already on the page. A moved line is moved inside the page, so it stays text and still searches, and Put it back returns it.',
   steps: [
     { title: 'Drop your images', body: 'JPG, PNG or WebP, as many as you like. Each file is read in this tab and never uploaded anywhere.' },
     { title: 'Put the pages in order', body: 'The list is the page order. Move a picture up or down with the arrows, and remove anything you do not want.' },

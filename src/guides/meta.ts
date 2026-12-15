@@ -31,7 +31,7 @@ export const GUIDE_META: Record<GuideId, { h1: string; lede: string; published: 
   },
   'guide-pdf-tools': {
     h1: 'Every PDF tool on toolspace, grouped by the job you have',
-    lede: 'Thirty-four PDF tools that run inside the browser tab: no upload, no account, nothing kept. Here is the whole list, sorted by what you are trying to do.',
+    lede: 'Every PDF job this site does, run inside the browser tab: no upload, no account, nothing kept. Here is the whole list, sorted by what you are trying to do.',
     published: '2026-12-13',
     kind: 'guide',
   },

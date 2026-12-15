@@ -3,6 +3,7 @@ import type { ToolContent } from '../content';
 const content: ToolContent = {
   h1: 'PDF to image',
   lede: 'Turn PDF pages into PNG or JPEG images at the resolution you pick. The pages are drawn in your browser, so the file is never uploaded, and each page is saved as its own image.',
+  editing: 'The page can be edited first: type, draw, highlight, cover an area with white, or drag a line of text. Whatever you change is then redrawn, so the saved file is a picture and its text cannot be selected.',
   steps: [
     { title: 'Drop the PDF', body: 'One file, read on your device. A password-protected file is refused rather than half-read.' },
     { title: 'Pick a resolution and format', body: '96 dpi for a screen, 150 for a document, 200 for print. PNG keeps every pixel exactly; JPEG is much smaller. Every page is drawn.' },

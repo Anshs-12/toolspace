@@ -3,6 +3,7 @@ import type { ToolContent } from '../content';
 const content: ToolContent = {
   h1: 'Add a header and footer to a PDF',
   lede: 'Put a line of text at the top and the bottom of every page, with page numbers if you want them. The text is written into the page, and the file never leaves your device.',
+  editing: 'Pages open here ready to edit: type anywhere, draw freehand, drag a band to highlight, cover an area with white, or drag a line of text that is already on the page. A moved line is moved inside the page, so it stays text and still searches, and Put it back returns it.',
   steps: [
     { title: 'Drop the PDF', body: 'Read on your device, never uploaded.' },
     { title: 'Type the lines', body: 'A header, a footer, or both, at the size you pick. The same line goes on every page of the file you save.' },

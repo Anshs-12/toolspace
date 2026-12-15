@@ -3,6 +3,7 @@ import type { ToolContent } from '../content';
 const content: ToolContent = {
   h1: 'Delete PDF pages',
   lede: 'Remove pages from a PDF, or keep only the ones you want, and save a new file. Pages are copied as they are, so nothing is re-encoded, and it all runs in your browser.',
+  editing: 'Pages open here ready to edit: type anywhere, draw freehand, drag a band to highlight, cover an area with white, or drag a line of text that is already on the page. A moved line is moved inside the page, so it stays text and still searches, and Put it back returns it.',
   steps: [
     { title: 'Drop the PDF', body: 'One file, read on your device. Nothing is uploaded, and a password-protected file is refused rather than half-read.' },
     { title: 'Pick the pages', body: 'Click the pages you want gone; click again to put one back. The download leaves them out and keeps everything else.' },

@@ -3,6 +3,7 @@ import type { ToolContent } from '../content';
 const content: ToolContent = {
   h1: 'Watermark a PDF',
   lede: 'Put a word or a logo on every page: CONFIDENTIAL, DRAFT, a client name, your company mark. Set the size, the colour and how solid it is, once in the middle or repeated across the page. It all runs in your browser.',
+  editing: 'Pages open here ready to edit: type anywhere, draw freehand, drag a band to highlight, cover an area with white, or drag a line of text that is already on the page. A moved line is moved inside the page, so it stays text and still searches, and Put it back returns it.',
   steps: [
     { title: 'Drop the PDF', body: 'One file, read on your device. Nothing is uploaded, and a password-protected file is refused rather than half-read.' },
     { title: 'Write the mark', body: 'Type the words, then set how big the mark is and how faint it sits. Keep it faint so the page still reads underneath.' },

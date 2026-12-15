@@ -3,6 +3,7 @@ import type { ToolContent } from '../content';
 const content: ToolContent = {
   h1: 'Add page numbers to a PDF',
   lede: 'Number a PDF at the corner you choose, in the style you choose, starting from any number. The numbers are drawn into each page, so they print and copy with it. It all runs in your browser.',
+  editing: 'Pages open here ready to edit: type anywhere, draw freehand, drag a band to highlight, cover an area with white, or drag a line of text that is already on the page. A moved line is moved inside the page, so it stays text and still searches, and Put it back returns it.',
   steps: [
     { title: 'Drop the PDF', body: 'One file, read on your device. Nothing is uploaded, and a password-protected file is refused rather than half-read.' },
     { title: 'Pick the spot and the style', body: 'Bottom centre is the usual place. 1 of 5 suits reports, Page 7 suits books, and Start at lets a range carry on counting from where the last file stopped.' },

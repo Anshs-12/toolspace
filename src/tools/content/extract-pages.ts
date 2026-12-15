@@ -3,6 +3,7 @@ import type { ToolContent } from '../content';
 const content: ToolContent = {
   h1: 'Extract pages from a PDF',
   lede: 'Copy the pages you want into a PDF of their own, in the order you list them. The pages are copied, not redrawn, so text stays selectable and the file stays on your device.',
+  editing: 'Pages open here ready to edit: type anywhere, draw freehand, drag a band to highlight, cover an area with white, or drag a line of text that is already on the page. A moved line is moved inside the page, so it stays text and still searches, and Put it back returns it.',
   steps: [
     { title: 'Drop the PDF', body: 'The page count is read on your device.' },
     { title: 'Pick the pages', body: 'Click the pages you want to keep; click again to drop one. They are saved in page order, whatever order you clicked them in.' },

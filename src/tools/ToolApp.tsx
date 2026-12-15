@@ -216,6 +216,7 @@ export default function ToolApp({ page }: { page: PageId }) {
         current={id}
         title={content.h1}
         description={content.lede}
+        editing={content.editing}
         tool={
           workspaceStart ? (
             <ToolErrorBoundary>

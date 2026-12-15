@@ -3,6 +3,7 @@ import type { ToolContent } from '../content';
 const content: ToolContent = {
   h1: 'Turn individual PDF pages',
   lede: 'A scanned page that came out sideways can be turned on its own, without touching the rest of the document. Quarter turns, any page, in your browser.',
+  editing: 'Pages open here ready to edit: type anywhere, draw freehand, drag a band to highlight, cover an area with white, or drag a line of text that is already on the page. A moved line is moved inside the page, so it stays text and still searches, and Put it back returns it.',
   steps: [
     { title: 'Drop the PDF', body: 'The page count is read on your device.' },
     { title: 'Pick the pages', body: 'Click a page to select it, then turn it with the arrows in the toolbar. Select several to turn them together, or none to turn the whole file.' },

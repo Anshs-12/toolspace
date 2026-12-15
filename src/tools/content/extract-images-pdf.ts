@@ -3,6 +3,7 @@ import type { ToolContent } from '../content';
 const content: ToolContent = {
   h1: 'Get the pictures out of a PDF',
   lede: 'Pull the JPEG photos stored inside a PDF back out as separate files, exactly as they were saved in the document. Nothing is re-encoded and nothing is uploaded.',
+  editing: 'The pages can be edited on screen, but this tool saves the pictures inside the file, so edits made here are not in the saved pictures.',
   steps: [
     { title: 'Drop the PDF', body: 'The file is read on your device; the original is never changed.' },
     { title: 'See what is inside', body: 'Every JPEG picture is listed with its size in pixels, its file size and the pages it appears on. Text and vector drawings are not pictures, so they are not in the list.' },

@@ -3,6 +3,7 @@ import type { ToolContent } from '../content';
 const content: ToolContent = {
   h1: 'Split PDF',
   lede: 'Cut one PDF into several files, or pull pages out of it. Split by ranges, every N pages, or one file per page. Pages are copied as they are, so nothing is re-encoded, and it all happens in your browser.',
+  editing: 'Pages open here ready to edit: type anywhere, draw freehand, drag a band to highlight, cover an area with white, or drag a line of text that is already on the page. A moved line is moved inside the page, so it stays text and still searches, and Put it back returns it.',
   steps: [
     { title: 'Drop the PDF', body: 'One file, read on your device. Nothing is uploaded, and a password-protected file is refused rather than half-read.' },
     { title: 'Split where the parts end', body: 'Click the page each part should end on, and click it again to remove that split. Each part is saved on its own, in order.' },

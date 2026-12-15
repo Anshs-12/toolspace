@@ -3,6 +3,7 @@ import type { ToolContent } from '../content';
 const content: ToolContent = {
   h1: 'Organize PDF',
   lede: 'Reorder, turn, duplicate or delete pages of a PDF, then save it as a new file. Pages are copied as they are, so nothing is re-encoded, and it all runs in your browser.',
+  editing: 'Pages open here ready to edit: type anywhere, draw freehand, drag a band to highlight, cover an area with white, or drag a line of text that is already on the page. A moved line is moved inside the page, so it stays text and still searches, and Put it back returns it.',
   steps: [
     { title: 'Drop the PDF', body: 'One file, read on your device. Nothing is uploaded, and a password-protected file is refused rather than half-read.' },
     { title: 'Fix the pages', body: 'Each thumbnail is one page of the result. Move it up or down, turn it a quarter at a time, duplicate it, or delete it. Start over puts everything back.' },

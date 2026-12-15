@@ -3,6 +3,7 @@ import type { ToolContent } from '../content';
 const content: ToolContent = {
   h1: 'Rotate PDF',
   lede: 'Turn pages of a PDF a quarter turn left or right, or upside down, and save a new file. Pages are copied as they are, so nothing is re-encoded, and it runs in your browser.',
+  editing: 'Pages open here ready to edit: type anywhere, draw freehand, drag a band to highlight, cover an area with white, or drag a line of text that is already on the page. A moved line is moved inside the page, so it stays text and still searches, and Put it back returns it.',
   steps: [
     { title: 'Drop the PDF', body: 'One file, read on your device. Nothing is uploaded, and a password-protected file is refused rather than half-read.' },
     { title: 'Pick the turn', body: 'Left or right for a quarter turn, upside down for half. Leave the pages box empty to turn every page, or list the ones to turn, like 2-4, 7.' },

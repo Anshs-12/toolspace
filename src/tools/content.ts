@@ -37,6 +37,8 @@ export const EXAMPLE_JSON = `[
 export interface ToolContent {
   h1: string;
   lede: string;
+  /** What the page can be edited with, for the pages that open the PDF workspace. */
+  editing?: string;
   /** "How it works" steps. */
   steps: { title: string; body: string }[];
   /** Short questions and answers (what people search for). */

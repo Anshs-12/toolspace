@@ -9,7 +9,7 @@ export const SECTION_LANDINGS = {
     group: 'PDF',
     /** What the hero calls the section, and what the count is counted in. */
     label: 'PDF',
-    tagline: 'Merge, split, organise, compress and convert PDFs. The file stays on your device; nothing is uploaded.',
+    tagline: 'Merge, split, organise, compress and convert PDFs, and edit the pages in the same window: type, draw, highlight, cover an area, move a line of text. The file stays on your device; nothing is uploaded.',
     /** Three strongest tools: the first carries the large card. */
     featured: ['merge-pdf', 'split-pdf', 'compress-pdf'],
     /** Which abstract drawing sits in the large card. */

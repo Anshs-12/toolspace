@@ -3,6 +3,7 @@ import type { ToolContent } from '../content';
 const content: ToolContent = {
   h1: 'Change the page size of a PDF',
   lede: 'Put every page on one paper size: A4, Letter, Legal, A3, A5 or a size you type. Each page is scaled to fit, centred, and keeps its own way round, so a mix of portrait and landscape pages still reads the way it did. It all runs in your browser.',
+  editing: 'Pages open here ready to edit: type anywhere, draw freehand, drag a band to highlight, cover an area with white, or drag a line of text that is already on the page. A moved line is moved inside the page, so it stays text and still searches, and Put it back returns it.',
   steps: [
     { title: 'Drop the PDF', body: 'One file, read on your device. Nothing is uploaded, and a password-protected file is refused rather than half-read.' },
     { title: 'Pick the paper', body: 'A4 for most of the world, Letter for the US. Margin leaves a border around the scaled page: 28 points is about a centimetre.' },

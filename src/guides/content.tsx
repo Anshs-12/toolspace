@@ -73,6 +73,13 @@ export const GUIDES: Record<GuideId, Guide> = {
           All of them work the same way: the file is opened, changed and saved inside your browser tab, using a PDF library
           shipped as part of the page. Nothing is uploaded, there is no account, and nothing is kept once the tab is closed.
         </p>
+        <p>
+          The PDF pages also open the file in one workspace, so the job you came for is not the only thing you can do there.
+          Pages open ready to edit: type anywhere, draw freehand, drag a band to highlight, cover an area with white, or drag a
+          line of text that is already on the page. A moved line is moved inside the page, so it stays text and still searches,
+          and Put it back returns it. On the pages that redraw the file, like compress and grayscale, whatever you change is
+          redrawn with the rest of the page, so the saved file is a picture and its text cannot be selected.
+        </p>
         {PDF_HUB.map((group) => (
           <React.Fragment key={group.h}>
             <h2>{group.h}</h2>

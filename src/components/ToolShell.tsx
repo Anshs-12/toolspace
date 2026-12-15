@@ -647,6 +647,7 @@ export default function ToolShell({
   current,
   title,
   description,
+  editing,
   actions,
   tool,
   children,
@@ -654,6 +655,8 @@ export default function ToolShell({
   current: ToolPageId;
   title: string;
   description: React.ReactNode;
+  /** A second line under the description: what the page can be edited with. */
+  editing?: string;
   /** Buttons at the right of the heading. */
   actions?: React.ReactNode;
   tool: React.ReactNode;
@@ -671,6 +674,7 @@ export default function ToolShell({
           <div className="min-w-0" data-clarity-unmask="True">
             <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.025em]">{title}</h1>
             <p className="mt-1 max-w-[80ch] text-[14.5px] text-muted-foreground">{description}</p>
+            {editing && <p className="mt-1 max-w-[80ch] text-[14px] text-muted-foreground">{editing}</p>}
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
