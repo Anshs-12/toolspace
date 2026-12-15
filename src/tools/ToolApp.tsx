@@ -196,8 +196,8 @@ export default function ToolApp({ page }: { page: PageId }) {
         }
       >
         <ToolGuide steps={content.steps} faq={content.faq} example={content.example} mistakes={content.mistakes} related={content.related} sources={content.sources} />
+        <Footer current={page} />
       </ToolShell>
-      <Footer current={page} />
       <Toaster theme={resolved} position="bottom-center" />
     </TooltipProvider>
   );
