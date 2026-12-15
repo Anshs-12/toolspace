@@ -429,9 +429,6 @@ export function useOpenGroups() {
   return [open, toggle, openSection] as const;
 }
 
-/** How many tools the sidebar lists, for the panel's own header. */
-const TOOL_COUNT = TOOL_GROUPS.reduce((n, group) => n + group.ids.length, 0);
-
 /** Left navigation listing every tool (desktop; on small screens the header menu has them). */
 export function Sidebar({
   current,
@@ -569,7 +566,6 @@ export function Sidebar({
         {sidebarOpen && (
           <div className="sidebar-title flex items-baseline gap-2">
             <span className="text-[17px] font-semibold tracking-[-0.015em]">Tools</span>
-            <span className="font-mono text-[11.5px] tabular-nums text-muted-foreground">{TOOL_COUNT}</span>
           </div>
         )}
         <button
