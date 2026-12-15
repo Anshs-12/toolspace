@@ -46,6 +46,7 @@ export type PageId =
   | 'json-tools'
   | 'text-tools'
   | 'encode-tools'
+  | 'formatters-tools'
   | 'case-converter'
   | 'title-case'
   | 'word-counter'
@@ -1514,6 +1515,17 @@ export const PAGES: Page[] = [
     blurb: 'Count, clean and reshape text.',
     priority: 0.7,
     lastmod: '2026-12-15',
+  },
+  {
+    id: 'formatters-tools',
+    path: '/formatters-tools/',
+    title: 'Code formatters - SQL, Python, JS, HTML, CSS | toolspace',
+    description:
+      'Indent SQL, Python, JavaScript, Java, HTML, CSS and XML to one standard, with syntax errors shown by line. Runs in your browser, nothing uploaded.',
+    name: 'Formatter tools',
+    blurb: 'SQL, Python, JS, Java, HTML, CSS and XML, laid out consistently.',
+    priority: 0.7,
+    lastmod: '2026-12-16',
   },
   {
     id: 'encode-tools',

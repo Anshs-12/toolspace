@@ -78,6 +78,17 @@ const VISUALS: Record<string, ReactNode> = {
     </svg>
   ),
 
+  // Code that starts wherever it likes, and the same code stepped into place
+  indent: (
+    <svg viewBox="0 0 220 140" className="h-full w-full" aria-hidden="true" fill="none">
+      <path d="M22 34h62M38 50h46M22 66h66M52 82h34M22 98h54" stroke="currentColor" strokeOpacity="0.3" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M104 70h16" stroke="currentColor" strokeOpacity="0.4" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M114 64l6 6-6 6" stroke="currentColor" strokeOpacity="0.6" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M140 28v84M158 28v84" stroke="currentColor" strokeOpacity="0.16" strokeWidth="1.5" strokeDasharray="2 5" />
+      <path d="M140 34h56M158 50h38M172 66h26M158 82h42M140 98h50" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  ),
+
   // A page, and the tags it carries into a search result
   markup: (
     <svg viewBox="0 0 220 140" className="h-full w-full" aria-hidden="true" fill="none">

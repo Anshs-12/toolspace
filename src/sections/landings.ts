@@ -46,6 +46,15 @@ export const SECTION_LANDINGS = {
     visual: 'transform',
     layout: 'tall' as const,
   },
+  'formatters-tools': {
+    group: 'Formatters',
+    label: 'Formatters',
+    tagline:
+      'Lay code out to one standard: indent SQL, Python, JavaScript, Java, HTML, CSS and XML, and minify the HTML, CSS and XML that ships. The code stays on your device; nothing is uploaded.',
+    featured: ['sql-formatter', 'javascript-beautifier', 'html-beautifier'],
+    visual: 'indent',
+    layout: 'tall' as const,
+  },
   'web-tools': {
     group: 'Web',
     label: 'Web',
