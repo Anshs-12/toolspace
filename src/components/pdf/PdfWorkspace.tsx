@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Download, Droplet, FileText, FileUp, Grid2x2, Hash, PanelTop, RotateCcw, RotateCw, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Download, Droplet, FileText, FileUp, Grid2x2, Hash, Layers, PanelTop, RotateCcw, RotateCw, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { defaultSlots, organizePdf, type Slot } from '@/lib/pdfOrganize';
 import { nUpPdf, type Order } from '@/lib/pdfNup';
 import { rasterizePdf } from '@/lib/pdfRaster';
+import { flattenPdf } from '@/lib/pdfFlatten';
 import { baseOptions, pdfjs } from '@/lib/pdfRender';
 import { downloadFile } from '@/tools/shared';
 import { samplePdf } from '@/tools/pdfSample';
@@ -124,7 +125,7 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
   const [splitMode, setSplitMode] = useState(false);
   const [watermark, setWatermark] = useState<Watermark>({ on: false, text: 'DRAFT', scale: 0.6, opacity: 0.15 });
   const [heads, setHeads] = useState<RunningHeads>({ on: false, header: '', footer: '', size: 9 });
-  const [panel, setPanel] = useState<null | 'watermark' | 'heads' | 'nup' | 'gray'>(null);
+  const [panel, setPanel] = useState<null | 'watermark' | 'heads' | 'nup' | 'gray' | 'flat'>(null);
   const [grayDpi, setGrayDpi] = useState(150);
   const [nup, setNup] = useState<{ per: '2' | '4'; order: Order }>({ per: '2', order: 'straight' });
   const [splits, setSplits] = useState<number[]>([]);
@@ -313,14 +314,23 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
     setBusy(false);
   };
 
-  /** The document as it stands on screen: page order, marks, watermark, heads, numbers. */
-  const buildCurrent = async () => {
-    if (!bytes) throw new Error('No PDF is open');
-    const arranged = await organizePdf(bytes, slots);
+  /**
+   * The document as it stands on screen: page order, marks, watermark, heads, numbers.
+   * Page order is rebuilt by copying pages into a new document, and that copy does not
+   * carry form fields across, so anything that needs the fields works on the source
+   * bytes before they get here.
+   */
+  const buildFrom = async (source: Uint8Array) => {
+    const arranged = await organizePdf(source, slots);
     const marked = await applyMarks(arranged, marks);
     const stamped = await applyWatermark(marked, watermark);
     const headed = await applyRunningHeads(stamped, heads);
     return applyNumbers(headed, numbering);
+  };
+
+  const buildCurrent = async () => {
+    if (!bytes) throw new Error('No PDF is open');
+    return buildFrom(bytes);
   };
 
   const download = async () => {
@@ -365,6 +375,30 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
       downloadFile(new Blob([out as unknown as BlobPart], { type: 'application/pdf' }), `${fileName.replace(/\.pdf$/i, '')}-grey.pdf`, 'application/pdf');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'The PDF could not be turned grey');
+    }
+    setBusy(false);
+  };
+
+  /**
+   * Flatten: the answers written in form fields are drawn into the page and the
+   * fields are removed. Text and pictures are already fixed, so nothing else moves.
+   */
+  const downloadFlat = async () => {
+    if (!bytes) return;
+    setBusy(true);
+    setError(null);
+    try {
+      // The fields live in the source document, not in the rebuilt page order, so flatten
+      // first and lay the result out afterwards.
+      const { bytes: flat, report } = await flattenPdf(bytes);
+      if (!report.fields) {
+        toast('This PDF has no form fields, so there is nothing to flatten');
+      } else {
+        const out = await buildFrom(flat);
+        downloadFile(new Blob([out as unknown as BlobPart], { type: 'application/pdf' }), `${fileName.replace(/\.pdf$/i, '')}-flat.pdf`, 'application/pdf');
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The PDF could not be flattened');
     }
     setBusy(false);
   };
@@ -467,6 +501,10 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
           <PanelTop className="size-4" aria-hidden="true" />
           <span className="sr-only">Header and footer</span>
         </Button>
+        <Button variant={panel === 'flat' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'flat' ? null : 'flat')} disabled={!doc} title="Flatten the form fields">
+          <Layers className="size-4" aria-hidden="true" />
+          <span className="sr-only">Flatten</span>
+        </Button>
         <Button variant={panel === 'gray' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'gray' ? null : 'gray')} disabled={!doc} title="Turn the pages grey">
           <Droplet className="size-4" aria-hidden="true" />
           <span className="sr-only">Greyscale</span>
@@ -526,6 +564,21 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
             Size
             <input type="number" min={6} max={18} value={heads.size} onChange={(event) => setHeads({ ...heads, size: Math.min(18, Math.max(6, Number(event.target.value) || 9)) })} aria-label="Header size" className="h-8 w-16 rounded-md border bg-background px-2 tabular-nums outline-none focus-visible:border-ring" />
           </label>
+        </div>
+      )}
+
+      {panel === 'flat' && doc && (
+        <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-2 py-1.5 text-[13px]">
+          <button
+            type="button"
+            onClick={downloadFlat}
+            disabled={busy}
+            className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 hover:border-foreground/30 disabled:opacity-50"
+          >
+            <Download className="size-3.5" aria-hidden="true" />
+            Download flattened PDF
+          </button>
+          <span className="text-muted-foreground">What is typed in the form fields is drawn into the page and the fields are removed. Text and pictures are untouched.</span>
         </div>
       )}
 
