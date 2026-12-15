@@ -58,7 +58,7 @@ interface SiteHeaderProps {
 }
 
 const SiteHeader: React.FC<SiteHeaderProps> = ({ current, app = false, resolvedTheme, onThemeChange }) => {
-  const [openGroups, toggleGroup] = useOpenGroups();
+  const [openGroup, toggleGroup] = useOpenGroups();
   const [paletteOpen, setPaletteOpen] = useState(false);
   // Filled in after load from GitHub's public API; stays null (no count shown) if it can't be read
   const stars = formatStars(useRepoStars());
@@ -160,7 +160,7 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ current, app = false, resolvedT
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="max-h-[75svh] w-64 overflow-y-auto">
             {TOOL_GROUPS.map((group) => {
-              const expanded = openGroups.has(group.label);
+              const expanded = openGroup === group.label;
               return (
                 <React.Fragment key={group.label}>
                   <DropdownMenuItem

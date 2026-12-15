@@ -319,12 +319,12 @@ const SideLink: React.FC<{
     aria-current={active ? 'page' : undefined}
     {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
     className={cn(
-      'flex min-h-9 items-center gap-2 rounded-lg py-1 pr-2 pl-1.5 text-[15px] transition-colors',
+      'flex min-h-10 items-center gap-2 rounded-lg py-1 pr-2 pl-1.5 text-[15.5px] transition-colors',
       // Selection is colour and weight only: no pill, no bar, so the open section stays one block
       active ? 'font-semibold text-foreground' : 'text-foreground/75 hover:text-foreground',
     )}
   >
-    <Icon className={cn('size-4 shrink-0', iconClass)} aria-hidden="true" />
+    <Icon className={cn('size-[18px] shrink-0', iconClass)} aria-hidden="true" />
     {children}
   </a>
 );
@@ -383,20 +383,20 @@ function defaultOpenGroups(): Set<string> {
 }
 
 /**
- * Which sections are expanded. All of them start closed; a section the visitor
- * opened stays open as they move between pages, because the choice is kept for
- * the session. The first render is always all closed, so the prerendered HTML
- * and the browser agree, and the saved choice is applied once the page is live.
+ * Which section is expanded. None of them start open; the one the visitor opened
+ * stays open as they move between pages, because the choice is kept for the
+ * session. Only one section opens at a time: a section holds up to 34 tools, and
+ * two open at once buries the second one far below the fold. The first render is
+ * always all closed, so the prerendered HTML and the browser agree, and the saved
+ * choice is applied once the page is live.
  */
 export function useOpenGroups() {
-  const [open, setOpen] = useState<Set<string>>(defaultOpenGroups);
+  const [open, setOpen] = useState<string | null>(null);
 
   useEffect(() => {
     try {
-      const saved = JSON.parse(sessionStorage.getItem(OPEN_GROUPS_KEY) ?? '[]') as unknown;
-      const known = new Set(TOOL_GROUPS.map((g) => g.label));
-      const next = new Set(Array.isArray(saved) ? saved.filter((l): l is string => typeof l === 'string' && known.has(l)) : []);
-      setOpen(next);
+      const saved = sessionStorage.getItem(OPEN_GROUPS_KEY);
+      if (saved && TOOL_GROUPS.some((g) => g.label === saved)) setOpen(saved);
     } catch {
       // Storage unavailable: the default stands
     }
@@ -404,11 +404,9 @@ export function useOpenGroups() {
 
   const toggle = useCallback((label: string) => {
     setOpen((previous) => {
-      const next = new Set(previous);
-      if (next.has(label)) next.delete(label);
-      else next.add(label);
+      const next = previous === label ? null : label;
       try {
-        sessionStorage.setItem(OPEN_GROUPS_KEY, JSON.stringify([...next]));
+        sessionStorage.setItem(OPEN_GROUPS_KEY, next ?? '');
       } catch {
         // Storage unavailable: the choice lasts for this page only
       }
@@ -434,13 +432,36 @@ export function Sidebar({
   topOnly?: number;
 }) {
   const ref = useRef<HTMLElement>(null);
+  const headRef = useRef<HTMLDivElement>(null);
   const [open, toggle] = useOpenGroups();
-  // The home page's own link sits at the bottom; don't scroll down to it
-  useSidebarScroll(ref, current !== 'home');
+
+  /**
+   * Open a section at the top of the list. The panel sits below the section's own
+   * header, so if the header is low on screen the tools open off the bottom edge
+   * and the click looks like it did nothing. Scrolling first means the header is
+   * near the top and the tools fill the panel.
+   */
+  const onSectionClick = useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>, label: string) => {
+      const opening = open !== label;
+      toggle(label);
+      if (!opening) return;
+      const scroller = ref.current;
+      if (!scroller) return;
+      const button = event.currentTarget.getBoundingClientRect();
+      const box = scroller.getBoundingClientRect();
+      const head = headRef.current?.offsetHeight ?? 0;
+      const room = box.height - (button.top - box.top);
+      if (room >= Math.min(360, box.height * 0.6)) return;
+      scroller.scrollTo({ top: scroller.scrollTop + button.top - box.top - head - 8, behavior: 'smooth' });
+    },
+    [open, toggle],
+  );
+
   return (
     <aside ref={ref} id="tool-sidebar" className="tool-sidebar" aria-label="Tools" data-clarity-unmask="True" data-open={sidebarOpen}>
       {/* The panel control, the way an app sidebar collapses: a panel icon with its chevron */}
-      <div className="mb-1 flex items-center justify-end">
+      <div ref={headRef} className="sidebar-head mb-2 flex items-center justify-between gap-2 px-2">
         <button
           type="button"
           onClick={onToggle}
@@ -451,31 +472,32 @@ export function Sidebar({
         >
           {sidebarOpen ? <PanelLeftClose className="size-4" aria-hidden="true" /> : <PanelLeftOpen className="size-4" aria-hidden="true" />}
         </button>
+        <span className="order-first font-mono text-[12px] tracking-[0.08em] text-muted-foreground uppercase">tools</span>
       </div>
       <nav className="flex flex-col gap-2" aria-label="Tools">
         {TOOL_GROUPS.map((group) => {
-          const expanded = open.has(group.label);
+          const expanded = open === group.label;
           const panelId = `sidebar-group-${group.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
           return (
             <div key={group.label} className="sidebar-group" data-open={expanded}>
               <button
                 type="button"
-                onClick={() => toggle(group.label)}
+                onClick={(event) => onSectionClick(event, group.label)}
                 aria-expanded={expanded}
                 aria-controls={panelId}
                 className={cn(
-                  'group flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 font-mono text-[12.5px] font-semibold transition-colors',
+                  'group flex w-full items-center gap-2 rounded-lg px-2.5 py-2 font-mono text-[13.5px] font-semibold transition-colors',
                   // An open section keeps its own tint; only a closed one lights up under the pointer
                   expanded ? 'text-foreground' : 'text-foreground/80 hover:bg-muted/60 hover:text-foreground',
                 )}
               >
                 {(() => {
                   const GroupIcon = GROUP_ICONS[group.label] ?? LayoutGrid;
-                  return <GroupIcon className={cn('group-icon size-3.5 shrink-0', GROUP_COLORS[group.label]?.text)} aria-hidden="true" />;
+                  return <GroupIcon className={cn('group-icon size-4 shrink-0', GROUP_COLORS[group.label]?.text)} aria-hidden="true" />;
                 })()}
                 <span className="flex-1 text-left">{group.label.toLowerCase()}</span>
                 <ChevronDown
-                  className={cn('size-3.5 shrink-0 transition-transform duration-[180ms]', expanded && 'rotate-180')}
+                  className={cn('size-4 shrink-0 transition-transform duration-[180ms]', expanded && 'rotate-180')}
                   aria-hidden="true"
                 />
               </button>
