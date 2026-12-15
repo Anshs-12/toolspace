@@ -5,8 +5,8 @@ const content: ToolContent = {
   lede: 'Drop your PDFs, put them in the order you want, and download one file. Pages are copied across as they are, so nothing is re-encoded or flattened, and the merge happens in your browser.',
   steps: [
     { title: 'Drop the PDFs', body: 'One file or many, up to 100 MB each. They are read on your device; nothing is uploaded.' },
-    { title: 'Set the order', body: 'The list is the page order of the result. Move a file up or down, or remove it, and the merged file is rebuilt.' },
-    { title: 'Download the merged PDF', body: 'The page count and file size show above the list. One click saves merged.pdf, and the originals are left untouched.' },
+    { title: 'Set the order', body: 'The list is the page order of the result: this document first, then the files under it. Move a file up or down, or remove it, then Merge.' },
+    { title: 'Download the merged PDF', body: 'Merging replaces what is on screen with the joined file, and Download PDF saves it. The originals are left untouched.' },
   ],
   faq: [
     { q: 'Can I change the order the PDFs are joined in?', a: 'Yes. Drop the files, then drag the rows into the order you want; the list is the order the pages land in. Each row also has a remove button, so a file added by mistake comes back out without starting over.' },
