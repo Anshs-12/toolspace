@@ -5,7 +5,7 @@ const content: ToolContent = {
   lede: 'Remove pages from a PDF, or keep only the ones you want, and save a new file. Pages are copied as they are, so nothing is re-encoded, and it all runs in your browser.',
   steps: [
     { title: 'Drop the PDF', body: 'One file, read on your device. Nothing is uploaded, and a password-protected file is refused rather than half-read.' },
-    { title: 'Type the pages', body: 'Delete these pages removes them; Keep only these pages does the opposite. Ranges work: 2, 5-7. The line under the box says how many pages are left.' },
+    { title: 'Pick the pages', body: 'Click the pages you want gone; click again to put one back. The download leaves them out and keeps everything else.' },
     { title: 'Save the PDF', body: 'One click builds a new file named after the original with "-edited" added. The file you dropped is never changed.' },
   ],
   faq: [

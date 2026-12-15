@@ -5,7 +5,7 @@ const content: ToolContent = {
   lede: 'Copy the pages you want into a PDF of their own, in the order you list them. The pages are copied, not redrawn, so text stays selectable and the file stays on your device.',
   steps: [
     { title: 'Drop the PDF', body: 'The page count is read on your device.' },
-    { title: 'List the pages', body: '2-4, 7 takes a range and single pages; 3, 1 puts page 3 first in the new file. Leave it empty to copy all of them.' },
+    { title: 'Pick the pages', body: 'Click the pages you want to keep; click again to drop one. They are saved in page order, whatever order you clicked them in.' },
     { title: 'Save the copy', body: 'The new file is named after the original with "-pages" added, and the original is untouched.' },
   ],
   faq: [

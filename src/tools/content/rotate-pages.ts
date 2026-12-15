@@ -5,7 +5,7 @@ const content: ToolContent = {
   lede: 'A scanned page that came out sideways can be turned on its own, without touching the rest of the document. Quarter turns, any page, in your browser.',
   steps: [
     { title: 'Drop the PDF', body: 'The page count is read on your device.' },
-    { title: 'Name the pages', body: 'One page, a range or a list: 1, 4-6. Leave it empty to turn every page.' },
+    { title: 'Pick the pages', body: 'Click a page to select it, then turn it with the arrows in the toolbar. Select several to turn them together, or none to turn the whole file.' },
     { title: 'Save the copy', body: 'The pages are turned and saved with "-rotated" added. A page that was already turned adds to its angle rather than starting again.' },
   ],
   faq: [

@@ -5,8 +5,8 @@ const content: ToolContent = {
   lede: 'Turn every page of a colour PDF grey, ready for a mono printer or a smaller scan. Each page is redrawn in grey in your browser, and nothing is uploaded.',
   steps: [
     { title: 'Drop the PDF', body: 'The file is read on your device; the original is never changed.' },
-    { title: 'Pick a resolution', body: '120 dpi is fine for reading on screen, 150 dpi for normal print, 200 dpi when small print has to stay sharp.' },
-    { title: 'Save the grey PDF', body: 'Every page is redrawn in grey and written into a new PDF with "-grey" added to the name, and the size change is shown first.' },
+    { title: 'Pick a resolution', body: '72 dpi makes the smallest file and is fine for reading on screen, 150 dpi for normal print, 200 dpi when small print has to stay sharp.' },
+    { title: 'Save the grey PDF', body: 'Every page is redrawn in grey and written into a new PDF with "-grey" added to the name. The text stops being selectable, because the page is now a picture.' },
   ],
   faq: [
     { q: 'How do I make a PDF black and white?', a: 'Drop it, choose a resolution, and save. Each page is drawn again with every pixel turned to its brightness, so colours become shades of grey.' },

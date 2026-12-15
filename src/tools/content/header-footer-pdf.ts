@@ -5,8 +5,8 @@ const content: ToolContent = {
   lede: 'Put a line of text at the top and the bottom of every page, with page numbers if you want them. The text is written into the page, and the file never leaves your device.',
   steps: [
     { title: 'Drop the PDF', body: 'Read on your device, never uploaded.' },
-    { title: 'Type the lines', body: 'A header, a footer, or both. {page} and {pages} become the page number and the total, so "Draft of {page} of {pages}" fills itself in on every page.' },
-    { title: 'Save the PDF', body: 'The text is added to every page in the margin you choose, and the file is saved with "-headers" added to its name.' },
+    { title: 'Type the lines', body: 'A header, a footer, or both, at the size you pick. The same line goes on every page of the file you save.' },
+    { title: 'Save the PDF', body: 'The text is added to every page in the margin, and the file is saved with "-headers" added to its name.' },
   ],
   faq: [
     { q: 'How do I add page numbers to a PDF?', a: 'Tick Page numbers and leave the footer empty if you want nothing else. Every page gets "Page 3 of 12" in the footer, centred.' },

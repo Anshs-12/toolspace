@@ -5,8 +5,8 @@ const content: ToolContent = {
   lede: 'Cut one PDF into several files, or pull pages out of it. Split by ranges, every N pages, or one file per page. Pages are copied as they are, so nothing is re-encoded, and it all happens in your browser.',
   steps: [
     { title: 'Drop the PDF', body: 'One file, read on your device. Nothing is uploaded, and a password-protected file is refused rather than half-read.' },
-    { title: 'Choose how to split', body: 'Ranges gives one file per part you type. Every N pages cuts it into equal chunks. Single pages gives one file per page. Extract keeps the pages you list in one file.' },
-    { title: 'Download the files', body: 'Each part is listed with its page count and size. Save them one at a time, or use Download all, which saves them in order.' },
+    { title: 'Split where the parts end', body: 'Click the page each part should end on, and click it again to remove that split. Each part is saved on its own, in order.' },
+    { title: 'Download the files', body: 'Each part is listed with its page range. Save them one at a time from that list.' },
   ],
   faq: [
     { q: 'How do I split a PDF into separate files?', a: 'Drop the PDF, pick Ranges and type the parts you want, like 1-3, 4-6. Each comma-separated part becomes its own file. Choose Single pages if you want a file per page with no typing.' },

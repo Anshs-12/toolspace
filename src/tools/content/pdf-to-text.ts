@@ -5,8 +5,8 @@ const content: ToolContent = {
   lede: 'Copy the text out of a PDF, or save it as a .txt file. Choose the pages, keep the line breaks or run each page together. The file is read in your browser, so nothing is uploaded.',
   steps: [
     { title: 'Drop the PDF', body: 'One file, read on your device. A password-protected file is refused rather than half-read.' },
-    { title: 'Pick the pages and the shape', body: 'Leave the page list empty for all of them. Keep line breaks for prose, or run each page into one line for text you will paste into a spreadsheet.' },
-    { title: 'Copy or save', body: 'Copy the text, or download a .txt named after the original. The PDF itself is never changed.' },
+    { title: 'Read every page', body: 'The text of every page is read in page order. Scans with no text layer come out empty, because there is nothing to read.' },
+    { title: 'Copy or save', body: 'Download a .txt named after the original. The PDF itself is never changed.' },
   ],
   faq: [
     { q: 'Can I save the text as a .txt file?', a: 'Yes. The text appears in the box as it is read, and Download saves it as a plain text file you can open in Notepad, TextEdit or any editor. Copy takes the same text to the clipboard, which is quicker when you only need a paragraph.' },

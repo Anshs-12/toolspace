@@ -5,7 +5,7 @@ const content: ToolContent = {
   lede: 'Turn PDF pages into PNG or JPEG images at the resolution you pick. The pages are drawn in your browser, so the file is never uploaded, and each page is saved as its own image.',
   steps: [
     { title: 'Drop the PDF', body: 'One file, read on your device. A password-protected file is refused rather than half-read.' },
-    { title: 'Pick a resolution and format', body: '96 dpi for a screen, 150 for a document, 300 for print. PNG keeps every pixel exactly; JPEG is much smaller. List pages like 1-3, 7 or leave it empty for all of them.' },
+    { title: 'Pick a resolution and format', body: '96 dpi for a screen, 150 for a document, 200 for print. PNG keeps every pixel exactly; JPEG is much smaller. Every page is drawn.' },
     { title: 'Render and download', body: 'Each page is drawn on a canvas and saved as its own image, named after the PDF and the page number. Save them one at a time or all at once.' },
   ],
   faq: [
