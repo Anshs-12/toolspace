@@ -111,7 +111,20 @@ function MarkBox({ mark, selected, onSelect, onChange }: { mark: Mark; selected:
  * operations act on those pages in place. Nothing is written until Download.
  */
 /** What the page arrives with open: the operation, or one of the actions in the toolbar. */
-export type WorkspaceStart = PdfOperation | 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge';
+export type WorkspaceStart =
+  | PdfOperation
+  | 'nup'
+  | 'gray'
+  | 'flat'
+  | 'resize'
+  | 'img'
+  | 'merge'
+  | 'watermark'
+  | 'heads'
+  | 'split'
+  | 'numbers'
+  | 'text'
+  | 'extract';
 
 export default function PdfWorkspace({ operation = 'rotate', startWith }: { operation?: PdfOperation; startWith?: WorkspaceStart }) {
   const [doc, setDoc] = useState<Doc | null>(null);
@@ -126,12 +139,14 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
   const [marks, setMarks] = useState<Mark[]>([]);
   const [active, setActive] = useState<string | null>(null);
   const [numbering, setNumbering] = useState<Numbering>({ on: false, position: 'bottom-center', start: 1, size: 10 });
-  const [showNumbering, setShowNumbering] = useState(false);
-  const [splitMode, setSplitMode] = useState(false);
+  const [showNumbering, setShowNumbering] = useState(startWith === 'numbers');
+  const [splitMode, setSplitMode] = useState(startWith === 'split');
   const [watermark, setWatermark] = useState<Watermark>({ on: false, text: 'DRAFT', scale: 0.6, opacity: 0.15 });
   const [heads, setHeads] = useState<RunningHeads>({ on: false, header: '', footer: '', size: 9 });
-  const [panel, setPanel] = useState<null | 'watermark' | 'heads' | 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge'>(
-    startWith && ['nup', 'gray', 'flat', 'resize', 'img', 'merge'].includes(startWith) ? (startWith as 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge') : null,
+  const [panel, setPanel] = useState<null | 'watermark' | 'heads' | 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge' | 'text' | 'extract'>(
+    startWith && ['nup', 'gray', 'flat', 'resize', 'img', 'merge', 'watermark', 'heads', 'text', 'extract'].includes(startWith)
+      ? (startWith as 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge' | 'watermark' | 'heads' | 'text' | 'extract')
+      : null,
   );
   const [merging, setMerging] = useState(false);
   const [grayDpi, setGrayDpi] = useState(150);
@@ -165,14 +180,15 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
       setMarks([]);
       setActive(null);
       setSplits([]);
-      setSplitMode(false);
+      // The page may have arrived in split mode; opening a document keeps that.
+      setSplitMode(startWith === 'split');
     } catch {
       setDoc(null);
       setBytes(null);
       setError('That file is password-protected or not a PDF');
     }
     setBusy(false);
-  }, []);
+  }, [startWith]);
 
   const change = useCallback((next: Slot[]) => {
     setSlots((was) => {
@@ -547,7 +563,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
           <Square className="size-4" aria-hidden="true" />
           <span className="sr-only">Cover an area</span>
         </Button>
-        <Button variant="ghost" size="sm" onClick={extract} disabled={!doc || !selected.length} title="Save the selected pages as their own PDF">
+        <Button variant={panel === 'extract' ? 'secondary' : 'ghost'} size="sm" onClick={selected.length ? extract : () => setPanel(panel === 'extract' ? null : 'extract')} disabled={!doc} title="Save the selected pages as their own PDF">
           <Scissors className="size-4" aria-hidden="true" />
           <span className="sr-only">Extract pages</span>
         </Button>
@@ -597,7 +613,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
           <Hash className="size-4" aria-hidden="true" />
           <span className="sr-only">Page numbers</span>
         </Button>
-        <Button variant="ghost" size="sm" onClick={downloadText} disabled={!doc} title="Download the text of the pages">
+        <Button variant={panel === 'text' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'text' ? null : 'text')} disabled={!doc} title="Download the text of the pages">
           <FileText className="size-4" aria-hidden="true" />
           <span className="sr-only">Download text</span>
         </Button>
@@ -644,6 +660,31 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
             Size
             <input type="number" min={6} max={18} value={heads.size} onChange={(event) => setHeads({ ...heads, size: Math.min(18, Math.max(6, Number(event.target.value) || 9)) })} aria-label="Header size" className="h-8 w-16 rounded-md border bg-background px-2 tabular-nums outline-none focus-visible:border-ring" />
           </label>
+        </div>
+      )}
+
+      {panel === 'text' && doc && (
+        <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-2 py-1.5 text-[13px]">
+          <button
+            type="button"
+            onClick={downloadText}
+            disabled={busy}
+            className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 hover:border-foreground/30 disabled:opacity-50"
+          >
+            <Download className="size-3.5" aria-hidden="true" />
+            Download the text
+          </button>
+          <span className="text-muted-foreground">Every page's text is read from the file and saved as a plain .txt, in page order. Scans with no text layer come out empty.</span>
+        </div>
+      )}
+
+      {panel === 'extract' && doc && (
+        <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-2 py-1.5 text-[13px]">
+          <span className="text-muted-foreground">
+            {selected.length
+              ? `${selected.length} page${selected.length === 1 ? '' : 's'} picked. Extract pages in the toolbar saves just those.`
+              : 'Click the pages you want to keep, then Extract pages in the toolbar saves them as their own PDF.'}
+          </span>
         </div>
       )}
 

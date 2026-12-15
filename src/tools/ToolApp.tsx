@@ -17,8 +17,25 @@ import PdfWorkspace, { type WorkspaceStart } from '@/components/pdf/PdfWorkspace
  */
 const WORKSPACE_PAGES: Partial<Record<ToolId, WorkspaceStart>> = {
   'merge-pdf': 'merge',
+  'split-pdf': 'split',
+  'organize-pdf': 'reorder',
+  'delete-pdf-pages': 'delete',
+  'add-page-numbers': 'numbers',
+  'header-footer-pdf': 'heads',
+  'watermark-pdf': 'watermark',
+  'resize-pdf': 'resize',
   'grayscale-pdf': 'gray',
+  'pdf-to-text': 'text',
+  'rotate-pdf': 'rotate',
+  'rotate-pages': 'rotate',
+  'pdf-to-image': 'img',
+  'flatten-pdf': 'flat',
+  'n-up-pdf': 'nup',
+  'extract-pages': 'extract',
 };
+
+/** Rotate, delete and reorder are the workspace's own modes; the rest open a row. */
+const WORKSPACE_MODES = new Set<WorkspaceStart>(['rotate', 'delete', 'reorder']);
 
 /*
  * One import per tool, held as a function so the page's own tool can be asked for
@@ -199,7 +216,7 @@ export default function ToolApp({ page }: { page: PageId }) {
           workspaceStart ? (
             <ToolErrorBoundary>
               <Suspense fallback={<div className="grid min-h-[480px] place-items-center text-sm text-muted-foreground">Loading…</div>}>
-                <PdfWorkspace startWith={workspaceStart} />
+                {WORKSPACE_MODES.has(workspaceStart) ? <PdfWorkspace operation={workspaceStart as 'rotate' | 'delete' | 'reorder'} /> : <PdfWorkspace startWith={workspaceStart} />}
               </Suspense>
             </ToolErrorBoundary>
           ) : (
