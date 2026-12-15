@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Crop, Download, Droplet, FileArchive, FileImage, FilePlus2, FileText, FileUp, Files, Grid2x2, Highlighter, ImagePlus, Images, Pencil, Hash, Layers, PanelTop, RotateCcw, RotateCw, Scaling, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Crop, Download, Droplet, FileArchive, FileImage, FilePlus2, FileText, FileUp, Files, Grid2x2, Highlighter, ImagePlus, Images, Move as MoveIcon, Pencil, Hash, Layers, PanelTop, RotateCcw, RotateCw, Scaling, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { defaultSlots, organizePdf, type Slot } from '@/lib/pdfOrganize';
@@ -17,17 +17,48 @@ import { downloadFile } from '@/tools/shared';
 import { samplePdf } from '@/tools/pdfSample';
 import { cn } from '@/lib/utils';
 import { applyMarks, applyNumbers, applyRunningHeads, applyWatermark, type Mark, type Numbering, type RunningHeads, type Watermark } from './marks';
+import { moveTextInPdf, type TextMove } from '@/lib/pdfMoveText';
 
 /** The operation the page arrived with; the proof ships rotate, delete and reorder. */
 export type PdfOperation = 'rotate' | 'delete' | 'reorder';
 
 type Doc = import('pdfjs-dist').PDFDocumentProxy;
 
+/** A line of text that is already on the page, where the page itself puts it. */
+interface LineItem {
+  str: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** A page's lines, and the viewport that turns its points into places on screen. */
+interface LineSheet {
+  items: LineItem[];
+  unit: import('pdfjs-dist').PageViewport;
+}
+
+/** A line the user picked up and dropped somewhere else. */
+interface LineMove extends TextMove {
+  id: string;
+  label: string;
+}
+
+/** "12 points right and 30 points up", for the row that names the move. */
+function describeLineMove(move: TextMove): string {
+  const across = Math.round(move.dx);
+  const down = Math.round(move.dy);
+  if (!across && !down) return 'Drag it to where it should go.';
+  const parts = [across ? `${Math.abs(across)} points ${across > 0 ? 'right' : 'left'}` : '', down ? `${Math.abs(down)} points ${down > 0 ? 'up' : 'down'}` : ''];
+  return `Moved ${parts.filter(Boolean).join(' and ')}.`;
+}
+
 /**
  * One page of a document, drawn by pdf.js. The rotation is the page's own turn plus
  * whatever the workspace has applied, so a turned page shows turned at once.
  */
-function PageCanvas({ doc, pageNumber, rotation, width, className }: { doc: Doc; pageNumber: number; rotation: number; width: number; className?: string }) {
+function PageCanvas({ doc, pageNumber, rotation, width, className, preview }: { doc: Doc; pageNumber: number; rotation: number; width: number; className?: string; preview?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [height, setHeight] = useState(0);
 
@@ -58,7 +89,13 @@ function PageCanvas({ doc, pageNumber, rotation, width, className }: { doc: Doc;
     };
   }, [doc, pageNumber, rotation, width]);
 
-  return <canvas ref={ref} className={className} style={{ width, height: height || undefined }} aria-label={`Page ${pageNumber}`} />;
+  return (
+    <>
+      <canvas ref={ref} className={className} style={{ width, height: height || undefined }} aria-label={`Page ${pageNumber}`} />
+      {/* A page whose text has been moved shows the page as it will be saved, not as it arrived. */}
+      {preview && <img src={preview} alt="" className="absolute inset-0 size-full" />}
+    </>
+  );
 }
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -178,10 +215,17 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
   const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [building, setBuilding] = useState(false);
   /** What a click or drag on a page does: pick pages, or draw on them. */
-  const [tool, setTool] = useState<'select' | 'type' | 'ink' | 'highlight'>('select');
+  const [tool, setTool] = useState<'select' | 'type' | 'ink' | 'highlight' | 'move'>('select');
   const [inkColor, setInkColor] = useState('#111111');
   const [inkWidth, setInkWidth] = useState(2);
   const stroke = useRef<{ page: number; points: { x: number; y: number }[] } | null>(null);
+  /** Lines already on the page, read when the move tool opens; and the ones dragged so far. */
+  const [lineSheets, setLineSheets] = useState<Map<number, LineSheet>>(new Map());
+  const [lineMoves, setLineMoves] = useState<LineMove[]>([]);
+  /** Pages drawn from the document as it will be saved, once a line has been moved on them. */
+  const [linePreviews, setLinePreviews] = useState<Map<number, string>>(new Map());
+  const [activeLine, setActiveLine] = useState<string | null>(null);
+  const lineDrag = useRef<{ id: string; vx: number; vy: number; scale: number; unit: import('pdfjs-dist').PageViewport; rect: DOMRect } | null>(null);
   const [strokePoints, setStrokePoints] = useState<{ x: number; y: number }[]>([]);
   const [grayDpi, setGrayDpi] = useState(150);
   const [sheet, setSheet] = useState<SheetName>('a4');
@@ -291,6 +335,162 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
     setAnchor(index);
   };
 
+  /**
+   * The lines of text already on each page, read when the move tool opens. A page
+   * whose text will not read simply has nothing to pick up.
+   */
+  useEffect(() => {
+    if (tool !== 'move' || !doc) return;
+    let cancelled = false;
+    (async () => {
+      const sheets = new Map<number, LineSheet>();
+      for (let index = 0; index < slots.length; index++) {
+        try {
+          const page = await doc.getPage(slots[index]!.source);
+          const unit = page.getViewport({ scale: 1, rotation: slots[index]!.turn });
+          const content = await page.getTextContent();
+          const items: LineItem[] = [];
+          for (const item of content.items) {
+            if (!('str' in item) || !item.str.trim()) continue;
+            const [, , c, d, x, y] = item.transform;
+            items.push({ str: item.str, x, y, width: item.width, height: item.height || Math.hypot(c, d) });
+          }
+          sheets.set(index, { items, unit });
+          page.cleanup();
+        } catch {
+          // Nothing to pick up on this page
+        }
+      }
+      if (!cancelled) setLineSheets(sheets);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [tool, doc, slots]);
+
+  /**
+   * A moved line is drawn onto the page itself on download, so the page is redrawn
+   * from the file that download would build. What is on screen is what the file gets.
+   */
+  useEffect(() => {
+    if (!bytes || !doc || !lineMoves.length) {
+      setLinePreviews((was) => (was.size ? new Map() : was));
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const moved = lineMoves.filter((move) => Math.abs(move.dx) > 0.01 || Math.abs(move.dy) > 0.01);
+      const pages = [...new Set(moved.map((move) => move.page))];
+      const next = new Map<number, string>();
+      const lib = await pdfjs();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      for (const page of pages) {
+        try {
+          const out = await moveTextInPdf(
+            bytes,
+            moved.filter((move) => move.page === page).map((move) => ({ page, x: move.x, y: move.y, width: move.width, height: move.height, dx: move.dx, dy: move.dy })),
+          );
+          const task = lib.getDocument({ data: out.slice(), ...baseOptions() });
+          const opened = await task.promise;
+          const drawn = await opened.getPage(slots[page]!.source);
+          const scale = (620 * zoom * dpr) / drawn.getViewport({ scale: 1, rotation: slots[page]!.turn }).width;
+          const viewport = drawn.getViewport({ scale, rotation: slots[page]!.turn });
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(viewport.width));
+          canvas.height = Math.max(1, Math.round(viewport.height));
+          const context = canvas.getContext('2d');
+          if (!context) continue;
+          context.fillStyle = '#ffffff';
+          context.fillRect(0, 0, canvas.width, canvas.height);
+          await drawn.render({ canvas, canvasContext: context, viewport }).promise;
+          next.set(page, canvas.toDataURL('image/png'));
+          drawn.cleanup();
+          void task.destroy();
+        } catch {
+          // The page keeps the drawing it arrived with
+        }
+      }
+      if (!cancelled) setLinePreviews(next);
+    }, 220);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [bytes, doc, lineMoves, slots, zoom]);
+
+  /** The line of text under a point on a page, with the box it covers on screen. */
+  const lineUnder = (index: number, rect: DOMRect, clientX: number, clientY: number) => {
+    const sheet = lineSheets.get(index);
+    if (!sheet) return null;
+    const scale = rect.width / sheet.unit.width;
+    const px = clientX - rect.left;
+    const py = clientY - rect.top;
+    let best: { item: LineItem; left: number; top: number; right: number; bottom: number } | null = null;
+    let nearest = 6;
+    for (const item of sheet.items) {
+      const [ax, ay] = sheet.unit.convertToViewportPoint(item.x, item.y + item.height);
+      const [bx, by] = sheet.unit.convertToViewportPoint(item.x + item.width, item.y);
+      const left = Math.min(ax, bx) * scale;
+      const right = Math.max(ax, bx) * scale;
+      const top = Math.min(ay, by) * scale;
+      const bottom = Math.max(ay, by) * scale;
+      const distance = Math.hypot(Math.max(left - px, 0, px - right), Math.max(top - py, 0, py - bottom));
+      if (distance <= nearest) {
+        nearest = distance;
+        best = { item, left, top, right, bottom };
+      }
+    }
+    return best;
+  };
+
+  const startLineMove = (index: number, event: React.PointerEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const found = lineUnder(index, rect, event.clientX, event.clientY);
+    if (!found) {
+      setActiveLine(null);
+      return;
+    }
+    const sheet = lineSheets.get(index)!;
+    const scale = rect.width / sheet.unit.width;
+    event.stopPropagation();
+    const move: LineMove = {
+      id: `line-${Date.now()}`,
+      page: index,
+      x: found.item.x,
+      y: found.item.y,
+      width: Math.max(1, found.item.width),
+      height: Math.max(1, found.item.height),
+      dx: 0,
+      dy: 0,
+      label: found.item.str.trim().slice(0, 60),
+    };
+    setLineMoves((was) => [...was, move]);
+    setActive(null);
+    // The row that names the line is added on release: adding it mid-drag would shift
+    // the page under the pointer and spoil the distance the drag is measuring.
+    lineDrag.current = { id: move.id, vx: (event.clientX - rect.left) / scale, vy: (event.clientY - rect.top) / scale, scale, unit: sheet.unit, rect };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  /**
+   * The drag is measured in page points from the box as it stood when the line was
+   * picked up, so the line lands where it is dropped at any zoom, and nothing that
+   * happens to the layout mid-drag can move it.
+   */
+  const dragLine = (event: React.PointerEvent<HTMLDivElement>) => {
+    const live = lineDrag.current;
+    if (!live) return;
+    const [x0, y0] = live.unit.convertToPdfPoint(live.vx, live.vy);
+    const [x1, y1] = live.unit.convertToPdfPoint((event.clientX - live.rect.left) / live.scale, (event.clientY - live.rect.top) / live.scale);
+    setLineMoves((was) => was.map((m) => (m.id === live.id ? { ...m, dx: x1 - x0, dy: y1 - y0 } : m)));
+  };
+
+  const endLineMove = () => {
+    const live = lineDrag.current;
+    lineDrag.current = null;
+    if (live) setActiveLine(live.id);
+  };
+
   const addMark = (kind: Mark['kind'], at?: { x: number; y: number; page?: number }) => {
     const id = `${kind}-${Date.now()}`;
     const page = at?.page ?? Math.min(current, Math.max(slots.length - 1, 0));
@@ -300,6 +500,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
         : { id, page, kind, x: at ? clamp01(at.x) : 0.1, y: at ? clamp01(at.y) : 0.1, w: 0.4, h: 0.08, text: '', size: 14, color: '#ffffff' };
     setMarks((was) => [...was, mark]);
     setActive(id);
+    setActiveLine(null);
     return id;
   };
 
@@ -437,7 +638,13 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
    */
   const buildFrom = async (source: Uint8Array) => {
     const arranged = await organizePdf(source, slots);
-    const marked = await applyMarks(arranged, marks);
+    const shifted = await moveTextInPdf(
+      arranged,
+      lineMoves
+        .filter((move) => Math.abs(move.dx) > 0.01 || Math.abs(move.dy) > 0.01)
+        .map((move) => ({ page: move.page, x: move.x, y: move.y, width: move.width, height: move.height, dx: move.dx, dy: move.dy })),
+    );
+    const marked = await applyMarks(shifted, marks);
     const stamped = await applyWatermark(marked, watermark);
     const headed = await applyRunningHeads(stamped, heads);
     return applyNumbers(headed, numbering);
@@ -710,6 +917,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
   };
 
   const activeMark = active ? marks.find((m) => m.id === active) ?? null : null;
+  const activeLineMove = activeLine ? lineMoves.find((m) => m.id === activeLine) ?? null : null;
 
   const viewerWidth = Math.round(620 * zoom);
 
@@ -787,6 +995,10 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
         <Button variant={tool === 'highlight' ? 'secondary' : 'ghost'} size="sm" onClick={() => setTool(tool === 'highlight' ? 'select' : 'highlight')} disabled={!doc} title="Drag a band to highlight">
           <Highlighter className="size-4" aria-hidden="true" />
           <span className="sr-only">Highlight</span>
+        </Button>
+        <Button variant={tool === 'move' ? 'secondary' : 'ghost'} size="sm" onClick={() => setTool(tool === 'move' ? 'select' : 'move')} disabled={!doc} title="Drag a line of text to move it">
+          <MoveIcon className="size-4" aria-hidden="true" />
+          <span className="sr-only">Move a line of text</span>
         </Button>
         <Button variant="ghost" size="sm" onClick={() => addMark('cover')} disabled={!doc} title="Cover an area of this page">
           <Square className="size-4" aria-hidden="true" />
@@ -1008,6 +1220,25 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
           </button>
           {/* Wide screens have room for the sentence; narrower ones keep the row on one line. */}
           <span className="hidden text-muted-foreground xl:inline">It is drawn onto the page on download, so it prints with the file.</span>
+        </div>
+      )}
+
+      {activeLineMove && (
+        <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-2 py-1.5 text-[13px]">
+          <span className="font-medium">Moved line</span>
+          <span className="max-w-[24rem] truncate text-muted-foreground">{activeLineMove.label}</span>
+          <span className="text-muted-foreground">{describeLineMove(activeLineMove)}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setLineMoves((was) => was.filter((m) => m.id !== activeLineMove.id));
+              setActiveLine(null);
+            }}
+            className="rounded-md border bg-background px-2 py-1 text-muted-foreground hover:border-foreground/30 hover:text-foreground"
+          >
+            Put it back
+          </button>
+          <span className="hidden text-muted-foreground xl:inline">Its position is rewritten in the page itself, so it stays text and still searches.</span>
         </div>
       )}
 
@@ -1505,13 +1736,40 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
                   onClick={(event) => {
                     if (tool === 'select') pick(index, event);
                   }}
-                  onPointerDown={startDraw(index)}
-                  onPointerMove={moveDraw}
-                  onPointerUp={endDraw}
-                  onPointerCancel={endDraw}
-                  style={{ cursor: tool === 'select' ? undefined : 'crosshair' }}
+                  onPointerDown={(event) => {
+                    if (tool === 'move') startLineMove(index, event);
+                    else startDraw(index)(event);
+                  }}
+                  onPointerMove={(event) => {
+                    if (tool === 'move') dragLine(event);
+                    else moveDraw(event);
+                  }}
+                  onPointerUp={tool === 'move' ? endLineMove : endDraw}
+                  onPointerCancel={tool === 'move' ? endLineMove : endDraw}
+                  style={{ cursor: tool === 'move' ? 'move' : tool === 'select' ? undefined : 'crosshair' }}
                 >
-                  <PageCanvas doc={doc} pageNumber={slot.source} rotation={slot.turn} width={viewerWidth} className="block h-auto w-full" />
+                  <PageCanvas doc={doc} pageNumber={slot.source} rotation={slot.turn} width={viewerWidth} className="block h-auto w-full" preview={linePreviews.get(index)} />
+                  {lineMoves
+                    .filter((move) => move.page === index && move.id === activeLine)
+                    .map((move) => {
+                      const sheet = lineSheets.get(index);
+                      if (!sheet) return null;
+                      const [ax, ay] = sheet.unit.convertToViewportPoint(move.x + move.dx, move.y + move.height + move.dy);
+                      const [bx, by] = sheet.unit.convertToViewportPoint(move.x + move.width + move.dx, move.y + move.dy);
+                      return (
+                        <span
+                          key={move.id}
+                          aria-hidden="true"
+                          className="pointer-events-none absolute border border-dashed border-sky-500"
+                          style={{
+                            left: `${(Math.min(ax, bx) / sheet.unit.width) * 100}%`,
+                            top: `${(Math.min(ay, by) / sheet.unit.height) * 100}%`,
+                            width: `${(Math.abs(bx - ax) / sheet.unit.width) * 100}%`,
+                            height: `${(Math.abs(by - ay) / sheet.unit.height) * 100}%`,
+                          }}
+                        />
+                      );
+                    })}
                   {watermark.on && watermark.text.trim() && (
                     <span aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 font-bold whitespace-nowrap" style={{ color: '#737373', opacity: watermark.opacity, transform: 'translate(-50%, -50%) rotate(-30deg)', fontSize: watermark.scale * 34 }}>
                       {watermark.text}
