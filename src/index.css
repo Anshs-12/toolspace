@@ -239,8 +239,18 @@
   @media (min-width: 1024px) {
     /* Collapsed, the sidebar keeps a narrow rail holding the control that opens it
        again, in the same place the control was. The column animates between the two. */
+    /* Collapsed is not a narrow panel: it is no panel. The column goes to zero and the
+       aside is not rendered, so the content takes the full width and no divider is left. */
     .tool-shell {
-      grid-template-columns: 44px minmax(0, 1fr);
+      grid-template-columns: 0 minmax(0, 1fr);
+    }
+
+    /* The aside keeps its grid cell so the content stays in the second column while the
+       first collapses to nothing; it is hidden, and its divider goes with it. */
+    .tool-shell[data-sidebar='closed'] .tool-sidebar {
+      visibility: hidden;
+      border-right: 0;
+      padding: 0;
     }
 
     .tool-shell[data-sidebar='open'] {

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useSidebarOpen } from './sidebarStore';
 import {
   Asterisk,
   Binary,
@@ -548,37 +549,7 @@ export function Sidebar({
   );
 }
 
-/**
- * Whether the sidebar is open. Open for a first-time visitor, and it stays however
- * they left it. The first render is always open, so the prerendered HTML and the
- * browser agree.
- */
-const SIDEBAR_KEY = 'toolspace-sidebar-open';
-
-export function useSidebarOpen() {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-
-  useEffect(() => {
-    try {
-      if (localStorage.getItem(SIDEBAR_KEY) === 'closed') setSidebarOpen(false);
-    } catch {
-      // Storage unavailable: open stands
-    }
-  }, []);
-
-  const toggleSidebar = useCallback(() => {
-    setSidebarOpen((wasOpen) => {
-      try {
-        localStorage.setItem(SIDEBAR_KEY, wasOpen ? 'closed' : 'open');
-      } catch {
-        // Storage unavailable: the choice lasts for this page only
-      }
-      return !wasOpen;
-    });
-  }, []);
-
-  return [sidebarOpen, toggleSidebar] as const;
-}
+export { useSidebarOpen } from './sidebarStore';
 
 /**
  * App-style layout for a tool: sidebar on the left; on the right a compact

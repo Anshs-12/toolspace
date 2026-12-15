@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronDown, LayoutGrid, Menu, Moon, Search, Star, Sun } from 'lucide-react';
+import { ChevronDown, LayoutGrid, Menu, Moon, PanelLeftOpen, Search, Star, Sun } from 'lucide-react';
 import type { ResolvedTheme, ThemeChoice } from '@/lib/theme';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import { pageById, REPO_URL, type PageId } from '@/site';
 import CommandPalette from './CommandPalette';
 import { GROUP_ICONS, GROUP_COLORS, TOOL_GROUPS, useOpenGroups } from './ToolShell';
+import { useSidebarOpen } from './sidebarStore';
 import { GitHubIcon, LogoMark } from './Icons';
 import { formatStars, useRepoStars } from '@/lib/repoStars';
 
@@ -59,6 +60,8 @@ interface SiteHeaderProps {
 
 const SiteHeader: React.FC<SiteHeaderProps> = ({ current, app = false, resolvedTheme, onThemeChange }) => {
   const [openGroup, toggleGroup] = useOpenGroups();
+  // Collapsed, the panel is gone entirely, so the way back lives here, beside the logo
+  const [sidebarOpen, toggleSidebar] = useSidebarOpen();
   const [paletteOpen, setPaletteOpen] = useState(false);
   // Filled in after load from GitHub's public API; stays null (no count shown) if it can't be read
   const stars = formatStars(useRepoStars());
@@ -83,6 +86,19 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ current, app = false, resolvedT
   return (
     <header className="site-header" data-ready={ready || undefined} data-clarity-unmask="True">
       <div className={cn(app ? 'page-wide' : 'page', 'flex h-16 items-center gap-3')}>
+        {app && !sidebarOpen && (
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-expanded={false}
+            aria-controls="tool-sidebar"
+            aria-label="Expand the tools list"
+            title="Expand the tools list"
+            className="-ml-1 hidden size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground lg:inline-flex"
+          >
+            <PanelLeftOpen className="size-[18px]" aria-hidden="true" />
+          </button>
+        )}
         <a
           href={current === 'home' ? '#top' : '/'}
           className="flex items-center gap-2.5"
