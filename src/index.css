@@ -247,33 +247,33 @@
       grid-template-columns: 236px minmax(0, 1fr);
     }
 
+    /* The panel is a column: its header never moves, and the list scrolls in the
+       space under it. Nothing can slide under the header and disappear. */
     .tool-sidebar {
-      display: block;
+      display: flex;
+      flex-direction: column;
       position: sticky;
       top: 65px;
       align-self: start;
       height: calc(100svh - 65px);
-      overflow: hidden auto;
+      overflow: hidden;
       padding: 20px 8px;
       border-right: 1px solid var(--border);
     }
 
-    /* The panel control stays put while the list scrolls under it, so the way to
-       collapse the sidebar never scrolls off the top. */
     .sidebar-head {
-      position: sticky;
-      top: -20px;
-      z-index: 2;
-      height: 56px;
-      padding-top: 20px;
-      margin-top: -20px;
-      background: var(--bg);
+      flex: none;
+      padding-bottom: 4px;
     }
 
     /* Clipped by the column as it narrows, so the list slides out of view.
        Wide enough for the longest tool name to stay on one line at 15px. */
     .tool-sidebar > nav {
+      flex: 1 1 auto;
+      min-height: 0;
       width: 220px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
     }
 
   }

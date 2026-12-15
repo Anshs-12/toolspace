@@ -435,8 +435,11 @@ export function Sidebar({
   topOnly?: number;
 }) {
   const ref = useRef<HTMLElement>(null);
+  const navRef = useRef<HTMLElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
   const [open, toggle] = useOpenGroups();
+  // The list is the scroller now, so it is what gets restored and saved
+  useSidebarScroll(navRef, current !== 'home');
 
   /**
    * Open a section at the top of the list. The panel sits below the section's own
@@ -449,7 +452,7 @@ export function Sidebar({
       const opening = open !== label;
       toggle(label);
       if (!opening) return;
-      const scroller = ref.current;
+      const scroller = navRef.current;
       if (!scroller) return;
       const button = event.currentTarget.getBoundingClientRect();
       const box = scroller.getBoundingClientRect();
@@ -492,7 +495,7 @@ export function Sidebar({
           {sidebarOpen ? <PanelLeftClose className="size-4" aria-hidden="true" /> : <PanelLeftOpen className="size-4" aria-hidden="true" />}
         </button>
       </div>
-      <nav className="flex flex-col gap-2" aria-label="Tools">
+      <nav ref={navRef} className="flex flex-col gap-2" aria-label="Tools">
         {TOOL_GROUPS.map((group) => {
           const expanded = open === group.label;
           const panelId = `sidebar-group-${group.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
