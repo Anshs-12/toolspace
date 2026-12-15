@@ -1006,7 +1006,8 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
           >
             Remove
           </button>
-          <span className="text-muted-foreground">It is drawn onto the page on download, so it prints with the file.</span>
+          {/* Wide screens have room for the sentence; narrower ones keep the row on one line. */}
+          <span className="hidden text-muted-foreground xl:inline">It is drawn onto the page on download, so it prints with the file.</span>
         </div>
       )}
 
