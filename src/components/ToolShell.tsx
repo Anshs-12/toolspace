@@ -678,14 +678,19 @@ export function ToolGuide({
       </div>
       <div>
         <h2 className="text-[18px] font-semibold tracking-[-0.015em]">Questions</h2>
-        <dl className="mt-4 divide-y">
+        {/* Closed until asked for: the answers are here for whoever wants them, but
+            they don't push the page down for everyone who just came to use the tool. */}
+        <div className="mt-4 divide-y border-t border-b">
           {faq.map(({ q, a }) => (
-            <div key={q} className="py-3 first:pt-0">
-              <dt className="text-[14.5px] font-semibold">{q}</dt>
-              <dd className="mt-0.5 text-[14px] text-muted-foreground">{a}</dd>
-            </div>
+            <details key={q} className="group">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3 text-[14.5px] font-semibold marker:content-none hover:text-foreground/80 [&::-webkit-details-marker]:hidden">
+                {q}
+                <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <p className="mt-1 max-w-[80ch] pb-3 text-[14px] text-muted-foreground">{a}</p>
+            </details>
           ))}
-        </dl>
+        </div>
       </div>
     </section>
       {sources && sources.length > 0 && (
