@@ -4,7 +4,7 @@ const pages = [
   ['home','https://toolspace.tech/'],
   ['json','https://toolspace.tech/json-formatter/'],
   ['merge-pdf','https://toolspace.tech/merge-pdf/'],
-  ['compress-image','https://toolspace.tech/compress-image/'],
+  ['image-compressor','https://toolspace.tech/image-compressor/'],
 ];
 const rows=[];
 for (const [name,url] of pages) {

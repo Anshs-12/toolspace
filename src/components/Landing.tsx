@@ -251,8 +251,12 @@ export const Paywall: React.FC = () => (
 const external = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
 export const Footer: React.FC<{ current: PageId }> = ({ current }) => {
-  // Every page has the footer: Clarity starts here (src/lib/clarity.ts decides whether it may)
-  useEffect(startClarity, []);
+  // Clarity records the landing page only. On a tool page it downloaded two third-party
+  // scripts after load and did its work on the main thread while the visitor was trying to
+  // use the tool; tool pages report through Umami, which is first-party and small.
+  useEffect(() => {
+    if (current === 'home') startClarity();
+  }, [current]);
   const links: { label: string; href: string; id?: PageId; out?: boolean; wide?: boolean }[] = [
     { label: 'All tools', href: '/', id: 'home' },
     { label: 'About', href: pageById('about').path, id: 'about' },
