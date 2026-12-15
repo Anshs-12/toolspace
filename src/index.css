@@ -278,13 +278,16 @@
     }
   }
 
-  /* A section that is open keeps a tint of its own, so it never reads as a hover.
-     Light: a grey tint on the panel. Dark: darker than the panel behind it. */
-  .sidebar-group[data-open='true'] > button {
-    background: color-mix(in srgb, var(--text) 11%, transparent);
+  /* An open section is one block: header and tools share a shade of the sidebar's own
+     surface, so it reads as a nested group rather than a stack of buttons.
+     Light: a soft grey tint. Dark: a step darker than the panel behind it. */
+  .sidebar-group[data-open='true'] {
+    background: color-mix(in srgb, var(--text) 6%, transparent);
+    border-radius: 12px;
+    padding-bottom: 6px;
   }
 
-  :root[data-theme='dark'] .sidebar-group[data-open='true'] > button {
+  :root[data-theme='dark'] .sidebar-group[data-open='true'] {
     background: #050505;
   }
 
@@ -315,8 +318,20 @@
     position: absolute;
     left: -5px;
     top: 50%;
-    width: 5px;
+    width: 4px;
     border-top: 1px dotted var(--line);
+  }
+
+  /* The small arrowhead the stub runs into, at 14px: three pixels, no more */
+  .sidebar-tree > a::after {
+    content: '';
+    position: absolute;
+    left: -2px;
+    top: 50%;
+    margin-top: -2px;
+    border-left: 3px solid var(--line);
+    border-top: 2px solid transparent;
+    border-bottom: 2px solid transparent;
   }
 
   /* The panel opens with the same 180ms the chevron turns over */

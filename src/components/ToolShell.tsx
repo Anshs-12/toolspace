@@ -318,10 +318,9 @@ const SideLink: React.FC<{
     aria-current={active ? 'page' : undefined}
     {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
     className={cn(
-      'flex min-h-9 items-center gap-2 rounded-lg border-l-2 py-1 pr-2 pl-1.5 text-[15px] transition-colors',
-      active
-        ? 'border-foreground bg-muted font-semibold text-foreground'
-        : 'border-transparent text-foreground/75 hover:bg-muted/60 hover:text-foreground',
+      'flex min-h-9 items-center gap-2 rounded-lg py-1 pr-2 pl-1.5 text-[15px] transition-colors',
+      // Selection is colour and weight only: no pill, no bar, so the open section stays one block
+      active ? 'font-semibold text-foreground' : 'text-foreground/75 hover:text-foreground',
     )}
   >
     <Icon className={cn('size-4 shrink-0', iconClass)} aria-hidden="true" />
