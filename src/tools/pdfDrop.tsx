@@ -1,5 +1,6 @@
 import { FileUp } from 'lucide-react';
 import { toast } from 'sonner';
+import { LinkInput } from './shared';
 
 /** The drop target for a PDF, and the same choice as a button. */
 export default function PdfDrop({ onPick }: { onPick: (file: File) => void }) {
@@ -38,6 +39,9 @@ export default function PdfDrop({ onPick }: { onPick: (file: File) => void }) {
           </label>
         </p>
         <p className="font-mono text-[11.5px] text-faint">PDF only · read on your device</p>
+      </div>
+      <div className="mt-3 flex justify-center">
+        <LinkInput onFile={onPick} hint="Paste a direct link to a PDF." />
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { StatusLine } from './shared';
+import { LinkInput, StatusLine } from './shared';
 import { useToolRun } from '@/lib/analytics';
 
 /** Resolves when playback reaches `seconds`, or after `ceilingMs` if it never does. */
@@ -175,6 +175,8 @@ export default function CompressVideoTool() {
             aria-label="Choose a video file"
             onChange={(e) => take(e.target.files?.[0])}
           />
+
+          <LinkInput onFile={take} />
         </div>
       ) : (
         <>

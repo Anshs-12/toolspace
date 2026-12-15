@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { FileUp, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { LinkInput } from './shared';
 import { MAX_AUDIO_BYTES, decodeAudio, encodeWav, formatTime, type AudioFacts } from '@/lib/audioTrim';
 import { IconButton, downloadFile } from './shared';
 
@@ -101,6 +102,9 @@ export function AudioDrop({ onPick }: { onPick: (file: File) => void }) {
           </label>
         </p>
         <p className="font-mono text-[11.5px] text-faint">WAV, MP3, M4A, OGG or FLAC · read on your device</p>
+      <div className="mt-3 flex justify-center">
+        <LinkInput onFile={onPick} hint="Paste a direct link to an audio file." />
+      </div>
       </div>
     </div>
   );

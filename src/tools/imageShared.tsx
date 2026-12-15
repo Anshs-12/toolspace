@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import { ImageUp } from 'lucide-react';
 import { toast } from 'sonner';
+import { LinkInput } from './shared';
 import { MIME, type ImageFormat } from '@/lib/imageMath';
 import { cn } from '@/lib/utils';
 
@@ -114,6 +115,9 @@ export function ImageDrop({
           e.target.value = '';
         }}
       />
+      <div className="mt-3 flex justify-center">
+        <LinkInput onFile={(file) => take([file] as unknown as FileList)} hint="Paste a direct link to an image." />
+      </div>
     </div>
   );
 }
