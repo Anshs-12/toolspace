@@ -665,7 +665,7 @@ export default function ToolShell({
   return (
     <div className="page-wide tool-shell" data-sidebar={sidebarOpen ? 'open' : 'closed'}>
       <Sidebar current={current} open={sidebarOpen} onToggle={toggleSidebar} />
-      <main id="top" className="min-w-0 pt-6 pb-16 lg:pl-8">
+      <main id="top" className="min-w-0 pt-6 lg:pl-8">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           {/* Static text, shown in Clarity recordings; the tool below stays masked (src/lib/clarity.ts) */}
           <div className="min-w-0" data-clarity-unmask="True">
