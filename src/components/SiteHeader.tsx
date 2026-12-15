@@ -179,7 +179,7 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ current, app = false, resolvedT
                       })()}
                       {group.label.toLowerCase()}
                     </span>
-                    <ChevronDown className={cn('size-3.5 transition-transform', expanded ? '' : '-rotate-90')} aria-hidden="true" />
+                    <ChevronDown className={cn('size-3.5 transition-transform duration-[180ms]', expanded && 'rotate-180')} aria-hidden="true" />
                   </DropdownMenuItem>
                   {expanded
                     ? group.ids.map((id) => (

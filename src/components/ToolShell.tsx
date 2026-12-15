@@ -441,27 +441,36 @@ export function Sidebar({
           const expanded = open.has(group.label);
           const panelId = `sidebar-group-${group.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
           return (
-            <div key={group.label}>
+            <div key={group.label} className="sidebar-group" data-open={expanded}>
               <button
                 type="button"
                 onClick={() => toggle(group.label)}
                 aria-expanded={expanded}
                 aria-controls={panelId}
-                className="group flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 font-mono text-[12.5px] font-semibold text-foreground/80 transition-colors hover:bg-muted/60 hover:text-foreground"
+                className={cn(
+                  'group flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 font-mono text-[12.5px] font-semibold transition-colors',
+                  // An open section keeps its own tint; only a closed one lights up under the pointer
+                  expanded ? 'text-foreground' : 'text-foreground/80 hover:bg-muted/60 hover:text-foreground',
+                )}
               >
                 {(() => {
                   const GroupIcon = GROUP_ICONS[group.label] ?? LayoutGrid;
                   return <GroupIcon className={cn('group-icon size-3.5 shrink-0', GROUP_COLORS[group.label]?.text)} aria-hidden="true" />;
                 })()}
                 <span className="flex-1 text-left">{group.label.toLowerCase()}</span>
-                <ChevronDown className={cn('size-3.5 shrink-0 transition-transform', expanded ? '' : '-rotate-90')} aria-hidden="true" />
+                <ChevronDown
+                  className={cn('size-3.5 shrink-0 transition-transform duration-[180ms]', expanded && 'rotate-180')}
+                  aria-hidden="true"
+                />
               </button>
-              <div id={panelId} hidden={!expanded} className="mt-1 flex flex-col gap-0.5">
+              <div id={panelId} inert={!expanded} data-open={expanded} className="sidebar-group-panel mt-1">
+                <div className="flex flex-col gap-0.5">
                 {(topOnly ? group.ids.slice(0, topOnly) : group.ids).map((id) => (
                   <SideLink key={id} href={pageById(id).path} active={id === current} Icon={TOOL_ICONS[id]} iconClass={GROUP_COLORS[group.label]?.text}>
                     {pageById(id).name}
                   </SideLink>
                 ))}
+                </div>
               </div>
             </div>
           );
