@@ -244,7 +244,7 @@
     }
 
     .tool-shell[data-sidebar='open'] {
-      grid-template-columns: 268px minmax(0, 1fr);
+      grid-template-columns: 284px minmax(0, 1fr);
     }
 
     .tool-sidebar {
@@ -273,7 +273,7 @@
     /* Clipped by the column as it narrows, so the list slides out of view.
        Wide enough for the longest tool name to stay on one line at 15px. */
     .tool-sidebar > nav {
-      width: 244px;
+      width: 260px;
     }
 
   }

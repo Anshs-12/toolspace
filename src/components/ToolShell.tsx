@@ -111,7 +111,7 @@ import {
 import { cn } from '@/lib/utils';
 import { pageById, REPO_URL, type PageId } from '@/site';
 
-export type ToolPageId = Exclude<PageId, 'home'>;
+export type ToolPageId = Exclude<PageId, 'home' | 'pdf-tools' | 'image-tools'>;
 
 export const TOOL_ICONS: Record<ToolPageId, typeof Columns2> = {
   'tic-tac-toe': LayoutGrid,
@@ -319,12 +319,12 @@ const SideLink: React.FC<{
     aria-current={active ? 'page' : undefined}
     {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
     className={cn(
-      'flex min-h-10 items-center gap-2 rounded-lg py-1 pr-2 pl-1.5 text-[15.5px] transition-colors',
+      'flex min-h-11 items-center gap-2 rounded-lg py-1 pr-2 pl-1.5 text-[16.5px] transition-colors',
       // Selection is colour and weight only: no pill, no bar, so the open section stays one block
       active ? 'font-semibold text-foreground' : 'text-foreground/75 hover:text-foreground',
     )}
   >
-    <Icon className={cn('size-[18px] shrink-0', iconClass)} aria-hidden="true" />
+    <Icon className={cn('size-5 shrink-0', iconClass)} aria-hidden="true" />
     {children}
   </a>
 );
@@ -417,6 +417,9 @@ export function useOpenGroups() {
   return [open, toggle] as const;
 }
 
+/** How many tools the sidebar lists, for the panel's own header. */
+const TOOL_COUNT = TOOL_GROUPS.reduce((n, group) => n + group.ids.length, 0);
+
 /** Left navigation listing every tool (desktop; on small screens the header menu has them). */
 export function Sidebar({
   current,
@@ -459,20 +462,35 @@ export function Sidebar({
   );
 
   return (
-    <aside ref={ref} id="tool-sidebar" className="tool-sidebar" aria-label="Tools" data-clarity-unmask="True" data-open={sidebarOpen}>
+    <aside
+      ref={ref}
+      id="tool-sidebar"
+      className="tool-sidebar"
+      aria-label="Tools"
+      data-clarity-unmask="True"
+      data-open={sidebarOpen}
+      // Collapsed, the rail is 44px: 8px each side leaves the 28px control centred with
+      // nothing else in it. Set here rather than in CSS so a utility class cannot win.
+      style={sidebarOpen ? undefined : { paddingLeft: 8, paddingRight: 8 }}
+    >
       {/* The panel control, the way an app sidebar collapses: a panel icon with its chevron */}
-      <div ref={headRef} className="sidebar-head mb-2 flex items-center justify-between gap-2 px-2">
+      <div ref={headRef} className={cn('sidebar-head mb-2 flex items-center gap-2', sidebarOpen ? 'justify-between px-2' : 'justify-center px-0')}>
+        {sidebarOpen && (
+          <div className="sidebar-title flex items-baseline gap-2">
+            <span className="text-[17px] font-semibold tracking-[-0.015em]">Tools</span>
+            <span className="font-mono text-[11.5px] tabular-nums text-muted-foreground">{TOOL_COUNT}</span>
+          </div>
+        )}
         <button
           type="button"
           onClick={onToggle}
           aria-expanded={sidebarOpen}
           aria-controls="tool-sidebar"
           aria-label={sidebarOpen ? 'Collapse the tools list' : 'Expand the tools list'}
-          className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+          className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
         >
           {sidebarOpen ? <PanelLeftClose className="size-4" aria-hidden="true" /> : <PanelLeftOpen className="size-4" aria-hidden="true" />}
         </button>
-        <span className="order-first font-mono text-[12px] tracking-[0.08em] text-muted-foreground uppercase">tools</span>
       </div>
       <nav className="flex flex-col gap-2" aria-label="Tools">
         {TOOL_GROUPS.map((group) => {
@@ -486,18 +504,18 @@ export function Sidebar({
                 aria-expanded={expanded}
                 aria-controls={panelId}
                 className={cn(
-                  'group flex w-full items-center gap-2 rounded-lg px-2.5 py-2 font-mono text-[13.5px] font-semibold transition-colors',
+                  'group flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[15.5px] font-semibold tracking-[-0.01em] transition-colors',
                   // An open section keeps its own tint; only a closed one lights up under the pointer
                   expanded ? 'text-foreground' : 'text-foreground/80 hover:bg-muted/60 hover:text-foreground',
                 )}
               >
                 {(() => {
                   const GroupIcon = GROUP_ICONS[group.label] ?? LayoutGrid;
-                  return <GroupIcon className={cn('group-icon size-4 shrink-0', GROUP_COLORS[group.label]?.text)} aria-hidden="true" />;
+                  return <GroupIcon className={cn('group-icon size-[18px] shrink-0', GROUP_COLORS[group.label]?.text)} aria-hidden="true" />;
                 })()}
                 <span className="flex-1 text-left">{group.label.toLowerCase()}</span>
                 <ChevronDown
-                  className={cn('size-4 shrink-0 transition-transform duration-[180ms]', expanded && 'rotate-180')}
+                  className={cn('size-[18px] shrink-0 transition-transform duration-[180ms]', expanded && 'rotate-180')}
                   aria-hidden="true"
                 />
               </button>
