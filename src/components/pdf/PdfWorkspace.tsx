@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Download, FileText, FileUp, Hash, PanelTop, RotateCcw, RotateCw, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Download, FileText, FileUp, Grid2x2, Hash, PanelTop, RotateCcw, RotateCw, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { defaultSlots, organizePdf, type Slot } from '@/lib/pdfOrganize';
+import { nUpPdf, type Order } from '@/lib/pdfNup';
 import { baseOptions, pdfjs } from '@/lib/pdfRender';
 import { downloadFile } from '@/tools/shared';
 import { samplePdf } from '@/tools/pdfSample';
@@ -122,7 +123,8 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
   const [splitMode, setSplitMode] = useState(false);
   const [watermark, setWatermark] = useState<Watermark>({ on: false, text: 'DRAFT', scale: 0.6, opacity: 0.15 });
   const [heads, setHeads] = useState<RunningHeads>({ on: false, header: '', footer: '', size: 9 });
-  const [panel, setPanel] = useState<null | 'watermark' | 'heads'>(null);
+  const [panel, setPanel] = useState<null | 'watermark' | 'heads' | 'nup'>(null);
+  const [nup, setNup] = useState<{ per: '2' | '4'; order: Order }>({ per: '2', order: 'straight' });
   const [splits, setSplits] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -309,19 +311,40 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
     setBusy(false);
   };
 
+  /** The document as it stands on screen: page order, marks, watermark, heads, numbers. */
+  const buildCurrent = async () => {
+    if (!bytes) throw new Error('No PDF is open');
+    const arranged = await organizePdf(bytes, slots);
+    const marked = await applyMarks(arranged, marks);
+    const stamped = await applyWatermark(marked, watermark);
+    const headed = await applyRunningHeads(stamped, heads);
+    return applyNumbers(headed, numbering);
+  };
+
   const download = async () => {
     if (!bytes) return;
     setBusy(true);
     setError(null);
     try {
-      const arranged = await organizePdf(bytes, slots);
-      const marked = await applyMarks(arranged, marks);
-      const stamped = await applyWatermark(marked, watermark);
-      const headed = await applyRunningHeads(stamped, heads);
-      const out = await applyNumbers(headed, numbering);
+      const out = await buildCurrent();
       downloadFile(new Blob([out as unknown as BlobPart], { type: 'application/pdf' }), `${fileName.replace(/\.pdf$/i, '')}-edited.pdf`, 'application/pdf');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'The PDF could not be built');
+    }
+    setBusy(false);
+  };
+
+  /** N pages on one sheet. The pages stay vector: this lays them out, it does not rasterise. */
+  const downloadNup = async () => {
+    if (!bytes) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const edited = await buildCurrent();
+      const out = await nUpPdf(edited, { columns: 2, rows: nup.per === '4' ? 2 : 1, order: nup.order, margin: 18, gap: 12 });
+      downloadFile(new Blob([out as unknown as BlobPart], { type: 'application/pdf' }), `${fileName.replace(/\.pdf$/i, '')}-${nup.per}up.pdf`, 'application/pdf');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The pages could not be put on sheets');
     }
     setBusy(false);
   };
@@ -424,6 +447,10 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
           <PanelTop className="size-4" aria-hidden="true" />
           <span className="sr-only">Header and footer</span>
         </Button>
+        <Button variant={panel === 'nup' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'nup' ? null : 'nup')} disabled={!doc} title="Put several pages on one sheet">
+          <Grid2x2 className="size-4" aria-hidden="true" />
+          <span className="sr-only">Pages per sheet</span>
+        </Button>
         <Button variant="ghost" size="sm" onClick={() => setShowNumbering((was) => !was)} disabled={!doc} title="Number the pages">
           <Hash className="size-4" aria-hidden="true" />
           <span className="sr-only">Page numbers</span>
@@ -475,6 +502,40 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
             Size
             <input type="number" min={6} max={18} value={heads.size} onChange={(event) => setHeads({ ...heads, size: Math.min(18, Math.max(6, Number(event.target.value) || 9)) })} aria-label="Header size" className="h-8 w-16 rounded-md border bg-background px-2 tabular-nums outline-none focus-visible:border-ring" />
           </label>
+        </div>
+      )}
+
+      {panel === 'nup' && doc && (
+        <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-2 py-1.5 text-[13px]">
+          <span className="text-muted-foreground">Pages a sheet</span>
+          <select
+            value={nup.per}
+            onChange={(event) => setNup({ ...nup, per: event.target.value === '4' ? '4' : '2' })}
+            aria-label="Pages a sheet"
+            className="h-8 rounded-md border bg-background px-2 outline-none focus-visible:border-ring"
+          >
+            <option value="2">2</option>
+            <option value="4">4</option>
+          </select>
+          <select
+            value={nup.order}
+            onChange={(event) => setNup({ ...nup, order: event.target.value === 'booklet' ? 'booklet' : 'straight' })}
+            aria-label="Sheet order"
+            className="h-8 rounded-md border bg-background px-2 outline-none focus-visible:border-ring"
+          >
+            <option value="straight">In order</option>
+            <option value="booklet">Booklet (folded)</option>
+          </select>
+          <button
+            type="button"
+            onClick={downloadNup}
+            disabled={busy}
+            className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 hover:border-foreground/30 disabled:opacity-50"
+          >
+            <Download className="size-3.5" aria-hidden="true" />
+            Download {nup.per}-up PDF
+          </button>
+          <span className="text-muted-foreground">Pages stay vector; nothing is rasterised.</span>
         </div>
       )}
 
