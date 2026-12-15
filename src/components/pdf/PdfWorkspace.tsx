@@ -149,6 +149,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
       : null,
   );
   const [merging, setMerging] = useState(false);
+  const [pending, setPending] = useState<{ name: string; bytes: Uint8Array }[]>([]);
   const [grayDpi, setGrayDpi] = useState(150);
   const [sheet, setSheet] = useState<SheetName>('a4');
   const [resizeMargin, setResizeMargin] = useState(0);
@@ -466,19 +467,38 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
   };
 
   /**
-   * Merge: the open document plus the files picked here become one document, which
-   * replaces what is on screen so the rest of the workspace works on the joined file.
+   * Merge: files picked here are listed first, so the order can be changed and a file
+   * dropped before anything is joined. Then the open document and the list become one
+   * document, which replaces what is on screen so the rest of the workspace works on it.
    */
-  const mergeInto = async (picked: FileList | null) => {
-    if (!bytes || !picked || !picked.length) return;
+  const pickForMerge = async (picked: FileList | null) => {
+    if (!picked || !picked.length) return;
+    setError(null);
+    const added = await Promise.all(
+      Array.from(picked).map(async (file) => ({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) })),
+    );
+    setPending((was) => [...was, ...added]);
+  };
+
+  const movePending = (index: number, by: number) => {
+    setPending((was) => {
+      const to = index + by;
+      if (to < 0 || to >= was.length) return was;
+      const next = was.slice();
+      const [moved] = next.splice(index, 1);
+      next.splice(to, 0, moved!);
+      return next;
+    });
+  };
+
+  const mergeInto = async () => {
+    if (!bytes || !pending.length) return;
     setMerging(true);
     setError(null);
     try {
-      const extra = await Promise.all(
-        Array.from(picked).map(async (file) => ({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) })),
-      );
-      const { bytes: joined, pageCount } = await mergePdfs([{ name: fileName, bytes }, ...extra]);
+      const { bytes: joined, pageCount } = await mergePdfs([{ name: fileName, bytes }, ...pending]);
       const buffer = joined.buffer.slice(joined.byteOffset, joined.byteOffset + joined.byteLength) as ArrayBuffer;
+      setPending([]);
       await open({ name: fileName, arrayBuffer: async () => buffer });
       toast(`Merged into one PDF of ${pageCount} pages`);
     } catch (e) {
@@ -689,23 +709,60 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
       )}
 
       {panel === 'merge' && doc && (
-        <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-2 py-1.5 text-[13px]">
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border bg-background px-2 py-1 hover:border-foreground/30">
-            <FileUp className="size-3.5" aria-hidden="true" />
-            {merging ? 'Merging…' : 'Add PDFs and merge'}
-            <input
-              type="file"
-              accept="application/pdf"
-              multiple
-              className="sr-only"
-              aria-label="Add PDFs and merge"
-              onChange={(event) => {
-                void mergeInto(event.target.files);
-                event.target.value = '';
-              }}
-            />
-          </label>
-          <span className="text-muted-foreground">The files you add are joined onto the end of this document, in the order you pick them. Pages are copied as they are.</span>
+        <div className="border-b bg-muted/40 px-2 py-1.5 text-[13px]">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border bg-background px-2 py-1 hover:border-foreground/30">
+              <FileUp className="size-3.5" aria-hidden="true" />
+              Add PDFs
+              <input
+                type="file"
+                accept="application/pdf"
+                multiple
+                className="sr-only"
+                aria-label="Add PDFs and merge"
+                onChange={(event) => {
+                  void pickForMerge(event.target.files);
+                  event.target.value = '';
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              onClick={mergeInto}
+              disabled={busy || !pending.length}
+              className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 hover:border-foreground/30 disabled:opacity-50"
+            >
+              <Download className="size-3.5" aria-hidden="true" />
+              {merging ? 'Merging…' : `Merge ${pending.length ? pending.length + 1 : ''} files`}
+            </button>
+            <span className="text-muted-foreground">
+              This document comes first, then the files below in this order. Pages are copied as they are.
+            </span>
+          </div>
+          {pending.length > 0 && (
+            <ol className="mt-1.5 flex flex-col gap-1">
+              <li className="flex items-center gap-2 text-muted-foreground">
+                <span className="w-6 shrink-0 tabular-nums">1.</span>
+                <span className="truncate">{fileName}</span>
+                <span className="shrink-0">(open now)</span>
+              </li>
+              {pending.map((file, index) => (
+                <li key={`${file.name}-${index}`} className="flex items-center gap-2">
+                  <span className="w-6 shrink-0 tabular-nums text-muted-foreground">{index + 2}.</span>
+                  <span className="max-w-[28ch] truncate">{file.name}</span>
+                  <button type="button" onClick={() => movePending(index, -1)} disabled={index === 0} aria-label={`Move ${file.name} up`} className="rounded border px-1 leading-none disabled:opacity-40">
+                    ↑
+                  </button>
+                  <button type="button" onClick={() => movePending(index, 1)} disabled={index === pending.length - 1} aria-label={`Move ${file.name} down`} className="rounded border px-1 leading-none disabled:opacity-40">
+                    ↓
+                  </button>
+                  <button type="button" onClick={() => setPending((was) => was.filter((_, i) => i !== index))} aria-label={`Remove ${file.name}`} className="rounded border px-1 leading-none text-muted-foreground hover:text-foreground">
+                    ✕
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
         </div>
       )}
 
