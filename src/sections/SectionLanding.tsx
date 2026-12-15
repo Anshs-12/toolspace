@@ -73,7 +73,7 @@ function ToolCard({ id, visual, band }: { id: ToolPageId; visual?: ReactNode; ba
   const page = pageById(id);
   return (
     <a href={page.path} className="group flex min-w-0 flex-col rounded-xl border bg-card p-4 transition-colors hover:border-foreground/25">
-      {visual && <span className={cn('mb-3 flex h-20 items-center justify-center rounded-lg px-3', band)}>{visual}</span>}
+      {visual && <span className={cn('mb-3 flex min-h-20 grow items-center justify-center rounded-lg px-3', band)}>{visual}</span>}
       <span className="flex items-center gap-2">
         {Icon && <Icon className={cn('size-[18px] shrink-0', GROUP_COLORS[groupOf(id) ?? '']?.text)} aria-hidden="true" />}
         <span className="truncate text-[15px] font-semibold">{page.name}</span>
