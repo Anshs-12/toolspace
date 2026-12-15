@@ -244,7 +244,7 @@
     }
 
     .tool-shell[data-sidebar='open'] {
-      grid-template-columns: 240px minmax(0, 1fr);
+      grid-template-columns: 248px minmax(0, 1fr);
     }
 
     .tool-sidebar {
@@ -254,7 +254,7 @@
       align-self: start;
       height: calc(100svh - 65px);
       overflow: hidden auto;
-      padding: 24px 16px 24px 0;
+      padding: 24px 12px;
       border-right: 1px solid var(--border);
       transition: visibility 0s linear 0s;
     }
@@ -282,13 +282,14 @@
      surface, so it reads as a nested group rather than a stack of buttons.
      Light: a soft grey tint. Dark: a step darker than the panel behind it. */
   .sidebar-group[data-open='true'] {
-    background: color-mix(in srgb, var(--text) 6%, transparent);
-    border-radius: 12px;
+    background: #e7e6e1;
+    border-radius: 8px;
     padding-bottom: 6px;
   }
 
+  /* On near-black a darker block disappears, so the step goes the other way */
   :root[data-theme='dark'] .sidebar-group[data-open='true'] {
-    background: #050505;
+    background: #171717;
   }
 
   /* An open section draws its tools as branches: a dotted guide under the section
@@ -306,7 +307,11 @@
     top: 0;
     /* Stop at the last tool's centre, where its stub meets the guide */
     bottom: 18px;
-    border-left: 1px dotted var(--line);
+    border-left: 1px dotted #5c5b56;
+  }
+
+  :root[data-theme='dark'] .sidebar-tree::before {
+    border-left-color: #4a4a4a;
   }
 
   .sidebar-tree > a {
@@ -319,7 +324,11 @@
     left: -5px;
     top: 50%;
     width: 4px;
-    border-top: 1px dotted var(--line);
+    border-top: 1px dotted #5c5b56;
+  }
+
+  :root[data-theme='dark'] .sidebar-tree > a::before {
+    border-top-color: #4a4a4a;
   }
 
   /* The small arrowhead the stub runs into, at 14px: three pixels, no more */
@@ -329,9 +338,13 @@
     left: -2px;
     top: 50%;
     margin-top: -2px;
-    border-left: 3px solid var(--line);
+    border-left: 3px solid #5c5b56;
     border-top: 2px solid transparent;
     border-bottom: 2px solid transparent;
+  }
+
+  :root[data-theme='dark'] .sidebar-tree > a::after {
+    border-left-color: #4a4a4a;
   }
 
   /* The panel opens with the same 180ms the chevron turns over */
