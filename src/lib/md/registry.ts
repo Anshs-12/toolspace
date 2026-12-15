@@ -11,7 +11,8 @@ import { TOOL_CONTENT, type ToolContent, type ToolId } from '@/tools/content';
 import { DIFF_CONTENT } from '@/components/diffContent';
 import { GUIDES, type GuideId } from '@/guides/content';
 import { GUIDE_META } from '@/guides/meta';
-import { TOOL_ONLY_GROUPS } from '@/components/ToolShell';
+import { TOOL_GROUPS, TOOL_ONLY_GROUPS } from '@/components/ToolShell';
+import { SECTION_LANDINGS, isSectionPage } from '@/sections/landings';
 import { POPULAR, PROMISES } from '@/home/HomeApp';
 import { BADGES } from '@/home/badges';
 import { absoluteUrl, blocks, codeBlock, escapeText, link, plain } from './format';
@@ -107,6 +108,21 @@ function guidePage(id: GuideId): MarkdownPage {
   };
 }
 
+/** A section landing: what the section is for, then every tool in it. */
+function sectionPage(page: Page): MarkdownPage {
+  const landing = isSectionPage(page.id) ? SECTION_LANDINGS[page.id] : null;
+  const group = landing ? TOOL_GROUPS.find((g) => g.label === landing.group) : undefined;
+  const label = landing?.label.toLowerCase() ?? page.name.toLowerCase();
+  return {
+    title: `${landing?.label ?? page.name} tools`,
+    summary: landing?.tagline ?? page.description,
+    body: blocks(
+      group ? `${group.ids.length} ${label} tools, all running in your browser.` : '',
+      group ? blocks(`## Every ${label} tool`, group.ids.map(listItem).join('\n')) : '',
+    ),
+  };
+}
+
 /** The home page: what the site is, the popular tools, every tool by category. */
 function homePage(page: Page): MarkdownPage {
   return {
@@ -132,6 +148,7 @@ export const RENDERERS: Record<PageId, Renderer> = Object.fromEntries(
     if (p.id === 'home') return [p.id, homePage];
     if (p.id === 'diff-checker') return [p.id, (page) => diffPage('text', page)];
     if (p.id === 'json-diff') return [p.id, (page) => diffPage('json', page)];
+    if (isSectionPage(p.id)) return [p.id, sectionPage];
     if (p.id in GUIDE_META) return [p.id, () => guidePage(p.id as GuideId)];
     if (isTool(p.id)) return [p.id, (page) => toolPage(p.id as ToolId, page)];
     throw new Error(`No markdown renderer for page "${p.id}": add one in src/lib/md/registry.ts`);

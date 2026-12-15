@@ -98,6 +98,9 @@ ${mdLink('contact', 'Contact')}
 ## Guides
 ${guides.map((id) => mdLink(id)).join('\n')}
 
+## Sections
+${(['pdf-tools', 'image-tools'] as PageId[]).map((id) => mdLink(id)).join('\n')}
+
 ${TOOL_ONLY_GROUPS.map((g) => `## Tools: ${g.label}\n${g.ids.map((id) => mdLink(id)).join('\n')}`).join('\n\n')}
 
 ${mcpSection()}

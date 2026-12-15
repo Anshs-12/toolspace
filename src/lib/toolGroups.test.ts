@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GROUP_COLORS, TOOL_GROUPS, TOOL_ICONS } from '@/components/ToolShell';
 import { PAGES } from '@/site';
+import { isSectionPage } from '@/sections/landings';
 
 /**
  * A group without a colour takes the home page down: its tool cards read
@@ -22,6 +23,8 @@ describe('tool groups', () => {
     for (const page of PAGES) {
       if (['home', 'tic-tac-toe', 'about', 'contact', 'mcp', 'diff-checker', 'json-diff'].includes(page.id)) continue;
       if (page.id.startsWith('guide-')) continue;
+      // A section landing lists tools, it is not one
+      if (isSectionPage(page.id)) continue;
       expect(listed, page.id).toContain(page.id);
       expect(TOOL_ICONS[page.id as keyof typeof TOOL_ICONS], page.id).toBeDefined();
     }

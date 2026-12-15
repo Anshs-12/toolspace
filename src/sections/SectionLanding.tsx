@@ -1,0 +1,164 @@
+import type { ReactNode } from 'react';
+import { ArrowRight } from 'lucide-react';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import SiteHeader from '@/components/SiteHeader';
+import { Footer } from '@/components/Landing';
+import { GROUP_COLORS, Sidebar, TOOL_GROUPS, TOOL_ICONS, groupOf, useSidebarOpen, type ToolPageId } from '@/components/ToolShell';
+import { pageById, type PageId } from '@/site';
+import { useTheme } from '@/lib/theme';
+import { cn } from '@/lib/utils';
+import { SECTION_LANDINGS, isSectionPage } from './landings';
+
+/**
+ * The drawing in the large card. Decoration only: the tool's name and its line are
+ * what identify it, so nothing here pretends to be a screenshot of a feature.
+ */
+const VISUALS: Record<string, ReactNode> = {
+  // Three sheets sliding into one
+  pages: (
+    <svg viewBox="0 0 220 140" className="h-full w-full" aria-hidden="true" fill="none">
+      <rect x="18" y="18" width="58" height="76" rx="4" stroke="currentColor" strokeOpacity="0.4" strokeWidth="1.5" />
+      <rect x="30" y="30" width="58" height="76" rx="4" stroke="currentColor" strokeOpacity="0.65" strokeWidth="1.5" />
+      <rect x="86" y="34" width="58" height="76" rx="4" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M104 60h22M104 72h22M104 84h14" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M150 72h40" stroke="currentColor" strokeOpacity="0.3" strokeWidth="1.5" strokeDasharray="3 4" />
+      <path d="M182 64l8 8-8 8" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ),
+  // The same picture at a smaller size
+  pixels: (
+    <svg viewBox="0 0 220 140" className="h-full w-full" aria-hidden="true" fill="none">
+      {[0, 1, 2, 3].map((row) =>
+        [0, 1, 2, 3].map((col) => (
+          <rect
+            key={`${row}-${col}`}
+            x={26 + col * 20}
+            y={22 + row * 20}
+            width="14"
+            height="14"
+            rx="2"
+            stroke="currentColor"
+            strokeOpacity={0.18 + (row + col) * 0.09}
+            strokeWidth="1.5"
+          />
+        )),
+      )}
+      <path d="M124 48h32M124 62h32M124 76h32" stroke="currentColor" strokeOpacity="0.3" strokeWidth="1.5" strokeLinecap="round" />
+      <rect x="140" y="94" width="46" height="34" rx="3" stroke="currentColor" strokeWidth="1.5" />
+      <rect x="150" y="104" width="26" height="14" rx="2" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+    </svg>
+  ),
+};
+
+/** Icon, name, one line, Open: the small card, in the bento and in the full grid. */
+function ToolCard({ id }: { id: ToolPageId }) {
+  const Icon = TOOL_ICONS[id];
+  const page = pageById(id);
+  return (
+    <a href={page.path} className="group flex min-w-0 flex-col rounded-xl border bg-card p-4 transition-colors hover:border-foreground/25">
+      <span className="flex items-center gap-2">
+        {Icon && <Icon className={cn('size-[18px] shrink-0', GROUP_COLORS[groupOf(id) ?? '']?.text)} aria-hidden="true" />}
+        <span className="truncate text-[15px] font-semibold">{page.name}</span>
+      </span>
+      <span className="mt-1 text-[13.5px] leading-[1.45] text-muted-foreground">{page.blurb}</span>
+      <span className="mt-auto pt-3 text-[13px] font-medium text-foreground/70 group-hover:text-foreground">Open</span>
+    </a>
+  );
+}
+
+export default function SectionLanding({ page }: { page: PageId }) {
+  const { resolved, setChoice: setTheme } = useTheme();
+  const [sidebarOpen, toggleSidebar] = useSidebarOpen();
+  if (!isSectionPage(page)) return null;
+  const landing = SECTION_LANDINGS[page];
+  const group = TOOL_GROUPS.find((g) => g.label === landing.group)!;
+  const colour = GROUP_COLORS[group.label];
+  const number = String(TOOL_GROUPS.findIndex((g) => g.label === landing.group) + 1).padStart(2, '0');
+  const large = landing.featured[0] as ToolPageId;
+  const small = landing.featured.slice(1) as unknown as ToolPageId[];
+  const rest = group.ids.filter((id) => !(landing.featured as readonly string[]).includes(id));
+  const LargeIcon = TOOL_ICONS[large];
+
+  return (
+    <TooltipProvider delayDuration={300}>
+      <SiteHeader current={page} app resolvedTheme={resolved} onThemeChange={setTheme} />
+      <div className="page-wide tool-shell" data-sidebar={sidebarOpen ? 'open' : 'closed'}>
+        <Sidebar current={page} open={sidebarOpen} onToggle={toggleSidebar} />
+        <main id="top" className="min-w-0 pt-10 pb-16 lg:pl-10" data-clarity-unmask="True">
+          <section className={cn('rounded-2xl p-6 sm:p-8', colour?.tile, colour?.text)}>
+            <div className="flex items-baseline gap-3">
+              <span className="font-mono text-[12.5px] tabular-nums opacity-70">{number}</span>
+              <h1 className="text-[clamp(28px,4.4vw,46px)] leading-[1.05] font-semibold tracking-[-0.035em] text-foreground">{landing.label}</h1>
+            </div>
+            <p className="mt-3 max-w-[56ch] text-[15px] leading-[1.5] text-foreground/75">{landing.tagline}</p>
+            <a
+              href="#all-tools"
+              className="mt-5 inline-flex items-center gap-2 rounded-lg border border-foreground/15 bg-background/60 px-3 py-1.5 text-[13.5px] font-medium text-foreground/85 transition-colors hover:border-foreground/30 hover:text-foreground"
+            >
+              <span className="tabular-nums">{group.ids.length} tools</span>
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </a>
+          </section>
+
+          <section className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Featured tools">
+            {landing.layout === 'tall' ? (
+              <>
+                <a
+                  href={pageById(large).path}
+                  className="group flex flex-col overflow-hidden rounded-xl border bg-card transition-colors hover:border-foreground/25 sm:col-span-2 lg:row-span-2"
+                >
+                  <span className={cn('block min-h-40 flex-1 px-6 py-6 sm:min-h-56', colour?.tile, colour?.text)}>{VISUALS[landing.visual]}</span>
+                  <span className="flex flex-col p-4">
+                    <span className="flex items-center gap-2">
+                      {LargeIcon && <LargeIcon className={cn('size-5 shrink-0', colour?.text)} aria-hidden="true" />}
+                      <span className="text-[17px] font-semibold">{pageById(large).name}</span>
+                    </span>
+                    <span className="mt-1 text-[14px] leading-[1.45] text-muted-foreground">{pageById(large).blurb}</span>
+                    <span className="mt-3 text-[13.5px] font-medium text-foreground/70 group-hover:text-foreground">Open</span>
+                  </span>
+                </a>
+                {small.map((id) => (
+                  <ToolCard key={id} id={id} />
+                ))}
+              </>
+            ) : (
+              <>
+                {small.map((id) => (
+                  <ToolCard key={id} id={id} />
+                ))}
+                <a
+                  href={pageById(large).path}
+                  className="group flex flex-col overflow-hidden rounded-xl border bg-card transition-colors hover:border-foreground/25 sm:col-span-2 lg:col-span-3 lg:flex-row"
+                >
+                  <span className={cn('flex items-center justify-center px-6 py-6 lg:w-1/2', colour?.tile, colour?.text)}>
+                    <span className="h-32 w-full max-w-[320px]">{VISUALS[landing.visual]}</span>
+                  </span>
+                  <span className="flex flex-1 flex-col justify-center p-4 lg:p-6">
+                    <span className="flex items-center gap-2">
+                      {LargeIcon && <LargeIcon className={cn('size-5 shrink-0', colour?.text)} aria-hidden="true" />}
+                      <span className="text-[17px] font-semibold">{pageById(large).name}</span>
+                    </span>
+                    <span className="mt-1 text-[14px] leading-[1.45] text-muted-foreground">{pageById(large).blurb}</span>
+                    <span className="mt-3 text-[13.5px] font-medium text-foreground/70 group-hover:text-foreground">Open</span>
+                  </span>
+                </a>
+              </>
+            )}
+          </section>
+
+          <section id="all-tools" className="mt-12" aria-labelledby="all-tools-heading">
+            <h2 id="all-tools-heading" className="mb-3 text-[15px] font-semibold">
+              Every {landing.label} tool
+            </h2>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {rest.map((id) => (
+                <ToolCard key={id} id={id} />
+              ))}
+            </div>
+          </section>
+        </main>
+      </div>
+      <Footer current={page} />
+    </TooltipProvider>
+  );
+}

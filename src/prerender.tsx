@@ -6,6 +6,8 @@ import HomeApp from '@/home/HomeApp';
 import GuideApp from '@/guides/GuideApp';
 import { GUIDES, type GuideId } from '@/guides/content';
 import ToolApp from '@/tools/ToolApp';
+import SectionLanding from '@/sections/SectionLanding';
+import { isSectionPage } from '@/sections/landings';
 export { siteFiles, LLMS_FULL_LIMIT } from '@/lib/md/siteFiles';
 
 /**
@@ -18,5 +20,6 @@ export function render(page: PageId): string {
   if (page === 'home') return renderToString(<HomeApp />);
   if (page === 'diff-checker' || page === 'json-diff') return renderToString(<App variant={page === 'json-diff' ? 'json' : 'text'} />);
   if (page in GUIDES) return renderToString(<GuideApp page={page as GuideId} />);
+  if (isSectionPage(page)) return renderToString(<SectionLanding page={page} />);
   return renderToString(<ToolApp page={page} />);
 }

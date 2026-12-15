@@ -19,6 +19,8 @@ export const CONTACT_EMAIL = 'anshxcookies@gmail.com';
 
 export type PageId =
   | 'home'
+  | 'pdf-tools'
+  | 'image-tools'
   | 'tic-tac-toe'
   | 'diff-checker'
   | 'json-diff'
@@ -1518,6 +1520,26 @@ export const PAGES: Page[] = [
     blurb: 'Email, bug reports and tool ideas.',
     priority: 0.3,
     lastmod: '2026-11-24',
+  },
+  {
+    id: 'pdf-tools',
+    path: '/pdf-tools/',
+    title: 'PDF tools - merge, split, compress | toolspace',
+    description: 'Every PDF tool in one place: merge, split, organise, compress, convert and sign. Each runs in your browser, so the file never leaves your device.',
+    name: 'PDF tools',
+    blurb: 'Every PDF tool, in one place.',
+    priority: 0.8,
+    lastmod: '2026-12-15',
+  },
+  {
+    id: 'image-tools',
+    path: '/image-tools/',
+    title: 'Image tools - compress, resize, convert | toolspace',
+    description: 'Compress, resize and convert images in the browser: JPEG, PNG, WebP, SVG and favicons, with no upload and no sign-up.',
+    name: 'Image tools',
+    blurb: 'Every image tool, in one place.',
+    priority: 0.8,
+    lastmod: '2026-12-15',
   },
 ];
 
