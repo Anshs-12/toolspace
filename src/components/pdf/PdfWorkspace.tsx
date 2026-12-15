@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Download, FileUp, Hash, PanelTop, RotateCcw, RotateCw, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Download, FileText, FileUp, Hash, PanelTop, RotateCcw, RotateCw, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { defaultSlots, organizePdf, type Slot } from '@/lib/pdfOrganize';
@@ -261,6 +261,32 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
     setBusy(false);
   };
 
+  /** The words on the pages, as a text file. Selected pages only when some are picked. */
+  const downloadText = async () => {
+    if (!bytes) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const lib = await pdfjs();
+      const task = lib.getDocument({ data: bytes.slice(), ...baseOptions() });
+      const opened = await task.promise;
+      const wanted = selected.length ? selected.map((index) => slots[index]!.source).sort((a, b) => a - b) : slots.map((slot) => slot.source);
+      let text = '';
+      for (const number of wanted) {
+        const page = await opened.getPage(number);
+        const content = await page.getTextContent();
+        const line = content.items.map((item) => ('str' in item ? item.str : '')).join(' ');
+        text += `${line.replace(/\s+/g, ' ').trim()}\n\n`;
+        page.cleanup();
+      }
+      void task.destroy();
+      downloadFile(new Blob([text], { type: 'text/plain' }), `${fileName.replace(/\.pdf$/i, '')}-text.txt`, 'text/plain');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The text could not be read out');
+    }
+    setBusy(false);
+  };
+
   const extract = async () => {
     if (!bytes || !selected.length) return;
     setBusy(true);
@@ -401,6 +427,10 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
         <Button variant="ghost" size="sm" onClick={() => setShowNumbering((was) => !was)} disabled={!doc} title="Number the pages">
           <Hash className="size-4" aria-hidden="true" />
           <span className="sr-only">Page numbers</span>
+        </Button>
+        <Button variant="ghost" size="sm" onClick={downloadText} disabled={!doc} title="Download the text of the pages">
+          <FileText className="size-4" aria-hidden="true" />
+          <span className="sr-only">Download text</span>
         </Button>
         <span className="ml-auto">
           <Button onClick={download} disabled={!doc || busy}>
