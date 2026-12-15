@@ -1,0 +1,338 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Download, FileUp, RotateCcw, RotateCw, Trash2, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { defaultSlots, organizePdf, type Slot } from '@/lib/pdfOrganize';
+import { baseOptions, pdfjs } from '@/lib/pdfRender';
+import { downloadFile } from '@/tools/shared';
+import { samplePdf } from '@/tools/pdfSample';
+import { cn } from '@/lib/utils';
+
+/** The operation the page arrived with; the proof ships rotate, delete and reorder. */
+export type PdfOperation = 'rotate' | 'delete' | 'reorder';
+
+type Doc = import('pdfjs-dist').PDFDocumentProxy;
+
+/**
+ * One page of a document, drawn by pdf.js. The rotation is the page's own turn plus
+ * whatever the workspace has applied, so a turned page shows turned at once.
+ */
+function PageCanvas({ doc, pageNumber, rotation, width, className }: { doc: Doc; pageNumber: number; rotation: number; width: number; className?: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [height, setHeight] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const page = await doc.getPage(pageNumber);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const unit = page.getViewport({ scale: 1, rotation });
+      const scale = (width / unit.width) * dpr;
+      const viewport = page.getViewport({ scale, rotation });
+      const canvas = ref.current;
+      if (!canvas || cancelled) return;
+      canvas.width = Math.max(1, Math.round(viewport.width));
+      canvas.height = Math.max(1, Math.round(viewport.height));
+      setHeight(Math.round(viewport.height / dpr));
+      const context = canvas.getContext('2d');
+      if (!context) return;
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvas, canvasContext: context, viewport }).promise;
+      page.cleanup();
+    })().catch(() => {
+      // A page that will not draw leaves its blank frame; the rest of the document still works
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [doc, pageNumber, rotation, width]);
+
+  return <canvas ref={ref} className={className} style={{ width, height: height || undefined }} aria-label={`Page ${pageNumber}`} />;
+}
+
+/**
+ * The PDF workspace: the document is opened once, its pages are on screen, and the
+ * operations act on those pages in place. Nothing is written until Download.
+ */
+export default function PdfWorkspace({ operation = 'rotate' }: { operation?: PdfOperation }) {
+  const [doc, setDoc] = useState<Doc | null>(null);
+  const [bytes, setBytes] = useState<Uint8Array | null>(null);
+  const [fileName, setFileName] = useState('document.pdf');
+  const [slots, setSlots] = useState<Slot[]>([]);
+  const [past, setPast] = useState<Slot[][]>([]);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [anchor, setAnchor] = useState<number | null>(null);
+  const [current, setCurrent] = useState(0);
+  const [zoom, setZoom] = useState(1);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  const open = useCallback(async (picked: { name: string; arrayBuffer: () => Promise<ArrayBuffer> }) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const data = new Uint8Array(await picked.arrayBuffer());
+      const lib = await pdfjs();
+      const task = lib.getDocument({ data: data.slice(), ...baseOptions() });
+      const next = await task.promise;
+      setDoc(next);
+      setBytes(data);
+      setFileName(picked.name || 'document.pdf');
+      setSlots(defaultSlots(next.numPages));
+      setPast([]);
+      setSelected([]);
+      setCurrent(0);
+      setZoom(1);
+    } catch {
+      setDoc(null);
+      setBytes(null);
+      setError('That file is password-protected or not a PDF');
+    }
+    setBusy(false);
+  }, []);
+
+  const change = useCallback((next: Slot[]) => {
+    setSlots((was) => {
+      setPast((history) => [...history.slice(-24), was]);
+      return next;
+    });
+  }, []);
+
+  const undo = () => {
+    setPast((history) => {
+      if (!history.length) return history;
+      setSlots(history[history.length - 1]!);
+      setSelected([]);
+      return history.slice(0, -1);
+    });
+  };
+
+  /** The pages an operation acts on: the selection, or every page when nothing is picked. */
+  const targets = selected.length ? selected : slots.map((_, i) => i);
+
+  const rotate = (degrees: number) => {
+    if (!slots.length) return;
+    change(slots.map((slot, i) => (targets.includes(i) ? { ...slot, turn: (((slot.turn + degrees) % 360) + 360) % 360 } : slot)));
+  };
+
+  const removeSelected = () => {
+    if (!selected.length) {
+      toast('Pick the pages to delete first');
+      return;
+    }
+    if (selected.length === slots.length) {
+      toast('That would leave no pages');
+      return;
+    }
+    change(slots.filter((_, i) => !selected.includes(i)));
+    setSelected([]);
+    setCurrent(0);
+  };
+
+  const move = (direction: -1 | 1) => {
+    const from = selected.length === 1 ? selected[0]! : current;
+    const to = from + direction;
+    if (from < 0 || to < 0 || to >= slots.length) return;
+    const next = slots.slice();
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved!);
+    change(next);
+    setSelected([to]);
+    setCurrent(to);
+  };
+
+  const pick = (index: number, event: React.MouseEvent) => {
+    setCurrent(index);
+    setSelected((was) => {
+      if (event.shiftKey && anchor !== null) {
+        const [from, to] = anchor < index ? [anchor, index] : [index, anchor];
+        return Array.from({ length: to - from + 1 }, (_, i) => from + i);
+      }
+      if (event.metaKey || event.ctrlKey) return was.includes(index) ? was.filter((i) => i !== index) : [...was, index];
+      return was.length === 1 && was[0] === index ? [] : [index];
+    });
+    setAnchor(index);
+  };
+
+  const download = async () => {
+    if (!bytes) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const out = await organizePdf(bytes, slots);
+      downloadFile(new Blob([out as unknown as BlobPart], { type: 'application/pdf' }), `${fileName.replace(/\.pdf$/i, '')}-edited.pdf`, 'application/pdf');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The PDF could not be built');
+    }
+    setBusy(false);
+  };
+
+  const example = async () => {
+    try {
+      await open(await samplePdf());
+    } catch {
+      setError('The example could not be loaded');
+    }
+  };
+
+  const viewerWidth = Math.round(620 * zoom);
+
+  return (
+    <div className="overflow-hidden rounded-xl border bg-card">
+      <div className="flex flex-wrap items-center gap-1.5 border-b p-2">
+        <input
+          ref={input}
+          type="file"
+          accept="application/pdf,.pdf"
+          className="sr-only"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void open(file);
+            e.target.value = '';
+          }}
+        />
+        <Button variant="outline" size="sm" onClick={() => input.current?.click()}>
+          <FileUp className="size-4" aria-hidden="true" />
+          Open PDF
+        </Button>
+        {!doc && (
+          <Button variant="ghost" size="sm" onClick={example}>
+            Load example
+          </Button>
+        )}
+        <span className="mx-1 h-6 w-px bg-border" aria-hidden="true" />
+        <Button variant="ghost" size="sm" onClick={() => rotate(-90)} disabled={!doc} title="Turn left">
+          <RotateCcw className="size-4" aria-hidden="true" />
+          <span className="sr-only">Turn left</span>
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => rotate(90)} disabled={!doc} title="Turn right">
+          <RotateCw className="size-4" aria-hidden="true" />
+          <span className="sr-only">Turn right</span>
+        </Button>
+        <Button variant="ghost" size="sm" onClick={removeSelected} disabled={!doc} title="Delete the selected pages">
+          <Trash2 className="size-4" aria-hidden="true" />
+          <span className="sr-only">Delete pages</span>
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => move(-1)} disabled={!doc} title="Move the page earlier">
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          <span className="sr-only">Move earlier</span>
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => move(1)} disabled={!doc} title="Move the page later">
+          <ArrowRight className="size-4" aria-hidden="true" />
+          <span className="sr-only">Move later</span>
+        </Button>
+        <Button variant="ghost" size="sm" onClick={undo} disabled={!past.length} title="Undo">
+          <Undo2 className="size-4" aria-hidden="true" />
+          <span className="sr-only">Undo</span>
+        </Button>
+        <span className="mx-1 h-6 w-px bg-border" aria-hidden="true" />
+        <Button variant="ghost" size="sm" onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.2).toFixed(2)))} disabled={!doc} title="Zoom out">
+          <ZoomOut className="size-4" aria-hidden="true" />
+          <span className="sr-only">Zoom out</span>
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => setZoom((z) => Math.min(2.4, +(z + 0.2).toFixed(2)))} disabled={!doc} title="Zoom in">
+          <ZoomIn className="size-4" aria-hidden="true" />
+          <span className="sr-only">Zoom in</span>
+        </Button>
+        <span className="ml-auto">
+          <Button onClick={download} disabled={!doc || busy}>
+            <Download className="size-4" aria-hidden="true" />
+            Download PDF
+          </Button>
+        </span>
+      </div>
+
+      {!doc ? (
+        <div
+          className="grid place-items-center px-6 py-16 text-center"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            const file = e.dataTransfer.files?.[0];
+            if (file) void open(file);
+          }}
+        >
+          <div className="max-w-[42ch]">
+            <p className="text-[15px] font-semibold">Open a PDF to work on it here</p>
+            <p className="mt-1 text-[14px] text-muted-foreground">
+              The pages appear as thumbnails and in the viewer, and the operations act on them. The file stays in this tab.
+            </p>
+            <Button className="mt-4" onClick={() => input.current?.click()}>
+              <FileUp className="size-4" aria-hidden="true" />
+              Open PDF
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-[128px_minmax(0,1fr)]">
+          <div className="max-h-[70vh] overflow-y-auto border-r p-2" aria-label="Pages">
+            <ul className="flex flex-col gap-2">
+              {slots.map((slot, index) => {
+                const isSelected = selected.includes(index);
+                return (
+                  <li key={`${slot.source}-${index}`}>
+                    <button
+                      type="button"
+                      onClick={(event) => pick(index, event)}
+                      aria-pressed={isSelected}
+                      aria-label={`Page ${index + 1}${isSelected ? ', selected' : ''}`}
+                      className={cn(
+                        'block w-full rounded-md border p-1 text-left transition-colors',
+                        isSelected ? 'border-foreground/40 bg-muted' : 'border-transparent hover:border-foreground/20',
+                      )}
+                    >
+                      <span className="block overflow-hidden rounded-sm bg-white">
+                        <PageCanvas doc={doc} pageNumber={slot.source} rotation={slot.turn} width={104} className="block h-auto w-full" />
+                      </span>
+                      <span className="mt-1 block text-center font-mono text-[11px] tabular-nums text-muted-foreground">{index + 1}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          <div className="max-h-[70vh] overflow-auto bg-muted/30 p-4">
+            <div className="mx-auto flex flex-col items-center gap-4" style={{ width: viewerWidth }}>
+              {slots.map((slot, index) => (
+                <div
+                  key={`${slot.source}-${index}-view`}
+                  className={cn('w-full overflow-hidden rounded-sm bg-white shadow-sm ring-1 ring-black/5', selected.includes(index) && 'ring-2 ring-foreground/30')}
+                  onClick={(event) => pick(index, event)}
+                >
+                  <PageCanvas doc={doc} pageNumber={slot.source} rotation={slot.turn} width={viewerWidth} className="block h-auto w-full" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-3 py-2 text-[13px] text-muted-foreground">
+        {doc ? (
+          <>
+            <span className="tabular-nums">
+              {slots.length} {slots.length === 1 ? 'page' : 'pages'}
+            </span>
+            <span className="tabular-nums">{selected.length ? `${selected.length} selected` : 'nothing selected: operations apply to every page'}</span>
+            <span className="tabular-nums">
+              page {Math.min(current + 1, slots.length)} of {slots.length}
+            </span>
+            <span className="ml-auto">
+              {operation === 'rotate' ? 'Turn a page, or select several' : operation === 'delete' ? 'Select the pages to remove' : 'Select a page and move it'}
+            </span>
+          </>
+        ) : (
+          <span>Nothing is uploaded: the PDF is read and written in this tab.</span>
+        )}
+      </div>
+      {error && (
+        <p className="border-t bg-destructive/10 px-3 py-2 text-[13px] text-destructive" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
