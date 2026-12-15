@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Download, Droplet, FileImage, FileText, FileUp, Files, Grid2x2, Hash, Layers, PanelTop, RotateCcw, RotateCw, Scaling, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Download, Droplet, FileArchive, FileImage, FileText, FileUp, Files, Grid2x2, Hash, Layers, PanelTop, RotateCcw, RotateCw, Scaling, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { defaultSlots, organizePdf, type Slot } from '@/lib/pdfOrganize';
 import { nUpPdf, type Order } from '@/lib/pdfNup';
-import { rasterizePdf } from '@/lib/pdfRaster';
+import { rasterizePdf, showSize, sizeChange } from '@/lib/pdfRaster';
 import { flattenPdf } from '@/lib/pdfFlatten';
 import { mergePdfs } from '@/lib/pdfMerge';
 import { SHEETS, resizePdf, type SheetName } from '@/lib/pdfResize';
@@ -124,7 +124,8 @@ export type WorkspaceStart =
   | 'split'
   | 'numbers'
   | 'text'
-  | 'extract';
+  | 'extract'
+  | 'compress';
 
 export default function PdfWorkspace({ operation = 'rotate', startWith }: { operation?: PdfOperation; startWith?: WorkspaceStart }) {
   const [doc, setDoc] = useState<Doc | null>(null);
@@ -143,13 +144,15 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
   const [splitMode, setSplitMode] = useState(startWith === 'split');
   const [watermark, setWatermark] = useState<Watermark>({ on: false, text: 'DRAFT', scale: 0.6, opacity: 0.15 });
   const [heads, setHeads] = useState<RunningHeads>({ on: false, header: '', footer: '', size: 9 });
-  const [panel, setPanel] = useState<null | 'watermark' | 'heads' | 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge' | 'text' | 'extract'>(
-    startWith && ['nup', 'gray', 'flat', 'resize', 'img', 'merge', 'watermark', 'heads', 'text', 'extract'].includes(startWith)
-      ? (startWith as 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge' | 'watermark' | 'heads' | 'text' | 'extract')
+  const [panel, setPanel] = useState<null | 'watermark' | 'heads' | 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge' | 'text' | 'extract' | 'compress'>(
+    startWith && ['nup', 'gray', 'flat', 'resize', 'img', 'merge', 'watermark', 'heads', 'text', 'extract', 'compress'].includes(startWith)
+      ? (startWith as 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge' | 'watermark' | 'heads' | 'text' | 'extract' | 'compress')
       : null,
   );
   const [merging, setMerging] = useState(false);
   const [pending, setPending] = useState<{ name: string; bytes: Uint8Array }[]>([]);
+  const [compressDpi, setCompressDpi] = useState(96);
+  const [compressQuality, setCompressQuality] = useState(0.7);
   const [grayDpi, setGrayDpi] = useState(150);
   const [sheet, setSheet] = useState<SheetName>('a4');
   const [resizeMargin, setResizeMargin] = useState(0);
@@ -507,6 +510,26 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
     setMerging(false);
   };
 
+  /**
+   * Compress: the pages are redrawn at a lower resolution and encoded as JPEGs, which is
+   * where the saving comes from. The text stops being selectable, and the row says so.
+   */
+  const downloadCompressed = async () => {
+    if (!bytes) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const edited = await buildCurrent();
+      const out = await rasterizePdf(edited, { dpi: compressDpi, quality: compressQuality });
+      const change = sizeChange(edited.byteLength, out.byteLength);
+      toast(change.smaller ? `Smaller: ${showSize(edited.byteLength)} to ${showSize(out.byteLength)}` : `Not smaller: ${showSize(edited.byteLength)} to ${showSize(out.byteLength)}. Try a lower resolution.`);
+      downloadFile(new Blob([out as unknown as BlobPart], { type: 'application/pdf' }), `${fileName.replace(/\.pdf$/i, '')}-compressed.pdf`, 'application/pdf');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The PDF could not be compressed');
+    }
+    setBusy(false);
+  };
+
   const example = async () => {
     try {
       await open(await samplePdf());
@@ -604,6 +627,10 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
         <Button variant={panel === 'heads' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'heads' ? null : 'heads')} disabled={!doc} title="Header and footer">
           <PanelTop className="size-4" aria-hidden="true" />
           <span className="sr-only">Header and footer</span>
+        </Button>
+        <Button variant={panel === 'compress' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'compress' ? null : 'compress')} disabled={!doc} title="Make the file smaller">
+          <FileArchive className="size-4" aria-hidden="true" />
+          <span className="sr-only">Compress</span>
         </Button>
         <Button variant={panel === 'merge' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'merge' ? null : 'merge')} disabled={!doc} title="Merge more PDFs into this one">
           <Files className="size-4" aria-hidden="true" />
@@ -705,6 +732,43 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
               ? `${selected.length} page${selected.length === 1 ? '' : 's'} picked. Extract pages in the toolbar saves just those.`
               : 'Click the pages you want to keep, then Extract pages in the toolbar saves them as their own PDF.'}
           </span>
+        </div>
+      )}
+
+      {panel === 'compress' && doc && (
+        <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-2 py-1.5 text-[13px]">
+          <span className="text-muted-foreground">Resolution</span>
+          <select
+            value={String(compressDpi)}
+            onChange={(event) => setCompressDpi(Number(event.target.value))}
+            aria-label="Compress resolution"
+            className="h-8 rounded-md border bg-background px-2 outline-none focus-visible:border-ring"
+          >
+            <option value="72">72 dpi</option>
+            <option value="96">96 dpi</option>
+            <option value="150">150 dpi</option>
+          </select>
+          <span className="text-muted-foreground">Quality</span>
+          <select
+            value={String(compressQuality)}
+            onChange={(event) => setCompressQuality(Number(event.target.value))}
+            aria-label="Compress quality"
+            className="h-8 rounded-md border bg-background px-2 outline-none focus-visible:border-ring"
+          >
+            <option value="0.5">Smaller</option>
+            <option value="0.7">Balanced</option>
+            <option value="0.85">Sharper</option>
+          </select>
+          <button
+            type="button"
+            onClick={downloadCompressed}
+            disabled={busy}
+            className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 hover:border-foreground/30 disabled:opacity-50"
+          >
+            <Download className="size-3.5" aria-hidden="true" />
+            Download compressed PDF
+          </button>
+          <span className="text-muted-foreground">Each page is redrawn as a JPEG at this resolution, so the text stops being selectable and a scan can come out larger.</span>
         </div>
       )}
 
