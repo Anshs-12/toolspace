@@ -98,9 +98,11 @@ export default function HomeApp() {
                 <PopularCard key={id} id={id} />
               ))}
             </div>
-            {/* The page lists the popular few; the whole catalogue is one click away in the sidebar */}
+            {/* The page lists the popular few; the whole catalogue is one click away. The sidebar exists only from
+                1024px up, where the header menu is hidden, so the line names whichever one the visitor can see. */}
             <p className="mt-4 text-[13.5px] text-muted-foreground">
-              Every tool is in the sidebar, and in the menu on a phone.
+              <span className="hidden lg:inline">Every tool is in the sidebar.</span>
+              <span className="lg:hidden">Every tool is in the menu.</span>
             </p>
           </section>
 
