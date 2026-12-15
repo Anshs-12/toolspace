@@ -47,6 +47,7 @@ export type PageId =
   | 'text-tools'
   | 'encode-tools'
   | 'formatters-tools'
+  | 'design-tools'
   | 'case-converter'
   | 'title-case'
   | 'word-counter'
@@ -1524,6 +1525,17 @@ export const PAGES: Page[] = [
       'Indent SQL, Python, JavaScript, Java, HTML, CSS and XML to one standard, with syntax errors shown by line. Runs in your browser, nothing uploaded.',
     name: 'Formatter tools',
     blurb: 'SQL, Python, JS, Java, HTML, CSS and XML, laid out consistently.',
+    priority: 0.7,
+    lastmod: '2026-12-16',
+  },
+  {
+    id: 'design-tools',
+    path: '/design-tools/',
+    title: 'Design tools - colour, gradient, contrast | toolspace',
+    description:
+      'Convert colours, build gradients and palettes, check WCAG contrast, work out aspect ratios and convert px to rem. Runs in your browser, nothing uploaded.',
+    name: 'Design tools',
+    blurb: 'Colour conversion, gradients, palettes, contrast and sizing.',
     priority: 0.7,
     lastmod: '2026-12-16',
   },

@@ -89,6 +89,20 @@ const VISUALS: Record<string, ReactNode> = {
     </svg>
   ),
 
+  // Three colours over each other, and a pair checked for contrast
+  swatch: (
+    <svg viewBox="0 0 220 140" className="h-full w-full" aria-hidden="true" fill="none">
+      <circle cx="60" cy="58" r="30" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.5" fill="currentColor" fillOpacity="0.12" />
+      <circle cx="88" cy="58" r="30" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" fill="currentColor" fillOpacity="0.14" />
+      <circle cx="74" cy="82" r="30" stroke="currentColor" strokeWidth="1.5" fill="currentColor" fillOpacity="0.16" />
+      <rect x="148" y="34" width="50" height="34" rx="4" stroke="currentColor" strokeOpacity="0.3" strokeWidth="1.5" />
+      <rect x="148" y="76" width="50" height="34" rx="4" stroke="currentColor" strokeWidth="1.5" fill="currentColor" fillOpacity="0.55" />
+      <path d="M166 50h14M166 92h14" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="128" cy="71" r="10" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.5" />
+      <path d="M128 71l3 3 6-7" stroke="currentColor" strokeOpacity="0.65" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ),
+
   // A page, and the tags it carries into a search result
   markup: (
     <svg viewBox="0 0 220 140" className="h-full w-full" aria-hidden="true" fill="none">

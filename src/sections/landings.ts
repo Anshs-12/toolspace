@@ -55,6 +55,15 @@ export const SECTION_LANDINGS = {
     visual: 'indent',
     layout: 'tall' as const,
   },
+  'design-tools': {
+    group: 'Design',
+    label: 'Design',
+    tagline:
+      'Choose colours and sizes that hold up: convert a colour between hex, RGB, HSL and more, build a linear or radial gradient, make a palette from one colour, check contrast against WCAG, and work out aspect ratios or px to rem. Nothing is uploaded.',
+    featured: ['color-converter', 'css-gradient', 'contrast-checker'],
+    visual: 'swatch',
+    layout: 'tall' as const,
+  },
   'web-tools': {
     group: 'Web',
     label: 'Web',
