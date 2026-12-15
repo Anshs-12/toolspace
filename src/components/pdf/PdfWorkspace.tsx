@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Download, FileUp, Hash, RotateCcw, RotateCw, Scissors, Split, Square, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Download, FileUp, Hash, PanelTop, RotateCcw, RotateCw, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { defaultSlots, organizePdf, type Slot } from '@/lib/pdfOrganize';
@@ -7,7 +7,7 @@ import { baseOptions, pdfjs } from '@/lib/pdfRender';
 import { downloadFile } from '@/tools/shared';
 import { samplePdf } from '@/tools/pdfSample';
 import { cn } from '@/lib/utils';
-import { applyMarks, applyNumbers, type Mark, type Numbering } from './marks';
+import { applyMarks, applyNumbers, applyRunningHeads, applyWatermark, type Mark, type Numbering, type RunningHeads, type Watermark } from './marks';
 
 /** The operation the page arrived with; the proof ships rotate, delete and reorder. */
 export type PdfOperation = 'rotate' | 'delete' | 'reorder';
@@ -120,6 +120,9 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
   const [numbering, setNumbering] = useState<Numbering>({ on: false, position: 'bottom-center', start: 1, size: 10 });
   const [showNumbering, setShowNumbering] = useState(false);
   const [splitMode, setSplitMode] = useState(false);
+  const [watermark, setWatermark] = useState<Watermark>({ on: false, text: 'DRAFT', scale: 0.6, opacity: 0.15 });
+  const [heads, setHeads] = useState<RunningHeads>({ on: false, header: '', footer: '', size: 9 });
+  const [panel, setPanel] = useState<null | 'watermark' | 'heads'>(null);
   const [splits, setSplits] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -287,7 +290,9 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
     try {
       const arranged = await organizePdf(bytes, slots);
       const marked = await applyMarks(arranged, marks);
-      const out = await applyNumbers(marked, numbering);
+      const stamped = await applyWatermark(marked, watermark);
+      const headed = await applyRunningHeads(stamped, heads);
+      const out = await applyNumbers(headed, numbering);
       downloadFile(new Blob([out as unknown as BlobPart], { type: 'application/pdf' }), `${fileName.replace(/\.pdf$/i, '')}-edited.pdf`, 'application/pdf');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'The PDF could not be built');
@@ -385,6 +390,14 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
           <Split className="size-4" aria-hidden="true" />
           <span className="sr-only">Split</span>
         </Button>
+        <Button variant={panel === 'watermark' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'watermark' ? null : 'watermark')} disabled={!doc} title="Watermark the pages">
+          <Stamp className="size-4" aria-hidden="true" />
+          <span className="sr-only">Watermark</span>
+        </Button>
+        <Button variant={panel === 'heads' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'heads' ? null : 'heads')} disabled={!doc} title="Header and footer">
+          <PanelTop className="size-4" aria-hidden="true" />
+          <span className="sr-only">Header and footer</span>
+        </Button>
         <Button variant="ghost" size="sm" onClick={() => setShowNumbering((was) => !was)} disabled={!doc} title="Number the pages">
           <Hash className="size-4" aria-hidden="true" />
           <span className="sr-only">Page numbers</span>
@@ -396,6 +409,44 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
           </Button>
         </span>
       </div>
+
+      {panel === 'watermark' && doc && (
+        <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-2 py-1.5 text-[13px]">
+          <label className="flex items-center gap-1.5">
+            <input type="checkbox" checked={watermark.on} onChange={(event) => setWatermark({ ...watermark, on: event.target.checked })} aria-label="Watermark the pages" />
+            Watermark
+          </label>
+          <input
+            value={watermark.text}
+            onChange={(event) => setWatermark({ ...watermark, text: event.target.value })}
+            aria-label="Watermark text"
+            className="h-8 w-40 rounded-md border bg-background px-2 outline-none focus-visible:border-ring"
+          />
+          <label className="flex items-center gap-1.5 text-muted-foreground">
+            Size
+            <input type="range" min={20} max={100} value={Math.round(watermark.scale * 100)} onChange={(event) => setWatermark({ ...watermark, scale: Number(event.target.value) / 100 })} aria-label="Watermark size" />
+          </label>
+          <label className="flex items-center gap-1.5 text-muted-foreground">
+            Faint
+            <input type="range" min={5} max={60} value={Math.round(watermark.opacity * 100)} onChange={(event) => setWatermark({ ...watermark, opacity: Number(event.target.value) / 100 })} aria-label="Watermark opacity" />
+          </label>
+        </div>
+      )}
+
+      {panel === 'heads' && doc && (
+        <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-2 py-1.5 text-[13px]">
+          <label className="flex items-center gap-1.5">
+            <input type="checkbox" checked={heads.on} onChange={(event) => setHeads({ ...heads, on: event.target.checked })} aria-label="Header and footer" />
+            Header and footer
+          </label>
+          <input value={heads.header} onChange={(event) => setHeads({ ...heads, header: event.target.value })} placeholder="Header" aria-label="Header text" className="h-8 w-40 rounded-md border bg-background px-2 outline-none focus-visible:border-ring" />
+          <input value={heads.footer} onChange={(event) => setHeads({ ...heads, footer: event.target.value })} placeholder="Footer" aria-label="Footer text" className="h-8 w-40 rounded-md border bg-background px-2 outline-none focus-visible:border-ring" />
+          <label className="flex items-center gap-1.5 text-muted-foreground">
+            Size
+            <input type="number" min={6} max={18} value={heads.size} onChange={(event) => setHeads({ ...heads, size: Math.min(18, Math.max(6, Number(event.target.value) || 9)) })} aria-label="Header size" className="h-8 w-16 rounded-md border bg-background px-2 tabular-nums outline-none focus-visible:border-ring" />
+          </label>
+        </div>
+      )}
 
       {splitMode && doc && (
         <div className="border-b bg-muted/40 px-2 py-1.5 text-[13px]">
@@ -572,6 +623,21 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
                   onClick={(event) => pick(index, event)}
                 >
                   <PageCanvas doc={doc} pageNumber={slot.source} rotation={slot.turn} width={viewerWidth} className="block h-auto w-full" />
+                  {watermark.on && watermark.text.trim() && (
+                    <span aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 font-bold whitespace-nowrap" style={{ color: '#737373', opacity: watermark.opacity, transform: 'translate(-50%, -50%) rotate(-30deg)', fontSize: watermark.scale * 34 }}>
+                      {watermark.text}
+                    </span>
+                  )}
+                  {heads.on && heads.header.trim() && (
+                    <span aria-hidden="true" className="pointer-events-none absolute top-[3%] left-[6%]" style={{ color: '#404040', fontSize: heads.size }}>
+                      {heads.header}
+                    </span>
+                  )}
+                  {heads.on && heads.footer.trim() && (
+                    <span aria-hidden="true" className="pointer-events-none absolute bottom-[3%] left-[6%]" style={{ color: '#404040', fontSize: heads.size }}>
+                      {heads.footer}
+                    </span>
+                  )}
                   {numbering.on && (
                     <span
                       aria-hidden="true"

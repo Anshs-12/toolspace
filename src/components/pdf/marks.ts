@@ -1,4 +1,4 @@
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib';
 
 /**
  * A thing drawn on top of a page: a text box, or a block that covers what is
@@ -98,6 +98,61 @@ export async function applyNumbers(pdf: Uint8Array, numbering: Numbering): Promi
     const x = numbering.position === 'bottom-right' ? width - textWidth - 36 : (width - textWidth) / 2;
     const y = numbering.position === 'top-center' ? height - size - 24 : 24;
     page.drawText(label, { x, y, size, font, color: rgb(0.15, 0.15, 0.15) });
+  });
+  return doc.save();
+}
+
+/** A word stamped across every page, faint, at an angle. */
+export interface Watermark {
+  on: boolean;
+  text: string;
+  /** Fraction of the page width the text should span. */
+  scale: number;
+  /** 0-1 */
+  opacity: number;
+}
+
+export async function applyWatermark(pdf: Uint8Array, watermark: Watermark): Promise<Uint8Array> {
+  if (!watermark.on || !watermark.text.trim()) return pdf;
+  const doc = await PDFDocument.load(pdf, { updateMetadata: false });
+  const font = await doc.embedFont(StandardFonts.HelveticaBold);
+  doc.getPages().forEach((page) => {
+    const { width, height } = page.getSize();
+    const text = watermark.text.trim();
+    // Sized from the page, so the same word looks the same on A4 and on a slide
+    const size = Math.max(8, (width * watermark.scale * 1.6) / Math.max(4, text.length));
+    const textWidth = font.widthOfTextAtSize(text, size);
+    const diagonal = Math.atan2(height, width);
+    page.drawText(text, {
+      x: width / 2 - (textWidth / 2) * Math.cos(diagonal),
+      y: height / 2 - (textWidth / 2) * Math.sin(diagonal),
+      size,
+      font,
+      color: rgb(0.45, 0.45, 0.45),
+      opacity: watermark.opacity,
+      rotate: degrees((diagonal * 180) / Math.PI),
+    });
+  });
+  return doc.save();
+}
+
+/** A line of text at the top and the bottom of every page. */
+export interface RunningHeads {
+  on: boolean;
+  header: string;
+  footer: string;
+  size: number;
+}
+
+export async function applyRunningHeads(pdf: Uint8Array, heads: RunningHeads): Promise<Uint8Array> {
+  if (!heads.on || (!heads.header.trim() && !heads.footer.trim())) return pdf;
+  const doc = await PDFDocument.load(pdf, { updateMetadata: false });
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  doc.getPages().forEach((page) => {
+    const { width, height } = page.getSize();
+    const size = Math.max(6, heads.size);
+    if (heads.header.trim()) page.drawText(heads.header.trim(), { x: 36, y: height - size - 24, size, font, color: rgb(0.25, 0.25, 0.25) });
+    if (heads.footer.trim()) page.drawText(heads.footer.trim(), { x: 36, y: 24, size, font, color: rgb(0.25, 0.25, 0.25) });
   });
   return doc.save();
 }
