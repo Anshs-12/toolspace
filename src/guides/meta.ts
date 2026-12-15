@@ -12,7 +12,7 @@ export const GUIDE_META: Record<GuideId, { h1: string; lede: string; published: 
     kind: 'guide',
   },
   'guide-json-to-csv': {
-    h1: 'JSON to CSV for Excel: nested objects, arrays and encoding',
+    h1: 'Turning a JSON export into a CSV that Excel opens cleanly',
     lede: 'How to turn JSON, especially nested JSON from an API, into a CSV that opens cleanly in Excel or Google Sheets.',
     published: '2026-10-17',
     kind: 'guide',

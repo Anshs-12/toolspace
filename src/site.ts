@@ -224,9 +224,9 @@ export const PAGES: Page[] = [
   {
     id: 'json-validator',
     path: '/json-validator/',
-    title: 'JSON validator - check JSON syntax online, free | toolspace',
+    title: 'JSON validator: the exact line and column of the error',
     description:
-      'Validate JSON online and find errors fast: the exact line and column, a plain explanation, duplicate-key warnings. Free; your JSON stays in your browser.',
+      'Paste JSON and get the line and column where it breaks, a plain explanation of the error, and duplicate keys flagged. Nothing is uploaded.',
     name: 'JSON validator',
     blurb: 'Check JSON syntax and see exactly where it breaks.',
     priority: 0.8,
@@ -246,9 +246,9 @@ export const PAGES: Page[] = [
   {
     id: 'json-to-csv',
     path: '/json-to-csv/',
-    title: 'JSON to CSV converter - free, online | toolspace',
+    title: 'JSON to CSV converter, and CSV back to JSON',
     description:
-      'Convert JSON to CSV or CSV to JSON online. Nested objects become columns, quoted fields are read correctly, and Excel opens it cleanly. In your browser.',
+      'Turn a JSON array into a CSV with a header row, nested objects spread into columns, ready for Excel. It also reads a CSV back into JSON.',
     name: 'JSON to CSV',
     blurb: 'Turn a JSON array into a spreadsheet-ready CSV file.',
     priority: 0.8,
@@ -345,9 +345,9 @@ export const PAGES: Page[] = [
   {
     id: 'guide-compare-json',
     path: '/guides/compare-json-files/',
-    title: 'How to compare two JSON files (and ignore key order)',
+    title: 'How to compare two JSON files when key order differs',
     description:
-      'A practical guide to comparing two JSON files: why plain diffs mislead, how to ignore key order and formatting, and how to read the changes. Free tool.',
+      'Two JSON files that differ only in key order or spacing hold the same data. How to separate real changes from formatting noise, and read the diff.',
     name: 'Comparing JSON files',
     blurb: 'Why plain diffs mislead, and how to ignore key order.',
     priority: 0.6,
@@ -356,9 +356,9 @@ export const PAGES: Page[] = [
   {
     id: 'guide-json-to-csv',
     path: '/guides/json-to-csv-excel/',
-    title: 'JSON to CSV for Excel: nested objects, arrays, encoding',
+    title: 'JSON to CSV for Excel: nested objects and encoding',
     description:
-      'How to turn JSON into a CSV that opens cleanly in Excel: flattening nested objects, handling arrays, UTF-8 and the BOM, delimiters and formula injection.',
+      'Nested objects, arrays, commas inside values, UTF-8 and the BOM: what makes a JSON export open wrong in Excel, and how to handle each one.',
     name: 'JSON to CSV for Excel',
     blurb: 'Nested objects, arrays, encoding and Excel quirks.',
     priority: 0.6,
@@ -840,9 +840,9 @@ export const PAGES: Page[] = [
   {
     id: 'http-status',
     path: '/http-status-codes/',
-    title: 'HTTP status codes - list and meanings | toolspace',
+    title: 'HTTP status codes: what 200, 301, 404 and 500 mean',
     description:
-      'Every HTTP status code with a plain explanation: 200, 301, 404, 500 and the rest, with when to use each. Searchable and free.',
+      'Every HTTP status code in one searchable list, grouped as 2xx, 3xx, 4xx and 5xx, each with what it means and when a server should send it.',
     name: 'HTTP status codes',
     blurb: 'What each HTTP status code means.',
     priority: 0.6,
