@@ -237,10 +237,10 @@
   }
 
   @media (min-width: 1024px) {
-    /* The sidebar keeps its own column, which shrinks to nothing when closed, so
-       the tool never drops below it. */
+    /* Collapsed, the sidebar keeps a narrow rail holding the control that opens it
+       again, in the same place the control was. The column animates between the two. */
     .tool-shell {
-      grid-template-columns: 0 minmax(0, 1fr);
+      grid-template-columns: 44px minmax(0, 1fr);
     }
 
     .tool-shell[data-sidebar='open'] {
@@ -256,7 +256,6 @@
       overflow: hidden auto;
       padding: 24px 12px;
       border-right: 1px solid var(--border);
-      transition: visibility 0s linear 0s;
     }
 
     /* Clipped by the column as it narrows, so the list slides out of view.
@@ -265,10 +264,19 @@
       width: 224px;
     }
 
-    /* Hidden once the slide is done, so it leaves the tab order and the a11y tree */
+    /* Collapsed: the rail is just wide enough for the control, so the list is out of
+       the tab order and the control stays where it was, flipped to point right. */
     .tool-shell[data-sidebar='closed'] .tool-sidebar {
-      visibility: hidden;
-      transition: visibility 0s linear 260ms;
+      padding-left: 8px;
+      padding-right: 8px;
+    }
+
+    .tool-shell[data-sidebar='closed'] .tool-sidebar > nav {
+      display: none;
+    }
+
+    .tool-shell[data-sidebar='closed'] .tool-sidebar > div {
+      justify-content: center;
     }
   }
 

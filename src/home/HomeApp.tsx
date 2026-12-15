@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Check, Lightbulb, Lock, Menu, Scale, UserX } from 'lucide-react';
+import { ArrowRight, Check, Lightbulb, Lock, Scale, UserX } from 'lucide-react';
 import { pageById, REPO_URL, type PageId } from '@/site';
 import { BADGES } from './badges';
 import { useTheme } from '@/lib/theme';
@@ -57,18 +57,8 @@ export default function HomeApp() {
       <SiteHeader current="home" app resolvedTheme={resolved} onThemeChange={setTheme} />
       <div className="page-wide tool-shell" data-sidebar={sidebarOpen ? 'open' : 'closed'}>
         {/* Navigation, not a second catalogue: the top few tools per section, and All tools for the rest */}
-        <Sidebar current="home" open={sidebarOpen} topOnly={3} />
+        <Sidebar current="home" open={sidebarOpen} onToggle={toggleSidebar} topOnly={3} />
         <main id="top" className="min-w-0 pt-10 pb-16 lg:pl-10" data-clarity-unmask="True">
-          <button
-            type="button"
-            onClick={toggleSidebar}
-            aria-expanded={sidebarOpen}
-            aria-controls="tool-sidebar"
-            aria-label={sidebarOpen ? 'Hide the tools list' : 'Show the tools list'}
-            className="mb-3 hidden size-8 items-center justify-center rounded-md border text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground lg:inline-flex"
-          >
-            <Menu className="size-4" aria-hidden="true" />
-          </button>
           <section className="text-center lg:pt-4">
             <h1 className="text-[clamp(30px,4.6vw,50px)] leading-[1.08] font-semibold tracking-[-0.04em]">
               All the developer tools, in one place.

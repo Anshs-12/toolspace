@@ -9,7 +9,8 @@ import {
   Globe,
   Heading,
   Image as ImageIcon,
-  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Sparkles,
   Type,
   Info,
@@ -422,10 +423,13 @@ export function useOpenGroups() {
 export function Sidebar({
   current,
   open: sidebarOpen,
+  onToggle,
   topOnly,
 }: {
   current: PageId;
   open: boolean;
+  /** Collapses or opens the sidebar; the control lives in the sidebar's own header row. */
+  onToggle: () => void;
   /** Show only the first few tools of each section, for a page that lists them all anyway. */
   topOnly?: number;
 }) {
@@ -435,6 +439,19 @@ export function Sidebar({
   useSidebarScroll(ref, current !== 'home');
   return (
     <aside ref={ref} id="tool-sidebar" className="tool-sidebar" aria-label="Tools" data-clarity-unmask="True" data-open={sidebarOpen}>
+      {/* The panel control, the way an app sidebar collapses: a panel icon with its chevron */}
+      <div className="mb-1 flex items-center justify-end">
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={sidebarOpen}
+          aria-controls="tool-sidebar"
+          aria-label={sidebarOpen ? 'Collapse the tools list' : 'Expand the tools list'}
+          className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+        >
+          {sidebarOpen ? <PanelLeftClose className="size-4" aria-hidden="true" /> : <PanelLeftOpen className="size-4" aria-hidden="true" />}
+        </button>
+      </div>
       <nav className="flex flex-col gap-2" aria-label="Tools">
         {TOOL_GROUPS.map((group) => {
           const expanded = open.has(group.label);
@@ -546,23 +563,11 @@ export default function ToolShell({
 
   return (
     <div className="page-wide tool-shell" data-sidebar={sidebarOpen ? 'open' : 'closed'}>
-      <Sidebar current={current} open={sidebarOpen} />
+      <Sidebar current={current} open={sidebarOpen} onToggle={toggleSidebar} />
       <main id="top" className="min-w-0 pt-6 pb-16 lg:pl-8">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           {/* Static text, shown in Clarity recordings; the tool below stays masked (src/lib/clarity.ts) */}
           <div className="min-w-0" data-clarity-unmask="True">
-            <div className="mb-1 flex items-center gap-2">
-              <button
-                type="button"
-                onClick={toggleSidebar}
-                aria-expanded={sidebarOpen}
-                aria-controls="tool-sidebar"
-                aria-label={sidebarOpen ? 'Hide the tools list' : 'Show the tools list'}
-                className="hidden size-8 items-center justify-center rounded-md border text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground lg:inline-flex"
-              >
-                <Menu className="size-4" aria-hidden="true" />
-              </button>
-            </div>
             <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.025em]">{title}</h1>
             <p className="mt-1 max-w-[80ch] text-[14.5px] text-muted-foreground">{description}</p>
           </div>
