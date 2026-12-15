@@ -5,7 +5,7 @@ const content: ToolContent = {
   lede: 'Reorder, turn, duplicate or delete pages of a PDF, then save it as a new file. Pages are copied as they are, so nothing is re-encoded, and it all runs in your browser.',
   steps: [
     { title: 'Drop the PDF', body: 'One file, read on your device. Nothing is uploaded, and a password-protected file is refused rather than half-read.' },
-    { title: 'Fix the pages', body: 'Each row is one page of the result. Move it up or down, turn it a quarter at a time, duplicate it, or delete it. Start over puts everything back.' },
+    { title: 'Fix the pages', body: 'Each thumbnail is one page of the result. Move it up or down, turn it a quarter at a time, duplicate it, or delete it. Start over puts everything back.' },
     { title: 'Save the PDF', body: 'One click builds a new file with the pages in that order and turns, named after the original. The file you dropped is never changed.' },
   ],
   faq: [
