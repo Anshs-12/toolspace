@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { comparePdfs, type CompareResult } from '@/lib/pdfCompare';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { Button } from '@/components/ui/button';
-import { IconButton, StatusLine } from './shared';
+import { LinkInput, IconButton, StatusLine } from './shared';
 import ToolBar from './ToolBar';
 import { useToolRun } from '@/lib/analytics';
 
@@ -46,6 +46,7 @@ function Picker({ label, file, onPick, onClear }: { label: string; file: File | 
           </IconButton>
         )}
       </div>
+      <LinkInput onFile={onPick} hint="Paste a direct link to a PDF." />
     </div>
   );
 }

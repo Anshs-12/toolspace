@@ -164,8 +164,86 @@ export function InputActions({
   accept?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [value, setValue] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  /**
+   * Loads a pasted link as if it had been opened from the device. The fetch runs
+   * here in the tab, straight to the site hosting the file, so the file never
+   * passes through a server of ours. A site that refuses the read says so.
+   */
+  async function loadFromLink(event: React.FormEvent) {
+    event.preventDefault();
+    const raw = value.trim();
+    if (!raw) return;
+    let url: URL;
+    try {
+      url = new URL(raw);
+    } catch {
+      setError('That is not a link. Paste the whole address, starting with https://');
+      return;
+    }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+      setError('Only http and https links can be loaded.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(url.href, { mode: 'cors', credentials: 'omit', redirect: 'follow' });
+      if (!res.ok) {
+        setError(`That link answered ${res.status}. Open it in a tab to check it, then open the file instead.`);
+        return;
+      }
+      const name = decodeURIComponent(url.pathname.split('/').filter(Boolean).pop() || 'from-link');
+      const text = await readTextFile(new File([await res.blob()], name, { type: res.headers.get('content-type') ?? '' }));
+      if (text == null) return;
+      onLoad(text);
+      setValue('');
+      setLinkOpen(false);
+    } catch {
+      setError('That site will not let a page read its file, so the link cannot be loaded here. Open it, save the file, and open that instead.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <>
+      <div className="relative">
+        <IconButton label="Load from a link" onClick={() => (setLinkOpen((was) => !was), setError(null))}>
+          <Link2 />
+        </IconButton>
+        {linkOpen && (
+          <form
+            onSubmit={loadFromLink}
+            className="absolute top-full right-0 z-30 mt-1.5 w-[min(340px,calc(100vw-2rem))] rounded-lg border bg-popover p-2 shadow-lg"
+          >
+            <div className="flex items-center gap-1.5">
+              <input
+                type="url"
+                value={value}
+                autoFocus
+                onChange={(e) => {
+                  setValue(e.target.value);
+                  setError(null);
+                }}
+                placeholder="https://…"
+                aria-label="Link to a file"
+                className="h-8 min-w-0 flex-1 rounded-md border bg-background px-2 font-mono text-[12.5px] outline-none focus-visible:border-ring"
+              />
+              <Button type="submit" size="sm" variant="outline" disabled={busy || !value.trim()}>
+                {busy ? 'Loading…' : 'Load'}
+              </Button>
+            </div>
+            <p role={error ? 'alert' : undefined} className={error ? 'mt-1.5 text-[12px] text-del' : 'mt-1.5 text-[11.5px] text-muted-foreground'}>
+              {error ?? 'Fetched straight from that site into this tab.'}
+            </p>
+          </form>
+        )}
+      </div>
       <IconButton label="Open a file" onClick={() => inputRef.current?.click()}>
         <FolderOpen />
       </IconButton>

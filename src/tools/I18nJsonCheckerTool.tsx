@@ -14,7 +14,7 @@ import {
 } from '@/lib/localeSync';
 import ToolBar from './ToolBar';
 import OptionSwitch from './OptionSwitch';
-import { copyText, downloadFile, readTextFile } from './shared';
+import { LinkInput, copyText, downloadFile, readTextFile } from './shared';
 import { useToolRun } from '@/lib/analytics';
 import { EXAMPLE_FILES } from '@/lib/localeExample';
 import { hasPlaceholders, placeholderNames, renderPreview } from '@/lib/icuPreview';
@@ -249,6 +249,7 @@ export default function I18nJsonCheckerTool() {
           <Button variant="outline" size="sm" onClick={() => inputRef.current?.click()}>
             <Upload /> Add locale files
           </Button>
+          <LinkInput onFile={(file) => void addFiles([file] as unknown as FileList)} hint="Paste a direct link to a JSON file." />
           <span className="text-[12.5px] text-muted-foreground">
             Compares each language file with a base file and lists missing keys, extra keys and placeholder problems. Add or drop one JSON file per language (en.json, de.json). Files are read in this tab and never uploaded or saved.
           </span>

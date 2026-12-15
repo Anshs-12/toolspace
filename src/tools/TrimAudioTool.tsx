@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { MAX_AUDIO_BYTES, cutBuffer, decodeAudio, encodeWav, formatTime, parseTime, trimFrames, wavBytes, type AudioFacts } from '@/lib/audioTrim';
 import { mixToMono, peaks, timeShare } from '@/lib/audioWaveform';
 import { Button } from '@/components/ui/button';
-import { IconButton, StatusLine, downloadFile } from './shared';
+import { LinkInput, IconButton, StatusLine, downloadFile } from './shared';
 import ToolBar from './ToolBar';
 import { useToolRun } from '@/lib/analytics';
 
@@ -165,6 +165,9 @@ export default function TrimAudioTool() {
               </label>
             </p>
             <p className="font-mono text-[11.5px] text-faint">WAV, MP3, M4A, OGG or FLAC · read on your device</p>
+            <div className="mt-1 flex justify-center">
+              <LinkInput onFile={take} hint="Paste a direct link to an audio file." />
+            </div>
           </div>
         </div>
       ) : (

@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, Download, FileUp, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { mergePdfs, pdfPageCount } from '@/lib/pdfMerge';
 import { Button } from '@/components/ui/button';
-import { IconButton, StatusLine, downloadFile, formatBytes } from './shared';
+import { LinkInput, IconButton, StatusLine, downloadFile, formatBytes } from './shared';
 import ToolBar from './ToolBar';
 import { useToolRun } from '@/lib/analytics';
 import { samplePdf } from './pdfSample';
@@ -140,6 +140,9 @@ export default function MergePdfTool() {
             </label>
           </p>
           <p className="font-mono text-[11.5px] text-faint">PDF only · several at once · stays on your device</p>
+          <div className="mt-1 flex justify-center">
+            <LinkInput onFile={(file) => void add([file])} hint="Paste a direct link to a PDF. Add one link at a time." />
+          </div>
         </div>
       </div>
 

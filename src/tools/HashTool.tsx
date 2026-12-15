@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import CodeEditor from './CodeEditor';
-import { IconButton, StatusLine, byteLength, copyText, formatBytes } from './shared';
+import { LinkInput, IconButton, StatusLine, byteLength, copyText, formatBytes } from './shared';
 import ToolBar from './ToolBar';
 import { useSaved } from './saved';
 import { useToolRun } from '@/lib/analytics';
@@ -172,6 +172,9 @@ export default function HashTool() {
                 }}
               />
             </div>
+          </div>
+          <div className="border-b px-3 py-2">
+            <LinkInput onFile={(file) => void openFile(file)} hint="Paste a direct link to the file to hash." />
           </div>
           {source.kind === 'file' ? (
             <div className="tool-editor grid place-items-center p-6 text-center">
