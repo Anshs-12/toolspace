@@ -262,6 +262,7 @@ export const Footer: React.FC<{ current: PageId }> = ({ current }) => {
     { label: 'About', href: pageById('about').path, id: 'about' },
     { label: 'Contact', href: pageById('contact').path, id: 'contact' },
     { label: 'MCP server', href: pageById('mcp').path, id: 'mcp' },
+    { label: 'What changed', href: pageById('changelog').path, id: 'changelog' },
     { label: 'GitHub', href: REPO_URL, out: true },
     { label: 'Report a bug or request a feature', href: `${REPO_URL}/issues`, out: true, wide: true },
   ];

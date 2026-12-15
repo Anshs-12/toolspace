@@ -41,6 +41,7 @@ export type PageId =
   | 'guide-compare-files'
   | 'guide-json-errors'
   | 'guide-pdf-tools'
+  | 'changelog'
   | 'case-converter'
   | 'title-case'
   | 'word-counter'
@@ -1489,6 +1490,17 @@ export const PAGES: Page[] = [
     lastmod: '2026-12-13',
   },
   {
+    id: 'changelog',
+    path: '/changelog/',
+    title: 'Changelog - what changed on toolspace | toolspace',
+    description:
+      'What changed on toolspace, newest first: the PDF workspace and the editing on the page, the tools added each day, and the fixes a visitor would notice.',
+    name: 'Changelog',
+    blurb: 'What changed on the site, newest first.',
+    priority: 0.5,
+    lastmod: '2026-12-15',
+  },
+  {
     id: 'about',
     path: '/about/',
     title: 'About toolspace - free, open source developer tools',
@@ -1525,7 +1537,7 @@ export const PAGES: Page[] = [
     id: 'pdf-tools',
     path: '/pdf-tools/',
     title: 'PDF tools - merge, split, compress | toolspace',
-    description: 'Every PDF tool in one place: merge, split, organise, compress, convert and sign, and edit the pages in the same window: type, draw, highlight, cover an area, move a line of text. Each runs in your browser, so the file never leaves your device.',
+    description: 'Every PDF tool in one place, editable in the same window: type, draw, highlight, cover an area, move a line of text. Runs in your browser, no upload.',
     name: 'PDF tools',
     blurb: 'Every PDF tool, in one place.',
     priority: 0.8,

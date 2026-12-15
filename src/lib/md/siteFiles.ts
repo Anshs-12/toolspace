@@ -94,6 +94,7 @@ ${mdLink('about', 'About')}
 ${mdLink('mcp', 'MCP server')}
 ${mdLink('tic-tac-toe', 'Tic tac toe (online game)')}
 ${mdLink('contact', 'Contact')}
+${mdLink('changelog', 'Changelog')}
 
 ## Guides
 ${guides.map((id) => mdLink(id)).join('\n')}

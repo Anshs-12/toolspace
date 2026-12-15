@@ -66,6 +66,7 @@ import {
   FileType,
   Fingerprint,
   Hash,
+  History,
   Link2,
   ListChecks,
   ListFilter,
@@ -136,6 +137,7 @@ export const TOOL_ICONS: Record<ToolPageId, typeof Columns2> = {
   'guide-compare-files': BookOpen,
   'guide-json-errors': BookOpen,
   'guide-pdf-tools': BookOpen,
+  changelog: History,
   'case-converter': CaseSensitive,
   'title-case': Heading,
   'word-counter': ScanText,
@@ -255,7 +257,7 @@ export const TOOL_GROUPS: { label: string; ids: ToolPageId[] }[] = [
   { label: 'Business', ids: ['startup-metrics'] },
   { label: 'Code', ids: ['code-beautifier', 'regex-tester', 'markdown-preview', 'cron-generator', 'chmod-calculator'] },
   { label: 'Formatters', ids: ['sql-formatter', 'python-formatter', 'javascript-beautifier', 'java-beautifier', 'html-beautifier', 'css-beautifier', 'xml-formatter'] },
-  { label: 'Guides', ids: ['guide-compare-json', 'guide-json-to-csv', 'guide-compare-files', 'guide-json-errors', 'guide-pdf-tools'] },
+  { label: 'Guides', ids: ['guide-compare-json', 'guide-json-to-csv', 'guide-compare-files', 'guide-json-errors', 'guide-pdf-tools', 'changelog'] },
 ];
 
 /**

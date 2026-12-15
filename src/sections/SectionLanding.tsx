@@ -119,6 +119,12 @@ export default function SectionLanding({ page }: { page: PageId }) {
                 <span>All the tools</span>
                 <ArrowRight className="size-4" aria-hidden="true" />
               </a>
+              <a
+                href="/changelog/"
+                className="inline-flex items-center gap-2 rounded-lg border border-foreground/15 bg-background/60 px-3 py-1.5 text-[13.5px] font-medium text-foreground/85 transition-colors hover:border-foreground/30 hover:text-foreground"
+              >
+                What changed
+              </a>
               {guideId && (
                 <a
                   href={pageById(guideId).path}

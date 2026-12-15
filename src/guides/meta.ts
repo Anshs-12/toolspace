@@ -1,6 +1,6 @@
 /** Titles and dates of guides and other text pages, kept free of React so the build config can read them. */
 
-export type GuideId = 'guide-compare-json' | 'guide-json-to-csv' | 'guide-compare-files' | 'guide-json-errors' | 'guide-pdf-tools' | 'about' | 'contact' | 'mcp';
+export type GuideId = 'guide-compare-json' | 'guide-json-to-csv' | 'guide-compare-files' | 'guide-json-errors' | 'guide-pdf-tools' | 'changelog' | 'about' | 'contact' | 'mcp';
 
 export { CONTACT_EMAIL } from '../site';
 
@@ -33,6 +33,12 @@ export const GUIDE_META: Record<GuideId, { h1: string; lede: string; published: 
     h1: 'Every PDF tool on toolspace, grouped by the job you have',
     lede: 'Every PDF job this site does, run inside the browser tab: no upload, no account, nothing kept. Here is the whole list, sorted by what you are trying to do.',
     published: '2026-12-13',
+    kind: 'guide',
+  },
+  'changelog': {
+    h1: 'Changelog',
+    lede: 'What changed on toolspace, newest first: the tools added, the controls that changed how a page behaves, and the fixes a visitor would notice. Only those; refactors and test changes stay in the repository.',
+    published: '2026-12-15',
     kind: 'guide',
   },
   'about': {
