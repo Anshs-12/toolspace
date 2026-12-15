@@ -43,6 +43,9 @@ export type PageId =
   | 'guide-pdf-tools'
   | 'changelog'
   | 'web-tools'
+  | 'json-tools'
+  | 'text-tools'
+  | 'encode-tools'
   | 'case-converter'
   | 'title-case'
   | 'word-counter'
@@ -1489,6 +1492,39 @@ export const PAGES: Page[] = [
     blurb: 'Convert any audio file to a plain WAV.',
     priority: 0.9,
     lastmod: '2026-12-13',
+  },
+  {
+    id: 'json-tools',
+    path: '/json-tools/',
+    title: 'JSON tools - format, validate, convert | toolspace',
+    description:
+      'Format, validate, compare and convert JSON: to CSV, YAML or TypeScript, with a viewer and a JSONPath tester. Runs in your browser, nothing uploaded.',
+    name: 'JSON tools',
+    blurb: 'Format, check and convert JSON without leaving the browser.',
+    priority: 0.7,
+    lastmod: '2026-12-15',
+  },
+  {
+    id: 'text-tools',
+    path: '/text-tools/',
+    title: 'Text tools - count words, change case | toolspace',
+    description:
+      'Count words, change case, clean lines, make a slug, pull email addresses out of text and turn a list into SQL. Runs in your browser, nothing uploaded.',
+    name: 'Text tools',
+    blurb: 'Count, clean and reshape text.',
+    priority: 0.7,
+    lastmod: '2026-12-15',
+  },
+  {
+    id: 'encode-tools',
+    path: '/encode-tools/',
+    title: 'Encoding tools - Base64, JWT, URL, hash | toolspace',
+    description:
+      'Encode and decode Base64 and URLs, read a JWT, hash text, convert number bases and escape HTML entities. Runs in your browser, nothing uploaded.',
+    name: 'Encoding tools',
+    blurb: 'Base64, JWT, hashes and number bases.',
+    priority: 0.7,
+    lastmod: '2026-12-15',
   },
   {
     id: 'web-tools',

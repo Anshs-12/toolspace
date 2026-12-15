@@ -19,6 +19,33 @@ export const SECTION_LANDINGS = {
     /** Long-form guide for this section, linked from the hero. */
     guide: 'guide-pdf-tools' as const,
   },
+  'json-tools': {
+    group: 'JSON',
+    label: 'JSON',
+    tagline:
+      'Write, check and move JSON: format it, catch a syntax error by line and column, compare two files, and convert it to CSV, YAML or TypeScript. The file stays on your device; nothing is uploaded.',
+    featured: ['json-formatter', 'json-validator', 'json-to-csv'],
+    visual: 'braces',
+    layout: 'tall' as const,
+  },
+  'text-tools': {
+    group: 'Text',
+    label: 'Text',
+    tagline:
+      'Work on the words: count them, change the case, clean the lines, make a slug, pull out the email addresses, or turn a list into SQL. The text stays on your device; nothing is uploaded.',
+    featured: ['word-counter', 'case-converter', 'slug-generator'],
+    visual: 'lines',
+    layout: 'tall' as const,
+  },
+  'encode-tools': {
+    group: 'Encode',
+    label: 'Encode',
+    tagline:
+      'Move text between forms: Base64 and URL encoding, HTML entities, number bases and hashes, plus reading a JWT and converting a timestamp. The text stays on your device; nothing is uploaded.',
+    featured: ['base64', 'jwt-decoder', 'hash-generator'],
+    visual: 'transform',
+    layout: 'tall' as const,
+  },
   'web-tools': {
     group: 'Web',
     label: 'Web',

@@ -42,6 +42,42 @@ const VISUALS: Record<string, ReactNode> = {
       <path d="M60 32h4M70 32h-4" stroke="currentColor" strokeOpacity="0.4" strokeWidth="1.5" />
     </svg>
   ),
+  // JSON: the braces a document hangs on, with its keys between them
+  braces: (
+    <svg viewBox="0 0 220 140" className="h-full w-full" aria-hidden="true" fill="none">
+      <path d="M74 24h-6a10 10 0 0 0-10 10v22a10 10 0 0 1-10 10 10 10 0 0 1 10 10v22a10 10 0 0 0 10 10h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M146 24h6a10 10 0 0 1 10 10v22a10 10 0 0 0 10 10 10 10 0 0 0-10 10v22a10 10 0 0 1-10 10h-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M92 56h30M92 70h18M92 84h30" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="198" cy="70" r="9" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.5" />
+      <path d="M194 70l3 3 6-7" stroke="currentColor" strokeOpacity="0.6" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ),
+
+  // Text: a paragraph, with one line picked out
+  lines: (
+    <svg viewBox="0 0 220 140" className="h-full w-full" aria-hidden="true" fill="none">
+      <rect x="34" y="68" width="76" height="16" rx="3" fill="currentColor" fillOpacity="0.14" />
+      <path d="M36 40h148M36 58h120M36 76h150M36 94h96M36 112h132" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M36 76h60" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  ),
+
+  // Encode: the same text in another form
+  transform: (
+    <svg viewBox="0 0 220 140" className="h-full w-full" aria-hidden="true" fill="none">
+      <rect x="22" y="32" width="64" height="76" rx="5" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M34 52h34M34 66h26M34 80h34M34 94h18" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M96 70h26" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M116 64l6 6-6 6" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="134" y="32" width="64" height="76" rx="5" stroke="currentColor" strokeWidth="1.5" />
+      {[0, 1, 2, 3].map((row) =>
+        [0, 1, 2].map((col) => (
+          <rect key={`${row}-${col}`} x={146 + col * 16} y={46 + row * 16} width="8" height="8" rx="1.5" fill="currentColor" fillOpacity={row % 2 === col % 2 ? 0.55 : 0.2} />
+        )),
+      )}
+    </svg>
+  ),
+
   // A page, and the tags it carries into a search result
   markup: (
     <svg viewBox="0 0 220 140" className="h-full w-full" aria-hidden="true" fill="none">
