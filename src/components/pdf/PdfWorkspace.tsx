@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Download, FileUp, RotateCcw, RotateCw, Trash2, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Download, FileUp, RotateCcw, RotateCw, Square, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { defaultSlots, organizePdf, type Slot } from '@/lib/pdfOrganize';
@@ -7,6 +7,7 @@ import { baseOptions, pdfjs } from '@/lib/pdfRender';
 import { downloadFile } from '@/tools/shared';
 import { samplePdf } from '@/tools/pdfSample';
 import { cn } from '@/lib/utils';
+import { applyMarks, type Mark } from './marks';
 
 /** The operation the page arrived with; the proof ships rotate, delete and reorder. */
 export type PdfOperation = 'rotate' | 'delete' | 'reorder';
@@ -51,6 +52,55 @@ function PageCanvas({ doc, pageNumber, rotation, width, className }: { doc: Doc;
   return <canvas ref={ref} className={className} style={{ width, height: height || undefined }} aria-label={`Page ${pageNumber}`} />;
 }
 
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+
+/**
+ * One mark on a page: drag it to move, drag its corner to resize. It is drawn over
+ * the page at the place the download draws it, so what is on screen is what the file gets.
+ */
+function MarkBox({ mark, selected, onSelect, onChange }: { mark: Mark; selected: boolean; onSelect: () => void; onChange: (patch: Partial<Mark>) => void }) {
+  const drag = useRef<{ mode: 'move' | 'resize'; px: number; py: number; x: number; y: number; w: number; h: number; rect: DOMRect } | null>(null);
+
+  const begin = (mode: 'move' | 'resize') => (event: React.PointerEvent<HTMLElement>) => {
+    event.stopPropagation();
+    const box = (event.currentTarget as HTMLElement).closest('[data-page-box]');
+    if (!box) return;
+    drag.current = { mode, px: event.clientX, py: event.clientY, x: mark.x, y: mark.y, w: mark.w, h: mark.h, rect: box.getBoundingClientRect() };
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    onSelect();
+  };
+
+  const move = (event: React.PointerEvent<HTMLElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = (event.clientX - d.px) / d.rect.width;
+    const dy = (event.clientY - d.py) / d.rect.height;
+    if (d.mode === 'move') onChange({ x: clamp01(Math.min(d.x + dx, 1 - d.w)), y: clamp01(Math.min(d.y + dy, 1 - d.h)) });
+    else onChange({ w: Math.max(0.05, Math.min(1 - d.x, d.w + dx)), h: Math.max(0.02, Math.min(1 - d.y, d.h + dy)) });
+  };
+
+  return (
+    <span
+      role="presentation"
+      onPointerDown={begin('move')}
+      onPointerMove={move}
+      onPointerUp={() => (drag.current = null)}
+      className={cn('absolute cursor-move touch-none', mark.kind === 'cover' ? 'bg-white' : 'text-left', selected ? 'ring-2 ring-sky-500' : 'ring-1 ring-transparent hover:ring-sky-400/60')}
+      style={{ left: `${mark.x * 100}%`, top: `${mark.y * 100}%`, width: `${mark.w * 100}%`, height: `${mark.h * 100}%`, color: mark.color, fontSize: mark.size, lineHeight: 1.25, overflow: 'hidden', whiteSpace: 'pre-wrap' }}
+    >
+      {mark.kind === 'text' ? mark.text : null}
+      {selected && (
+        <span
+          onPointerDown={begin('resize')}
+          onPointerMove={move}
+          onPointerUp={() => (drag.current = null)}
+          className="absolute -right-1 -bottom-1 size-3 cursor-nwse-resize rounded-sm border border-white bg-sky-500"
+        />
+      )}
+    </span>
+  );
+}
+
 /**
  * The PDF workspace: the document is opened once, its pages are on screen, and the
  * operations act on those pages in place. Nothing is written until Download.
@@ -65,6 +115,8 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
   const [anchor, setAnchor] = useState<number | null>(null);
   const [current, setCurrent] = useState(0);
   const [zoom, setZoom] = useState(1);
+  const [marks, setMarks] = useState<Mark[]>([]);
+  const [active, setActive] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -85,6 +137,8 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
       setSelected([]);
       setCurrent(0);
       setZoom(1);
+      setMarks([]);
+      setActive(null);
     } catch {
       setDoc(null);
       setBytes(null);
@@ -156,12 +210,25 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
     setAnchor(index);
   };
 
+  const addMark = (kind: Mark['kind']) => {
+    const id = `${kind}-${Date.now()}`;
+    const mark: Mark =
+      kind === 'text'
+        ? { id, page: Math.min(current, Math.max(slots.length - 1, 0)), kind, x: 0.12, y: 0.12, w: 0.5, h: 0.12, text: 'Text', size: 14, color: '#111111' }
+        : { id, page: Math.min(current, Math.max(slots.length - 1, 0)), kind, x: 0.1, y: 0.1, w: 0.4, h: 0.08, text: '', size: 14, color: '#ffffff' };
+    setMarks((was) => [...was, mark]);
+    setActive(id);
+  };
+
+  const updateMark = (id: string, patch: Partial<Mark>) => setMarks((was) => was.map((m) => (m.id === id ? { ...m, ...patch } : m)));
+
   const download = async () => {
     if (!bytes) return;
     setBusy(true);
     setError(null);
     try {
-      const out = await organizePdf(bytes, slots);
+      const arranged = await organizePdf(bytes, slots);
+      const out = await applyMarks(arranged, marks);
       downloadFile(new Blob([out as unknown as BlobPart], { type: 'application/pdf' }), `${fileName.replace(/\.pdf$/i, '')}-edited.pdf`, 'application/pdf');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'The PDF could not be built');
@@ -236,6 +303,15 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
           <ZoomIn className="size-4" aria-hidden="true" />
           <span className="sr-only">Zoom in</span>
         </Button>
+        <span className="mx-1 h-6 w-px bg-border" aria-hidden="true" />
+        <Button variant="ghost" size="sm" onClick={() => addMark('text')} disabled={!doc} title="Add a text box to this page">
+          <Type className="size-4" aria-hidden="true" />
+          <span className="sr-only">Add text</span>
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => addMark('cover')} disabled={!doc} title="Cover an area of this page">
+          <Square className="size-4" aria-hidden="true" />
+          <span className="sr-only">Cover an area</span>
+        </Button>
         <span className="ml-auto">
           <Button onClick={download} disabled={!doc || busy}>
             <Download className="size-4" aria-hidden="true" />
@@ -243,6 +319,63 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
           </Button>
         </span>
       </div>
+
+      {active && marks.some((m) => m.id === active) && (() => {
+        const mark = marks.find((m) => m.id === active)!;
+        return (
+          <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-2 py-1.5 text-[13px]">
+            {mark.kind === 'text' ? (
+              <input
+                value={mark.text}
+                onChange={(event) => updateMark(mark.id, { text: event.target.value })}
+                aria-label="Text"
+                className="h-8 min-w-[12rem] flex-1 rounded-md border bg-background px-2 outline-none focus-visible:border-ring"
+              />
+            ) : (
+              <span className="text-muted-foreground">A white block that covers what is under it.</span>
+            )}
+            <label className="flex items-center gap-1.5 text-muted-foreground">
+              Size
+              <input
+                type="number"
+                min={6}
+                max={72}
+                value={mark.size}
+                onChange={(event) => updateMark(mark.id, { size: Math.min(72, Math.max(6, Number(event.target.value) || 12)) })}
+                aria-label="Font size"
+                className="h-8 w-16 rounded-md border bg-background px-2 tabular-nums outline-none focus-visible:border-ring"
+              />
+            </label>
+            {mark.kind === 'text' && (
+              <span className="flex items-center gap-1">
+                {['#111111', '#ffffff', '#dc2626', '#2563eb', '#16a34a'].map((colour) => (
+                  <button
+                    key={colour}
+                    type="button"
+                    onClick={() => updateMark(mark.id, { color: colour })}
+                    aria-label={`Colour ${colour}`}
+                    aria-pressed={mark.color === colour}
+                    className={cn('size-5 rounded-full border', mark.color === colour ? 'ring-2 ring-foreground/40' : '')}
+                    style={{ background: colour }}
+                  />
+                ))}
+              </span>
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ml-auto"
+              onClick={() => {
+                setMarks((was) => was.filter((m) => m.id !== mark.id));
+                setActive(null);
+              }}
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
+              Remove
+            </Button>
+          </div>
+        );
+      })()}
 
       {!doc ? (
         <div
@@ -299,10 +432,16 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
               {slots.map((slot, index) => (
                 <div
                   key={`${slot.source}-${index}-view`}
-                  className={cn('w-full overflow-hidden rounded-sm bg-white shadow-sm ring-1 ring-black/5', selected.includes(index) && 'ring-2 ring-foreground/30')}
+                  data-page-box
+                  className={cn('relative w-full overflow-hidden rounded-sm bg-white shadow-sm ring-1 ring-black/5', selected.includes(index) && 'ring-2 ring-foreground/30')}
                   onClick={(event) => pick(index, event)}
                 >
                   <PageCanvas doc={doc} pageNumber={slot.source} rotation={slot.turn} width={viewerWidth} className="block h-auto w-full" />
+                  {marks
+                    .filter((mark) => mark.page === index)
+                    .map((mark) => (
+                      <MarkBox key={mark.id} mark={mark} selected={active === mark.id} onSelect={() => setActive(mark.id)} onChange={(patch) => updateMark(mark.id, patch)} />
+                    ))}
                 </div>
               ))}
             </div>
@@ -320,7 +459,7 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
             <span className="tabular-nums">
               page {Math.min(current + 1, slots.length)} of {slots.length}
             </span>
-            <span className="ml-auto">
+        <span className="ml-auto">
               {operation === 'rotate' ? 'Turn a page, or select several' : operation === 'delete' ? 'Select the pages to remove' : 'Select a page and move it'}
             </span>
           </>
