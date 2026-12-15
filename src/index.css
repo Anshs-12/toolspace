@@ -264,20 +264,6 @@
       width: 224px;
     }
 
-    /* Collapsed: the rail is just wide enough for the control, so the list is out of
-       the tab order and the control stays where it was, flipped to point right. */
-    .tool-shell[data-sidebar='closed'] .tool-sidebar {
-      padding-left: 8px;
-      padding-right: 8px;
-    }
-
-    .tool-shell[data-sidebar='closed'] .tool-sidebar > nav {
-      display: none;
-    }
-
-    .tool-shell[data-sidebar='closed'] .tool-sidebar > div {
-      justify-content: center;
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1583,4 +1569,23 @@ main :is(textarea, input:not([type='checkbox']):not([type='radio']):not([type='r
 main :is(textarea, input:not([type='checkbox']))::placeholder {
   color: var(--text-muted);
   opacity: 1;
+}
+
+/* Collapsed sidebar: the rail holds the control and nothing else. The list is hidden
+   outright rather than clipped, so no label fragment can bleed out of the rail.
+   Unlayered on purpose: the nav's own `flex` utility lives in the utilities layer,
+   and a layer always loses to unlayered CSS. */
+@media (min-width: 1024px) {
+  .tool-shell[data-sidebar='closed'] .tool-sidebar {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .tool-shell[data-sidebar='closed'] .tool-sidebar > nav {
+    display: none;
+  }
+
+  .tool-shell[data-sidebar='closed'] .tool-sidebar > div {
+    justify-content: center;
+  }
 }
