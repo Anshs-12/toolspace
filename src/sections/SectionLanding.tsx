@@ -42,6 +42,21 @@ const VISUALS: Record<string, ReactNode> = {
       <path d="M60 32h4M70 32h-4" stroke="currentColor" strokeOpacity="0.4" strokeWidth="1.5" />
     </svg>
   ),
+  // A page, and the tags it carries into a search result
+  markup: (
+    <svg viewBox="0 0 220 140" className="h-full w-full" aria-hidden="true" fill="none">
+      <rect x="24" y="18" width="96" height="104" rx="4" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M24 34h96" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" />
+      <circle cx="33" cy="26" r="2" fill="currentColor" fillOpacity="0.45" />
+      <circle cx="41" cy="26" r="2" fill="currentColor" fillOpacity="0.45" />
+      <path d="M36 50h30M36 60h44M36 70h38M36 80h26" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.5" strokeLinecap="round" />
+      <rect x="36" y="92" width="34" height="14" rx="3" stroke="currentColor" strokeOpacity="0.6" strokeWidth="1.5" />
+      <path d="M132 40h64M132 54h48M132 68h58M132 82h40M132 96h52" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.5" strokeDasharray="3 4" strokeLinecap="round" />
+      <path d="M120 70h10" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M125 65l5 5-5 5" stroke="currentColor" strokeOpacity="0.6" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ),
+
   // The same picture at a smaller size
   pixels: (
     <svg viewBox="0 0 220 140" className="h-full w-full" aria-hidden="true" fill="none">

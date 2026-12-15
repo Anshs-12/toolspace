@@ -42,6 +42,7 @@ export type PageId =
   | 'guide-json-errors'
   | 'guide-pdf-tools'
   | 'changelog'
+  | 'web-tools'
   | 'case-converter'
   | 'title-case'
   | 'word-counter'
@@ -1488,6 +1489,17 @@ export const PAGES: Page[] = [
     blurb: 'Convert any audio file to a plain WAV.',
     priority: 0.9,
     lastmod: '2026-12-13',
+  },
+  {
+    id: 'web-tools',
+    path: '/web-tools/',
+    title: 'Web tools - meta tags, robots.txt, sitemap | toolspace',
+    description:
+      'Write meta tags, robots.txt, llms.txt, a sitemap, JSON-LD and UTM links, and preview the search result before you publish. Runs in your browser.',
+    name: 'Web tools',
+    blurb: 'Tags, crawler files and headers, for a site search engines read cleanly.',
+    priority: 0.7,
+    lastmod: '2026-12-15',
   },
   {
     id: 'changelog',

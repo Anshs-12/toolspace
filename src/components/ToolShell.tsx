@@ -113,7 +113,7 @@ import {
 import { cn } from '@/lib/utils';
 import { pageById, REPO_URL, type PageId } from '@/site';
 
-export type ToolPageId = Exclude<PageId, 'home' | 'pdf-tools' | 'image-tools'>;
+export type ToolPageId = Exclude<PageId, 'home' | 'pdf-tools' | 'image-tools' | 'web-tools'>;
 
 export const TOOL_ICONS: Record<ToolPageId, typeof Columns2> = {
   'tic-tac-toe': LayoutGrid,

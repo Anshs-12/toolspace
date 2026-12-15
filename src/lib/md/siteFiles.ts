@@ -100,7 +100,7 @@ ${mdLink('changelog', 'Changelog')}
 ${guides.map((id) => mdLink(id)).join('\n')}
 
 ## Sections
-${(['pdf-tools', 'image-tools'] as PageId[]).map((id) => mdLink(id)).join('\n')}
+${(['pdf-tools', 'image-tools', 'web-tools'] as PageId[]).map((id) => mdLink(id)).join('\n')}
 
 ${TOOL_ONLY_GROUPS.map((g) => `## Tools: ${g.label}\n${g.ids.map((id) => mdLink(id)).join('\n')}`).join('\n\n')}
 

@@ -19,6 +19,16 @@ export const SECTION_LANDINGS = {
     /** Long-form guide for this section, linked from the hero. */
     guide: 'guide-pdf-tools' as const,
   },
+  'web-tools': {
+    group: 'Web',
+    label: 'Web',
+    tagline:
+      'Tags, crawler files and headers: write the meta tags, robots.txt, llms.txt, sitemap and structured data a site needs, and see the search result before you publish. The file stays on your device; nothing is uploaded.',
+    featured: ['meta-tag-generator', 'robots-txt', 'json-ld'],
+    visual: 'markup',
+    layout: 'tall' as const,
+    layoutNote: undefined,
+  },
   'image-tools': {
     group: 'Image',
     label: 'Image',
