@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Crop, Download, Droplet, FileArchive, FileImage, FileText, FileUp, Files, Grid2x2, Images, Hash, Layers, PanelTop, RotateCcw, RotateCw, Scaling, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Crop, Download, Droplet, FileArchive, FileImage, FilePlus2, FileText, FileUp, Files, Grid2x2, ImagePlus, Images, Hash, Layers, PanelTop, RotateCcw, RotateCw, Scaling, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { defaultSlots, organizePdf, type Slot } from '@/lib/pdfOrganize';
@@ -7,6 +7,8 @@ import { nUpPdf, type Order } from '@/lib/pdfNup';
 import { rasterizePdf, showSize, sizeChange } from '@/lib/pdfRaster';
 import { flattenPdf } from '@/lib/pdfFlatten';
 import { mergePdfs } from '@/lib/pdfMerge';
+import { PDFDocument } from 'pdf-lib';
+import { canvasOf, ctx2d, decodeImage } from '@/tools/imageShared';
 import { cropPdf } from '@/lib/pdfCrop';
 import { extractJpegs, imageName, type EmbeddedImage } from '@/lib/pdfImages2';
 import { SHEETS, resizePdf, type SheetName } from '@/lib/pdfResize';
@@ -129,7 +131,8 @@ export type WorkspaceStart =
   | 'extract'
   | 'compress'
   | 'crop'
-  | 'images';
+  | 'images'
+  | 'addImages';
 
 export default function PdfWorkspace({ operation = 'rotate', startWith }: { operation?: PdfOperation; startWith?: WorkspaceStart }) {
   const [doc, setDoc] = useState<Doc | null>(null);
@@ -148,9 +151,9 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
   const [splitMode, setSplitMode] = useState(startWith === 'split');
   const [watermark, setWatermark] = useState<Watermark>({ on: false, text: 'DRAFT', scale: 0.6, opacity: 0.15 });
   const [heads, setHeads] = useState<RunningHeads>({ on: false, header: '', footer: '', size: 9 });
-  const [panel, setPanel] = useState<null | 'watermark' | 'heads' | 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge' | 'text' | 'extract' | 'compress' | 'crop' | 'images'>(
-    startWith && ['nup', 'gray', 'flat', 'resize', 'img', 'merge', 'watermark', 'heads', 'text', 'extract', 'compress', 'crop', 'images'].includes(startWith)
-      ? (startWith as 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge' | 'watermark' | 'heads' | 'text' | 'extract' | 'compress' | 'crop' | 'images')
+  const [panel, setPanel] = useState<null | 'watermark' | 'heads' | 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge' | 'text' | 'extract' | 'compress' | 'crop' | 'images' | 'addImages'>(
+    startWith && ['nup', 'gray', 'flat', 'resize', 'img', 'merge', 'watermark', 'heads', 'text', 'extract', 'compress', 'crop', 'images', 'addImages'].includes(startWith)
+      ? (startWith as 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge' | 'watermark' | 'heads' | 'text' | 'extract' | 'compress' | 'crop' | 'images' | 'addImages')
       : null,
   );
   const [merging, setMerging] = useState(false);
@@ -159,6 +162,8 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
   const [compressQuality, setCompressQuality] = useState(0.7);
   const [cropMargin, setCropMargin] = useState({ top: 18, right: 18, bottom: 18, left: 18 });
   const [embedded, setEmbedded] = useState<EmbeddedImage[] | null>(null);
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
+  const [building, setBuilding] = useState(false);
   const [grayDpi, setGrayDpi] = useState(150);
   const [sheet, setSheet] = useState<SheetName>('a4');
   const [resizeMargin, setResizeMargin] = useState(0);
@@ -579,6 +584,60 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
     }
   };
 
+  /**
+   * Pictures in, one page each. A page is the picture's own size at 72 dpi, and a picture
+   * bigger than A4 is scaled down to fit it rather than making a giant page.
+   */
+  const buildFromImages = async (files: File[]) => {
+    const pdf = await PDFDocument.create();
+    const A4 = { width: 595.28, height: 841.89 };
+    for (const file of files) {
+      const raw = new Uint8Array(await file.arrayBuffer());
+      const embedded = /jpe?g$/i.test(file.name) || file.type === 'image/jpeg'
+        ? await pdf.embedJpg(raw)
+        : await (async () => {
+            const bitmap = await decodeImage(file);
+            const canvas = canvasOf(bitmap.width, bitmap.height);
+            ctx2d(canvas).drawImage(bitmap, 0, 0);
+            const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+            if (!blob) throw new Error(`${file.name} could not be read as a picture`);
+            return pdf.embedPng(new Uint8Array(await blob.arrayBuffer()));
+          })();
+      const scale = Math.min(1, A4.width / embedded.width, A4.height / embedded.height);
+      const width = embedded.width * scale;
+      const height = embedded.height * scale;
+      const page = pdf.addPage([width, height]);
+      page.drawImage(embedded, { x: 0, y: 0, width, height });
+    }
+    const out = new Uint8Array(await pdf.save());
+    return { bytes: out, name: files.length === 1 ? files[0]!.name.replace(/\.[^.]+$/, '') + '.pdf' : 'pictures.pdf' };
+  };
+
+  const makePdfFromImages = async (files: File[]) => {
+    setBuilding(true);
+    setError(null);
+    try {
+      const built = await buildFromImages(files);
+      const buffer = built.bytes.buffer.slice(built.bytes.byteOffset, built.bytes.byteOffset + built.bytes.byteLength) as ArrayBuffer;
+      setImageFiles([]);
+      await open({ name: built.name, arrayBuffer: async () => buffer });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Those pictures could not be turned into a PDF');
+    }
+    setBuilding(false);
+  };
+
+  const moveImage = (index: number, by: number) => {
+    setImageFiles((was) => {
+      const to = index + by;
+      if (to < 0 || to >= was.length) return was;
+      const next = was.slice();
+      const [moved] = next.splice(index, 1);
+      next.splice(to, 0, moved!);
+      return next;
+    });
+  };
+
   const viewerWidth = Math.round(620 * zoom);
 
   return (
@@ -587,17 +646,19 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
         <input
           ref={input}
           type="file"
-          accept="application/pdf,.pdf"
+          accept="application/pdf,.pdf,image/*"
           className="sr-only"
           onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) void open(file);
+            const picked = Array.from(e.target.files ?? []);
             e.target.value = '';
+            if (!picked.length) return;
+            if (picked.every((f) => f.type.startsWith('image/'))) void makePdfFromImages(picked);
+            else void open(picked[0]!);
           }}
         />
         <Button variant="outline" size="sm" onClick={() => input.current?.click()}>
           <FileUp className="size-4" aria-hidden="true" />
-          Open PDF
+          Open PDF or images
         </Button>
         {!doc && (
           <Button variant="ghost" size="sm" onClick={example}>
@@ -668,6 +729,10 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
         <Button variant={panel === 'heads' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'heads' ? null : 'heads')} disabled={!doc} title="Header and footer">
           <PanelTop className="size-4" aria-hidden="true" />
           <span className="sr-only">Header and footer</span>
+        </Button>
+        <Button variant={panel === 'addImages' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'addImages' ? null : 'addImages')} title="Turn pictures into pages">
+          <ImagePlus className="size-4" aria-hidden="true" />
+          <span className="sr-only">Add pictures</span>
         </Button>
         <Button variant={panel === 'images' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'images' ? null : 'images')} disabled={!doc} title="Pull the pictures out of the PDF">
           <Images className="size-4" aria-hidden="true" />
@@ -781,6 +846,54 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
               ? `${selected.length} page${selected.length === 1 ? '' : 's'} picked. Extract pages in the toolbar saves just those.`
               : 'Click the pages you want to keep, then Extract pages in the toolbar saves them as their own PDF.'}
           </span>
+        </div>
+      )}
+
+      {panel === 'addImages' && (
+        <div className="border-b bg-muted/40 px-2 py-1.5 text-[13px]">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border bg-background px-2 py-1 hover:border-foreground/30">
+              <FilePlus2 className="size-3.5" aria-hidden="true" />
+              Add pictures
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                className="sr-only"
+                aria-label="Add pictures to turn into pages"
+                onChange={(event) => {
+                  const picked = Array.from(event.target.files ?? []);
+                  event.target.value = '';
+                  if (picked.length) setImageFiles((was) => [...was, ...picked]);
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => makePdfFromImages(imageFiles)}
+              disabled={building || !imageFiles.length}
+              className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 hover:border-foreground/30 disabled:opacity-50"
+            >
+              <Download className="size-3.5" aria-hidden="true" />
+              {building ? 'Building…' : `Make a PDF from ${imageFiles.length || 'the'} picture${imageFiles.length === 1 ? '' : 's'}`}
+            </button>
+            <span className="text-muted-foreground">
+              One page per picture, in this order, sized to the picture at 72 dpi. Anything bigger than A4 is scaled down to fit A4.
+            </span>
+          </div>
+          {imageFiles.length > 0 && (
+            <ol className="mt-1.5 flex flex-col gap-1">
+              {imageFiles.map((file, index) => (
+                <li key={`${file.name}-${index}`} className="flex items-center gap-2">
+                  <span className="w-6 shrink-0 tabular-nums text-muted-foreground">{index + 1}.</span>
+                  <span className="max-w-[28ch] truncate">{file.name}</span>
+                  <button type="button" onClick={() => moveImage(index, -1)} disabled={index === 0} aria-label={`Move ${file.name} up`} className="rounded border px-1 leading-none disabled:opacity-40">↑</button>
+                  <button type="button" onClick={() => moveImage(index, 1)} disabled={index === imageFiles.length - 1} aria-label={`Move ${file.name} down`} className="rounded border px-1 leading-none disabled:opacity-40">↓</button>
+                  <button type="button" onClick={() => setImageFiles((was) => was.filter((_, i) => i !== index))} aria-label={`Remove ${file.name}`} className="rounded border px-1 leading-none text-muted-foreground hover:text-foreground">✕</button>
+                </li>
+              ))}
+            </ol>
+          )}
         </div>
       )}
 

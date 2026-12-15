@@ -34,6 +34,7 @@ const WORKSPACE_PAGES: Partial<Record<ToolId, WorkspaceStart>> = {
   'compress-pdf': 'compress',
   'crop-pdf': 'crop',
   'extract-images-pdf': 'images',
+  'image-to-pdf': 'addImages',
   'extract-pages': 'extract',
 };
 
