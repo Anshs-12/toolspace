@@ -3,7 +3,7 @@ import type { ToolContent } from '../content';
 const content: ToolContent = {
   h1: 'PDF to text',
   lede: 'Copy the text out of a PDF, or save it as a .txt file. Choose the pages, keep the line breaks or run each page together. The file is read in your browser, so nothing is uploaded.',
-  editing: 'Pages open here ready to edit: type anywhere, draw freehand, drag a band to highlight, cover an area with white, or drag a line of text that is already on the page. A moved line is moved inside the page, so it stays text and still searches, and Put it back returns it.',
+  editing: 'Pages open here ready to edit: type anywhere, draw freehand, drag a band to highlight, cover an area with white, or drag a line of text that is already on the page. A moved line is moved inside the page, so it stays text and still searches, and Put it back returns it. A white cover is paint over the page, not redaction: what is underneath stays in the file and can still be extracted.',
   steps: [
     { title: 'Drop the PDF', body: 'One file, read on your device. A password-protected file is refused rather than half-read.' },
     { title: 'Read every page', body: 'The text of every page is read in page order. Scans with no text layer come out empty, because there is nothing to read.' },

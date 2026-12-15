@@ -3,7 +3,7 @@ import type { ToolContent } from '../content';
 const content: ToolContent = {
   h1: 'Flatten a PDF form',
   lede: 'Turn a filled-in form into a plain PDF: the answers become part of the page and the fields stop being editable, so nobody can change them after you send it.',
-  editing: 'Pages open here ready to edit: type anywhere, draw freehand, drag a band to highlight, cover an area with white, or drag a line of text that is already on the page. A moved line is moved inside the page, so it stays text and still searches, and Put it back returns it. Form fields are filled into the page, so after this the fields can no longer be filled in.',
+  editing: 'Pages open here ready to edit: type anywhere, draw freehand, drag a band to highlight, cover an area with white, or drag a line of text that is already on the page. A moved line is moved inside the page, so it stays text and still searches, and Put it back returns it. A white cover is paint over the page, not redaction: what is underneath stays in the file and can still be extracted. Form fields are filled into the page, so after this the fields can no longer be filled in.',
   steps: [
     { title: 'Drop the filled form', body: 'The file is read on your device. If it has no fillable fields, it says so instead of saving a copy that changed nothing.' },
     { title: 'Flatten it', body: 'Every answer written in a field is drawn into the page as it looks now, and the interactive form is removed.' },

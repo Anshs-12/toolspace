@@ -3,7 +3,7 @@ import type { ToolContent } from '../content';
 const content: ToolContent = {
   h1: 'Make a PDF greyscale',
   lede: 'Turn every page of a colour PDF grey, ready for a mono printer or a smaller scan. Each page is redrawn in grey in your browser, and nothing is uploaded.',
-  editing: 'The page can be edited first: type, draw, highlight, cover an area with white, or drag a line of text. Whatever you change is then redrawn, so the saved file is a picture and its text cannot be selected.',
+  editing: 'The page can be edited first: type, draw, highlight, cover an area with white, or drag a line of text. Whatever you change is then redrawn, so the saved file is a picture and its text cannot be selected. A white cover is paint over the page, not redaction.',
   steps: [
     { title: 'Drop the PDF', body: 'The file is read on your device; the original is never changed.' },
     { title: 'Pick a resolution', body: '72 dpi makes the smallest file and is fine for reading on screen, 150 dpi for normal print, 200 dpi when small print has to stay sharp.' },

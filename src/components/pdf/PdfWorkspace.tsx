@@ -1155,7 +1155,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
                 ? 'A stroke you drew, at the width and colour set.'
                 : activeMark.kind === 'highlight'
                   ? 'A translucent band over what is underneath.'
-                  : 'A white block that hides what is underneath.'}
+                  : 'A white block painted over the page. It covers what is underneath; it does not take it out of the document, so it is not redaction.'}
           </span>
           {activeMark.kind === 'text' && (
             <>

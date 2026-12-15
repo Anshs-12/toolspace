@@ -3,7 +3,7 @@ import type { ToolContent } from '../content';
 const content: ToolContent = {
   h1: 'Print several PDF pages on one sheet',
   lede: 'Put two or four pages on every printed sheet, in reading order or in the order a folded booklet needs. Your browser does the layout and the file stays on your device.',
-  editing: 'Pages open here ready to edit: type anywhere, draw freehand, drag a band to highlight, cover an area with white, or drag a line of text that is already on the page. A moved line is moved inside the page, so it stays text and still searches, and Put it back returns it.',
+  editing: 'Pages open here ready to edit: type anywhere, draw freehand, drag a band to highlight, cover an area with white, or drag a line of text that is already on the page. A moved line is moved inside the page, so it stays text and still searches, and Put it back returns it. A white cover is paint over the page, not redaction: what is underneath stays in the file and can still be extracted.',
   steps: [
     { title: 'Drop the PDF', body: 'Read on your device; the original is never changed.' },
     { title: 'Choose the layout', body: 'Two or four pages a sheet. In order keeps the reading sequence; Booklet orders the pages so a folded stack reads correctly.' },

@@ -3,7 +3,7 @@ import type { ToolContent } from '../content';
 const content: ToolContent = {
   h1: 'Merge PDF',
   lede: 'Drop your PDFs, put them in the order you want, and download one file. Pages are copied across as they are, so nothing is re-encoded or flattened, and the merge happens in your browser.',
-  editing: 'Pages open here ready to edit: type anywhere, draw freehand, drag a band to highlight, cover an area with white, or drag a line of text that is already on the page. A moved line is moved inside the page, so it stays text and still searches, and Put it back returns it.',
+  editing: 'Pages open here ready to edit: type anywhere, draw freehand, drag a band to highlight, cover an area with white, or drag a line of text that is already on the page. A moved line is moved inside the page, so it stays text and still searches, and Put it back returns it. A white cover is paint over the page, not redaction: what is underneath stays in the file and can still be extracted.',
   steps: [
     { title: 'Drop the PDFs', body: 'One file or many, up to 100 MB each. They are read on your device; nothing is uploaded.' },
     { title: 'Set the order', body: 'The list is the page order of the result: this document first, then the files under it. Move a file up or down, or remove it, then Merge.' },

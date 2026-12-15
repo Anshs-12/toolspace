@@ -3,7 +3,7 @@ import type { ToolContent } from '../content';
 const content: ToolContent = {
   h1: 'Compress a PDF',
   lede: 'Make a heavy scan or photo-heavy PDF smaller by redrawing each page as a picture at the resolution and quality you choose. A PDF that is mostly text usually gets bigger this way, and the page says so before you save.',
-  editing: 'The page can be edited first: type, draw, highlight, cover an area with white, or drag a line of text. Whatever you change is then redrawn, so the saved file is a picture and its text cannot be selected.',
+  editing: 'The page can be edited first: type, draw, highlight, cover an area with white, or drag a line of text. Whatever you change is then redrawn, so the saved file is a picture and its text cannot be selected. A white cover is paint over the page, not redaction.',
   steps: [
     { title: 'Drop the PDF', body: 'Any PDF your browser can open, scanned or not. It is read on your device, and the original is never changed.' },
     { title: 'Pick resolution and quality', body: 'Lower resolution and lower quality mean a smaller file. 96 dpi at balanced quality is a good first try; 72 dpi suits pages meant for a screen.' },

@@ -67,6 +67,13 @@ const PDF_HUB: { h: string; note: string; ids: PageId[] }[] = [
  */
 const CHANGES: { date: string; label: string; items: string[] }[] = [
   {
+    date: '2026-12-16',
+    label: '16 December 2026',
+    items: [
+      'The white cover is described as what it is: paint over the page, not redaction. It hides the page on screen and on paper, and the text underneath stays in the file and can still be extracted. Every page that offers the cover says so, and so does the row you see while a cover is selected.',
+    ],
+  },
+  {
     date: '2026-12-15',
     label: '15 December 2026',
     items: [
@@ -135,8 +142,10 @@ export const GUIDES: Record<GuideId, Guide> = {
           The PDF pages also open the file in one workspace, so the job you came for is not the only thing you can do there.
           Pages open ready to edit: type anywhere, draw freehand, drag a band to highlight, cover an area with white, or drag a
           line of text that is already on the page. A moved line is moved inside the page, so it stays text and still searches,
-          and Put it back returns it. On the pages that redraw the file, like compress and grayscale, whatever you change is
-          redrawn with the rest of the page, so the saved file is a picture and its text cannot be selected.
+          and Put it back returns it. A white cover is paint over the page, not redaction: it covers what is underneath on
+          screen and on paper, and the text underneath stays in the file and can still be extracted. On the pages that redraw
+          the file, like compress and grayscale, whatever you change is redrawn with the rest of the page, so the saved file is
+          a picture and its text cannot be selected.
         </p>
         {PDF_HUB.map((group) => (
           <React.Fragment key={group.h}>
