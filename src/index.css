@@ -244,7 +244,7 @@
     }
 
     .tool-shell[data-sidebar='open'] {
-      grid-template-columns: 284px minmax(0, 1fr);
+      grid-template-columns: 236px minmax(0, 1fr);
     }
 
     .tool-sidebar {
@@ -254,7 +254,7 @@
       align-self: start;
       height: calc(100svh - 65px);
       overflow: hidden auto;
-      padding: 24px 12px;
+      padding: 20px 8px;
       border-right: 1px solid var(--border);
     }
 
@@ -262,18 +262,18 @@
        collapse the sidebar never scrolls off the top. */
     .sidebar-head {
       position: sticky;
-      top: -24px;
+      top: -20px;
       z-index: 2;
-      height: 64px;
-      padding-top: 24px;
-      margin-top: -24px;
+      height: 56px;
+      padding-top: 20px;
+      margin-top: -20px;
       background: var(--bg);
     }
 
     /* Clipped by the column as it narrows, so the list slides out of view.
        Wide enough for the longest tool name to stay on one line at 15px. */
     .tool-sidebar > nav {
-      width: 260px;
+      width: 220px;
     }
 
   }
@@ -303,13 +303,13 @@
      than the item text, and never the selected-state bar. */
   .sidebar-tree {
     position: relative;
-    padding-left: 22px;
+    padding-left: 16px;
   }
 
   .sidebar-tree::before {
     content: '';
     position: absolute;
-    left: 17px;
+    left: 11px;
     top: 0;
     /* Stop at the last tool's centre, where its stub meets the guide */
     bottom: 18px;

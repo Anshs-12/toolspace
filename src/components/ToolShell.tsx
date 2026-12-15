@@ -319,12 +319,12 @@ const SideLink: React.FC<{
     aria-current={active ? 'page' : undefined}
     {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
     className={cn(
-      'flex min-h-11 items-center gap-2 rounded-lg py-1 pr-2 pl-1.5 text-[16.5px] transition-colors',
+      'flex min-h-9 items-center gap-1.5 rounded-lg py-0.5 pr-1 pl-1 text-[16.5px] transition-colors',
       // Selection is colour and weight only: no pill, no bar, so the open section stays one block
       active ? 'font-semibold text-foreground' : 'text-foreground/75 hover:text-foreground',
     )}
   >
-    <Icon className={cn('size-5 shrink-0', iconClass)} aria-hidden="true" />
+    <Icon className={cn('size-[18px] shrink-0', iconClass)} aria-hidden="true" />
     {children}
   </a>
 );
@@ -474,7 +474,7 @@ export function Sidebar({
       style={sidebarOpen ? undefined : { paddingLeft: 8, paddingRight: 8 }}
     >
       {/* The panel control, the way an app sidebar collapses: a panel icon with its chevron */}
-      <div ref={headRef} className={cn('sidebar-head mb-2 flex items-center gap-2', sidebarOpen ? 'justify-between px-2' : 'justify-center px-0')}>
+      <div ref={headRef} className={cn('sidebar-head mb-1 flex items-center gap-2', sidebarOpen ? 'justify-between px-1' : 'justify-center px-0')}>
         {sidebarOpen && (
           <div className="sidebar-title flex items-baseline gap-2">
             <span className="text-[17px] font-semibold tracking-[-0.015em]">Tools</span>
@@ -504,7 +504,7 @@ export function Sidebar({
                 aria-expanded={expanded}
                 aria-controls={panelId}
                 className={cn(
-                  'group flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[15.5px] font-semibold tracking-[-0.01em] transition-colors',
+                  'group flex w-full items-center gap-1.5 rounded-lg px-1.5 py-1.5 text-[15.5px] font-semibold tracking-[-0.01em] transition-colors',
                   // An open section keeps its own tint; only a closed one lights up under the pointer
                   expanded ? 'text-foreground' : 'text-foreground/80 hover:bg-muted/60 hover:text-foreground',
                 )}
@@ -515,7 +515,7 @@ export function Sidebar({
                 })()}
                 <span className="flex-1 text-left">{group.label.toLowerCase()}</span>
                 <ChevronDown
-                  className={cn('size-[18px] shrink-0 transition-transform duration-[180ms]', expanded && 'rotate-180')}
+                  className={cn('size-4 shrink-0 transition-transform duration-[180ms]', expanded && 'rotate-180')}
                   aria-hidden="true"
                 />
               </button>
