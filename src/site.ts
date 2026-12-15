@@ -1525,7 +1525,7 @@ export const PAGES: Page[] = [
     id: 'pdf-tools',
     path: '/pdf-tools/',
     title: 'PDF tools - merge, split, compress | toolspace',
-    description: 'Every PDF tool in one place: merge, split, organise, compress, convert and sign. Each runs in your browser, so the file never leaves your device.',
+    description: 'Every PDF tool in one place: merge, split, organise, compress, convert and sign, and edit the pages in the same window: type, draw, highlight, cover an area, move a line of text. Each runs in your browser, so the file never leaves your device.',
     name: 'PDF tools',
     blurb: 'Every PDF tool, in one place.',
     priority: 0.8,
