@@ -19,7 +19,7 @@ import { GROUP_ICONS, GROUP_COLORS, TOOL_GROUPS, useOpenGroups } from './ToolShe
 import { GitHubIcon, LogoMark } from './Icons';
 import { formatStars, useRepoStars } from '@/lib/repoStars';
 
-const SITE_LINKS: PageId[] = ['home', 'about', 'contact'];
+const SITE_LINKS: PageId[] = ['home', 'about', 'contact', 'changelog'];
 
 /** Whether the OS prefers dark, read live. */
 function systemDark(): boolean {
