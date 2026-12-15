@@ -58,7 +58,7 @@ export default function HomeApp() {
       <div className="page-wide tool-shell" data-sidebar={sidebarOpen ? 'open' : 'closed'}>
         {/* Navigation, not a second catalogue: the top few tools per section, and All tools for the rest */}
         <Sidebar current="home" open={sidebarOpen} onToggle={toggleSidebar} />
-        <main id="top" className="min-w-0 pt-10 pb-16 lg:pl-10" data-clarity-unmask="True">
+        <main id="top" className="min-w-0 pt-10 lg:pl-10" data-clarity-unmask="True">
           <section className="text-center lg:pt-4">
             <h1 className="text-[clamp(30px,4.6vw,50px)] leading-[1.08] font-semibold tracking-[-0.04em]">
               All the developer tools, in one place.
@@ -150,9 +150,9 @@ export default function HomeApp() {
               )}
             </section>
           )}
+          <Footer current="home" />
         </main>
       </div>
-      <Footer current="home" />
     </TooltipProvider>
   );
 }

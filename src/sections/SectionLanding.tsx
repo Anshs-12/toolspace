@@ -84,7 +84,7 @@ export default function SectionLanding({ page }: { page: PageId }) {
       <SiteHeader current={page} app resolvedTheme={resolved} onThemeChange={setTheme} />
       <div className="page-wide tool-shell" data-sidebar={sidebarOpen ? 'open' : 'closed'}>
         <Sidebar current={page} open={sidebarOpen} onToggle={toggleSidebar} />
-        <main id="top" className="min-w-0 pt-10 pb-16 lg:pl-10" data-clarity-unmask="True">
+        <main id="top" className="min-w-0 pt-10 lg:pl-10" data-clarity-unmask="True">
           <section className={cn('rounded-2xl p-6 sm:p-8', colour?.tile, colour?.text)}>
             <div className="flex items-baseline gap-3">
               <span className="font-mono text-[12.5px] tabular-nums opacity-70">{number}</span>
@@ -156,9 +156,9 @@ export default function SectionLanding({ page }: { page: PageId }) {
               ))}
             </div>
           </section>
+          <Footer current={page} />
         </main>
       </div>
-      <Footer current={page} />
     </TooltipProvider>
   );
 }
