@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Download, Droplet, FileText, FileUp, Grid2x2, Hash, Layers, PanelTop, RotateCcw, RotateCw, Scaling, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Download, Droplet, FileImage, FileText, FileUp, Grid2x2, Hash, Layers, PanelTop, RotateCcw, RotateCw, Scaling, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { defaultSlots, organizePdf, type Slot } from '@/lib/pdfOrganize';
@@ -7,7 +7,7 @@ import { nUpPdf, type Order } from '@/lib/pdfNup';
 import { rasterizePdf } from '@/lib/pdfRaster';
 import { flattenPdf } from '@/lib/pdfFlatten';
 import { SHEETS, resizePdf, type SheetName } from '@/lib/pdfResize';
-import { baseOptions, pdfjs } from '@/lib/pdfRender';
+import { baseOptions, pdfjs, renderPdfPages, type RenderedPage, type RenderFormat } from '@/lib/pdfRender';
 import { downloadFile } from '@/tools/shared';
 import { samplePdf } from '@/tools/pdfSample';
 import { cn } from '@/lib/utils';
@@ -126,10 +126,13 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
   const [splitMode, setSplitMode] = useState(false);
   const [watermark, setWatermark] = useState<Watermark>({ on: false, text: 'DRAFT', scale: 0.6, opacity: 0.15 });
   const [heads, setHeads] = useState<RunningHeads>({ on: false, header: '', footer: '', size: 9 });
-  const [panel, setPanel] = useState<null | 'watermark' | 'heads' | 'nup' | 'gray' | 'flat' | 'resize'>(null);
+  const [panel, setPanel] = useState<null | 'watermark' | 'heads' | 'nup' | 'gray' | 'flat' | 'resize' | 'img'>(null);
   const [grayDpi, setGrayDpi] = useState(150);
   const [sheet, setSheet] = useState<SheetName>('a4');
   const [resizeMargin, setResizeMargin] = useState(0);
+  const [imgFormat, setImgFormat] = useState<RenderFormat>('png');
+  const [imgDpi, setImgDpi] = useState(150);
+  const [images, setImages] = useState<RenderedPage[] | null>(null);
   const [nup, setNup] = useState<{ per: '2' | '4'; order: Order }>({ per: '2', order: 'straight' });
   const [splits, setSplits] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
@@ -421,6 +424,24 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
     setBusy(false);
   };
 
+  /**
+   * Pages as pictures. Each page is drawn at the chosen resolution and encoded as a
+   * PNG or JPEG, one file per page: the page stops being a page and becomes an image.
+   */
+  const renderImages = async () => {
+    if (!bytes) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const edited = await buildCurrent();
+      setImages(await renderPdfPages(edited, { dpi: imgDpi, format: imgFormat }, fileName));
+    } catch (e) {
+      setImages(null);
+      setError(e instanceof Error ? e.message : 'The pages could not be drawn as pictures');
+    }
+    setBusy(false);
+  };
+
   const example = async () => {
     try {
       await open(await samplePdf());
@@ -519,6 +540,10 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
           <PanelTop className="size-4" aria-hidden="true" />
           <span className="sr-only">Header and footer</span>
         </Button>
+        <Button variant={panel === 'img' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'img' ? null : 'img')} disabled={!doc} title="Save each page as a picture">
+          <FileImage className="size-4" aria-hidden="true" />
+          <span className="sr-only">Pages as images</span>
+        </Button>
         <Button variant={panel === 'resize' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'resize' ? null : 'resize')} disabled={!doc} title="Put the pages on a different paper size">
           <Scaling className="size-4" aria-hidden="true" />
           <span className="sr-only">Resize</span>
@@ -586,6 +611,58 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
             Size
             <input type="number" min={6} max={18} value={heads.size} onChange={(event) => setHeads({ ...heads, size: Math.min(18, Math.max(6, Number(event.target.value) || 9)) })} aria-label="Header size" className="h-8 w-16 rounded-md border bg-background px-2 tabular-nums outline-none focus-visible:border-ring" />
           </label>
+        </div>
+      )}
+
+      {panel === 'img' && doc && (
+        <div className="border-b bg-muted/40 px-2 py-1.5 text-[13px]">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={imgFormat}
+              onChange={(event) => { setImgFormat(event.target.value === 'jpeg' ? 'jpeg' : 'png'); setImages(null); }}
+              aria-label="Image format"
+              className="h-8 rounded-md border bg-background px-2 outline-none focus-visible:border-ring"
+            >
+              <option value="png">PNG</option>
+              <option value="jpeg">JPEG</option>
+            </select>
+            <select
+              value={String(imgDpi)}
+              onChange={(event) => { setImgDpi(Number(event.target.value)); setImages(null); }}
+              aria-label="Image resolution"
+              className="h-8 rounded-md border bg-background px-2 outline-none focus-visible:border-ring"
+            >
+              <option value="96">96 dpi</option>
+              <option value="150">150 dpi</option>
+              <option value="200">200 dpi</option>
+            </select>
+            <button
+              type="button"
+              onClick={renderImages}
+              disabled={busy}
+              className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 hover:border-foreground/30 disabled:opacity-50"
+            >
+              <FileImage className="size-3.5" aria-hidden="true" />
+              Draw the pages
+            </button>
+            <span className="text-muted-foreground">Each page becomes a picture at this resolution, so its text stops being selectable. One file per page.</span>
+          </div>
+          {images && images.length > 0 && (
+            <ul className="mt-1.5 flex flex-wrap gap-1.5">
+              {images.map((image) => (
+                <li key={image.name}>
+                  <button
+                    type="button"
+                    onClick={() => downloadFile(image.blob, image.name, image.blob.type)}
+                    className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 hover:border-foreground/30"
+                  >
+                    <Download className="size-3.5" aria-hidden="true" />
+                    {image.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
