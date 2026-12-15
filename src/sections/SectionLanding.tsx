@@ -116,7 +116,7 @@ export default function SectionLanding({ page }: { page: PageId }) {
                 href="#all-tools"
                 className="inline-flex items-center gap-2 rounded-lg border border-foreground/15 bg-background/60 px-3 py-1.5 text-[13.5px] font-medium text-foreground/85 transition-colors hover:border-foreground/30 hover:text-foreground"
               >
-                <span className="tabular-nums">{group.ids.length} tools</span>
+                <span>All the tools</span>
                 <ArrowRight className="size-4" aria-hidden="true" />
               </a>
               {guideId && (
