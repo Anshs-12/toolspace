@@ -642,7 +642,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
 
   return (
     <div className="overflow-hidden rounded-xl border bg-card">
-      <div className="flex flex-nowrap items-center gap-0.5 overflow-x-auto border-b p-2 [&_button]:px-2">
+      <div className="flex flex-nowrap items-center gap-0.5 overflow-x-auto border-b p-2 [&_button]:px-1.5">
         <input
           ref={input}
           type="file"
@@ -656,10 +656,13 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
             else void open(picked[0]!);
           }}
         />
-        <Button variant="outline" size="sm" onClick={() => input.current?.click()}>
-          <FileUp className="size-4" aria-hidden="true" />
-          Open PDF or images
-        </Button>
+        <span className="sticky left-0 z-10 flex shrink-0 items-center gap-1.5 bg-card pr-1">
+          <Button variant="outline" size="sm" onClick={() => input.current?.click()} title="Open a PDF or pictures">
+            <FileUp className="size-4" aria-hidden="true" />
+            Open
+          </Button>
+          <span className="hidden whitespace-nowrap text-[12.5px] text-muted-foreground 2xl:inline">PDF or pictures</span>
+        </span>
         {!doc && (
           <Button variant="ghost" size="sm" onClick={example}>
             Load example
@@ -778,7 +781,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
           <FileText className="size-4" aria-hidden="true" />
           <span className="sr-only">Download text</span>
         </Button>
-        <span className="ml-auto shrink-0 pl-1">
+        <span className="sticky right-0 z-10 ml-auto shrink-0 bg-card pl-1">
           <Button onClick={download} disabled={!doc || busy}>
             <Download className="size-4" aria-hidden="true" />
             Download PDF
