@@ -6,7 +6,7 @@ const content: ToolContent = {
   steps: [
     { title: 'Drop your images', body: 'JPG, PNG or WebP, as many as you like. Each file is read in this tab and never uploaded anywhere.' },
     { title: 'Put the pages in order', body: 'The list is the page order. Move a picture up or down with the arrows, and remove anything you do not want.' },
-    { title: 'Download the PDF', body: 'Choose the sheet, the orientation and the margin, then download. Set columns and rows to put several pictures on a page. The page count and the file size update as you change them.' },
+    { title: 'Make the PDF', body: 'One page per picture, sized to the picture at 72 dpi; anything bigger than A4 is scaled down to fit A4. The pages open in the workspace, and Download PDF there saves the file.' },
   ],
   faq: [
     { q: 'Are my photos uploaded?', a: 'No. The pictures are read, laid out and written into a PDF inside this browser tab. There is no upload, no server step, and nothing is stored.' },
