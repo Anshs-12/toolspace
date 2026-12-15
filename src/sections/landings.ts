@@ -64,6 +64,15 @@ export const SECTION_LANDINGS = {
     visual: 'swatch',
     layout: 'tall' as const,
   },
+  'audio-tools': {
+    group: 'Audio',
+    label: 'Audio',
+    tagline:
+      'Work on the sound itself: cut a clip down, fade it in and out, lift a quiet recording until its peak sits where you want, speed it up or slow it down, convert it to WAV, or draw the waveform as a picture. Files are decoded in your browser and saved as WAV; nothing is uploaded.',
+    featured: ['audio-to-wav', 'trim-audio', 'audio-waveform'],
+    visual: 'waveform',
+    layout: 'tall' as const,
+  },
   'web-tools': {
     group: 'Web',
     label: 'Web',

@@ -48,6 +48,7 @@ export type PageId =
   | 'encode-tools'
   | 'formatters-tools'
   | 'design-tools'
+  | 'audio-tools'
   | 'case-converter'
   | 'title-case'
   | 'word-counter'
@@ -1536,6 +1537,17 @@ export const PAGES: Page[] = [
       'Convert colours, build gradients and palettes, check WCAG contrast, work out aspect ratios and convert px to rem. Runs in your browser, nothing uploaded.',
     name: 'Design tools',
     blurb: 'Colour conversion, gradients, palettes, contrast and sizing.',
+    priority: 0.7,
+    lastmod: '2026-12-16',
+  },
+  {
+    id: 'audio-tools',
+    path: '/audio-tools/',
+    title: 'Audio tools - trim, fade, convert to WAV | toolspace',
+    description:
+      'Trim, fade, normalise and speed audio, convert MP3, M4A, OGG or FLAC to WAV, and save the waveform as a picture. Runs in your browser, nothing uploaded.',
+    name: 'Audio tools',
+    blurb: 'Trim, fade, normalise, respeed, convert to WAV and draw the waveform.',
     priority: 0.7,
     lastmod: '2026-12-16',
   },

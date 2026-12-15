@@ -103,6 +103,29 @@ const VISUALS: Record<string, ReactNode> = {
     </svg>
   ),
 
+  // A waveform, with the piece picked out and the rest left behind
+  waveform: (
+    <svg viewBox="0 0 220 140" className="h-full w-full" aria-hidden="true" fill="none">
+      <rect x="60" y="20" width="76" height="100" rx="3" fill="currentColor" fillOpacity="0.08" />
+      <path d="M26 66v8" stroke="currentColor" strokeOpacity="0.35" strokeWidth="3" strokeLinecap="round" />
+      <path d="M38 61v18" stroke="currentColor" strokeOpacity="0.35" strokeWidth="3" strokeLinecap="round" />
+      <path d="M50 55v30" stroke="currentColor" strokeOpacity="0.35" strokeWidth="3" strokeLinecap="round" />
+      <path d="M62 48v44" stroke="currentColor" strokeOpacity="0.9" strokeWidth="3" strokeLinecap="round" />
+      <path d="M74 57v26" stroke="currentColor" strokeOpacity="0.9" strokeWidth="3" strokeLinecap="round" />
+      <path d="M86 51v38" stroke="currentColor" strokeOpacity="0.9" strokeWidth="3" strokeLinecap="round" />
+      <path d="M98 44v52" stroke="currentColor" strokeOpacity="0.9" strokeWidth="3" strokeLinecap="round" />
+      <path d="M110 53v34" stroke="currentColor" strokeOpacity="0.9" strokeWidth="3" strokeLinecap="round" />
+      <path d="M122 60v20" stroke="currentColor" strokeOpacity="0.9" strokeWidth="3" strokeLinecap="round" />
+      <path d="M134 49v42" stroke="currentColor" strokeOpacity="0.9" strokeWidth="3" strokeLinecap="round" />
+      <path d="M146 55v30" stroke="currentColor" strokeOpacity="0.35" strokeWidth="3" strokeLinecap="round" />
+      <path d="M158 62v16" stroke="currentColor" strokeOpacity="0.35" strokeWidth="3" strokeLinecap="round" />
+      <path d="M170 57v26" stroke="currentColor" strokeOpacity="0.35" strokeWidth="3" strokeLinecap="round" />
+      <path d="M182 64v12" stroke="currentColor" strokeOpacity="0.35" strokeWidth="3" strokeLinecap="round" />
+      <path d="M60 20v100M136 20v100" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.5" />
+      <path d="M26 128h168" stroke="currentColor" strokeOpacity="0.2" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  ),
+
   // A page, and the tags it carries into a search result
   markup: (
     <svg viewBox="0 0 220 140" className="h-full w-full" aria-hidden="true" fill="none">
