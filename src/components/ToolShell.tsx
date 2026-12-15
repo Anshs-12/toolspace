@@ -318,7 +318,7 @@ const SideLink: React.FC<{
     aria-current={active ? 'page' : undefined}
     {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
     className={cn(
-      'flex h-9 items-center gap-2.5 rounded-lg border-l-2 py-0 pr-2.5 pl-2 text-[15px] transition-colors',
+      'flex min-h-9 items-center gap-2 rounded-lg border-l-2 py-1 pr-2 pl-1.5 text-[15px] transition-colors',
       active
         ? 'border-foreground bg-muted font-semibold text-foreground'
         : 'border-transparent text-foreground/75 hover:bg-muted/60 hover:text-foreground',
@@ -464,7 +464,8 @@ export function Sidebar({
                 />
               </button>
               <div id={panelId} inert={!expanded} data-open={expanded} className="sidebar-group-panel mt-1">
-                <div className="flex flex-col gap-0.5">
+                {/* The open section reads as a tree: a dotted guide under the section icon, a stub to each tool */}
+                <div className="sidebar-tree flex flex-col gap-0.5">
                 {(topOnly ? group.ids.slice(0, topOnly) : group.ids).map((id) => (
                   <SideLink key={id} href={pageById(id).path} active={id === current} Icon={TOOL_ICONS[id]} iconClass={GROUP_COLORS[group.label]?.text}>
                     {pageById(id).name}

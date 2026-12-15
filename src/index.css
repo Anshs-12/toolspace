@@ -244,7 +244,7 @@
     }
 
     .tool-shell[data-sidebar='open'] {
-      grid-template-columns: 216px minmax(0, 1fr);
+      grid-template-columns: 240px minmax(0, 1fr);
     }
 
     .tool-sidebar {
@@ -259,9 +259,10 @@
       transition: visibility 0s linear 0s;
     }
 
-    /* Clipped by the column as it narrows, so the list slides out of view */
+    /* Clipped by the column as it narrows, so the list slides out of view.
+       Wide enough for the longest tool name to stay on one line at 15px. */
     .tool-sidebar > nav {
-      width: 200px;
+      width: 224px;
     }
 
     /* Hidden once the slide is done, so it leaves the tab order and the a11y tree */
@@ -285,6 +286,37 @@
 
   :root[data-theme='dark'] .sidebar-group[data-open='true'] > button {
     background: #050505;
+  }
+
+  /* An open section draws its tools as branches: a dotted guide under the section
+     icon, and a dotted stub from the guide to each tool. Muted, never brighter
+     than the item text, and never the selected-state bar. */
+  .sidebar-tree {
+    position: relative;
+    padding-left: 22px;
+  }
+
+  .sidebar-tree::before {
+    content: '';
+    position: absolute;
+    left: 17px;
+    top: 0;
+    /* Stop at the last tool's centre, where its stub meets the guide */
+    bottom: 18px;
+    border-left: 1px dotted var(--line);
+  }
+
+  .sidebar-tree > a {
+    position: relative;
+  }
+
+  .sidebar-tree > a::before {
+    content: '';
+    position: absolute;
+    left: -5px;
+    top: 50%;
+    width: 5px;
+    border-top: 1px dotted var(--line);
   }
 
   /* The panel opens with the same 180ms the chevron turns over */
