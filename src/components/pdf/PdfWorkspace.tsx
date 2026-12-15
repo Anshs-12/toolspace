@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Download, FileText, FileUp, Grid2x2, Hash, PanelTop, RotateCcw, RotateCw, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Download, Droplet, FileText, FileUp, Grid2x2, Hash, PanelTop, RotateCcw, RotateCw, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { defaultSlots, organizePdf, type Slot } from '@/lib/pdfOrganize';
 import { nUpPdf, type Order } from '@/lib/pdfNup';
+import { rasterizePdf } from '@/lib/pdfRaster';
 import { baseOptions, pdfjs } from '@/lib/pdfRender';
 import { downloadFile } from '@/tools/shared';
 import { samplePdf } from '@/tools/pdfSample';
@@ -123,7 +124,8 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
   const [splitMode, setSplitMode] = useState(false);
   const [watermark, setWatermark] = useState<Watermark>({ on: false, text: 'DRAFT', scale: 0.6, opacity: 0.15 });
   const [heads, setHeads] = useState<RunningHeads>({ on: false, header: '', footer: '', size: 9 });
-  const [panel, setPanel] = useState<null | 'watermark' | 'heads' | 'nup'>(null);
+  const [panel, setPanel] = useState<null | 'watermark' | 'heads' | 'nup' | 'gray'>(null);
+  const [grayDpi, setGrayDpi] = useState(150);
   const [nup, setNup] = useState<{ per: '2' | '4'; order: Order }>({ per: '2', order: 'straight' });
   const [splits, setSplits] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
@@ -349,6 +351,24 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
     setBusy(false);
   };
 
+  /**
+   * Greyscale. The pages are drawn and re-encoded as pictures, so the text stops
+   * being selectable and the file is rebuilt rather than filtered.
+   */
+  const downloadGray = async () => {
+    if (!bytes) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const edited = await buildCurrent();
+      const out = await rasterizePdf(edited, { dpi: grayDpi, quality: 0.85, gray: true });
+      downloadFile(new Blob([out as unknown as BlobPart], { type: 'application/pdf' }), `${fileName.replace(/\.pdf$/i, '')}-grey.pdf`, 'application/pdf');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The PDF could not be turned grey');
+    }
+    setBusy(false);
+  };
+
   const example = async () => {
     try {
       await open(await samplePdf());
@@ -447,6 +467,10 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
           <PanelTop className="size-4" aria-hidden="true" />
           <span className="sr-only">Header and footer</span>
         </Button>
+        <Button variant={panel === 'gray' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'gray' ? null : 'gray')} disabled={!doc} title="Turn the pages grey">
+          <Droplet className="size-4" aria-hidden="true" />
+          <span className="sr-only">Greyscale</span>
+        </Button>
         <Button variant={panel === 'nup' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'nup' ? null : 'nup')} disabled={!doc} title="Put several pages on one sheet">
           <Grid2x2 className="size-4" aria-hidden="true" />
           <span className="sr-only">Pages per sheet</span>
@@ -502,6 +526,32 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
             Size
             <input type="number" min={6} max={18} value={heads.size} onChange={(event) => setHeads({ ...heads, size: Math.min(18, Math.max(6, Number(event.target.value) || 9)) })} aria-label="Header size" className="h-8 w-16 rounded-md border bg-background px-2 tabular-nums outline-none focus-visible:border-ring" />
           </label>
+        </div>
+      )}
+
+      {panel === 'gray' && doc && (
+        <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-2 py-1.5 text-[13px]">
+          <span className="text-muted-foreground">Resolution</span>
+          <select
+            value={String(grayDpi)}
+            onChange={(event) => setGrayDpi(Number(event.target.value))}
+            aria-label="Greyscale resolution"
+            className="h-8 rounded-md border bg-background px-2 outline-none focus-visible:border-ring"
+          >
+            <option value="72">72 dpi</option>
+            <option value="150">150 dpi</option>
+            <option value="200">200 dpi</option>
+          </select>
+          <button
+            type="button"
+            onClick={downloadGray}
+            disabled={busy}
+            className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 hover:border-foreground/30 disabled:opacity-50"
+          >
+            <Download className="size-3.5" aria-hidden="true" />
+            Download greyscale PDF
+          </button>
+          <span className="text-muted-foreground">Each page is redrawn as a grey picture at this resolution, so the text is no longer selectable.</span>
         </div>
       )}
 
