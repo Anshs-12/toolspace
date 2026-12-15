@@ -1710,7 +1710,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
                       )}
                     >
                       <span className="block overflow-hidden rounded-sm bg-white">
-                        <PageCanvas doc={doc} pageNumber={slot.source} rotation={slot.turn} width={104} className="block h-auto w-full" />
+                        <PageCanvas doc={doc} pageNumber={slot.source} rotation={slot.turn} width={104} className="block h-auto w-full" preview={linePreviews.get(index)} />
                       </span>
                       <span className="mt-1 block text-center font-mono text-[11px] tabular-nums text-muted-foreground">{index + 1}</span>
                     </button>
@@ -1760,7 +1760,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
                         <span
                           key={move.id}
                           aria-hidden="true"
-                          className="pointer-events-none absolute border border-dashed border-sky-500"
+                          className="pointer-events-none absolute border-2 border-dashed border-sky-500/80"
                           style={{
                             left: `${(Math.min(ax, bx) / sheet.unit.width) * 100}%`,
                             top: `${(Math.min(ay, by) / sheet.unit.height) * 100}%`,
