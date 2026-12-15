@@ -445,7 +445,7 @@ export function Sidebar({
   topOnly?: number;
 }) {
   const ref = useRef<HTMLElement>(null);
-  const navRef = useRef<HTMLElement>(null);
+  const navRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
   const [open, toggle, openSection] = useOpenGroups();
   // A section picked from the collapsed rail, scrolled to once the panel is back
@@ -510,7 +510,7 @@ export function Sidebar({
             <PanelLeftOpen className="size-4" aria-hidden="true" />
           </button>
         </div>
-        <nav className="sidebar-rail flex flex-col items-center gap-1" aria-label="Sections">
+        <nav className="sidebar-rail flex flex-1 flex-col items-center gap-1" aria-label="Sections">
           {TOOL_GROUPS.map((group) => {
             const Icon = GROUP_ICONS[group.label] ?? LayoutGrid;
             const active = activeGroup === group.label;
@@ -532,7 +532,7 @@ export function Sidebar({
               </button>
             );
           })}
-          <span className="my-1 h-px w-5 bg-border" aria-hidden="true" />
+          <span className="mt-auto mb-1 h-px w-5 bg-border" aria-hidden="true" />
           <a
             href="/"
             title="All tools"
@@ -581,7 +581,8 @@ export function Sidebar({
           {sidebarOpen ? <PanelLeftClose className="size-4" aria-hidden="true" /> : <PanelLeftOpen className="size-4" aria-hidden="true" />}
         </button>
       </div>
-      <nav ref={navRef} className="flex flex-col gap-2" aria-label="Tools">
+      <nav className="flex min-h-0 flex-1 flex-col" aria-label="Tools">
+        <div ref={navRef} className="sidebar-list flex min-h-0 flex-1 flex-col gap-2">
         {TOOL_GROUPS.map((group) => {
           const expanded = open === group.label;
           const panelId = `sidebar-group-${group.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
@@ -621,7 +622,8 @@ export function Sidebar({
             </div>
           );
         })}
-        <div className="flex flex-col gap-0.5 border-t pt-4">
+        </div>
+        <div className="mt-2 flex flex-col gap-0.5 border-t pt-3">
           <SideLink href="/" active={current === 'home'} Icon={LayoutGrid}>
             All tools
           </SideLink>

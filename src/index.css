@@ -284,6 +284,11 @@
       flex: 1 1 auto;
       min-height: 0;
       width: 220px;
+      overflow: visible;
+    }
+
+    /* The section list scrolls; the panel's own bottom links stay at the bottom edge. */
+    .sidebar-list {
       overflow-y: auto;
       overscroll-behavior: contain;
     }
@@ -1600,5 +1605,10 @@ main :is(textarea, input:not([type='checkbox']))::placeholder {
 @media (min-width: 1024px) {
   .tool-shell[data-sidebar='closed'] .tool-sidebar > div {
     justify-content: center;
+  }
+
+  /* The rail already separates the content; no extra inset on top of it. */
+  .tool-shell[data-sidebar='closed'] > main {
+    padding-left: 0;
   }
 }
