@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Crop, Download, Droplet, FileArchive, FileImage, FilePlus2, FileText, FileUp, Files, Grid2x2, ImagePlus, Images, Hash, Layers, PanelTop, RotateCcw, RotateCw, Scaling, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Crop, Download, Droplet, FileArchive, FileImage, FilePlus2, FileText, FileUp, Files, Grid2x2, Highlighter, ImagePlus, Images, Pencil, Hash, Layers, PanelTop, RotateCcw, RotateCw, Scaling, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { defaultSlots, organizePdf, type Slot } from '@/lib/pdfOrganize';
@@ -97,7 +97,20 @@ function MarkBox({ mark, selected, onSelect, onChange }: { mark: Mark; selected:
       className={cn('absolute cursor-move touch-none', mark.kind === 'cover' ? 'bg-white' : 'text-left', selected ? 'ring-2 ring-sky-500' : 'ring-1 ring-transparent hover:ring-sky-400/60')}
       style={{ left: `${mark.x * 100}%`, top: `${mark.y * 100}%`, width: `${mark.w * 100}%`, height: `${mark.h * 100}%`, color: mark.color, fontSize: mark.size, lineHeight: 1.25, overflow: 'hidden', whiteSpace: 'pre-wrap' }}
     >
-      {mark.kind === 'text' ? mark.text : null}
+      {mark.kind === 'text' && selected ? (
+        <textarea
+          autoFocus
+          value={mark.text}
+          onChange={(event) => onChange({ text: event.target.value })}
+          placeholder="Type here"
+          aria-label="Text on the page"
+          className="size-full resize-none bg-transparent p-0 outline-none"
+          style={{ color: mark.color, fontSize: mark.size, lineHeight: 1.25 }}
+          onPointerDown={(event) => event.stopPropagation()}
+        />
+      ) : mark.kind === 'text' ? (
+        mark.text
+      ) : null}
       {selected && (
         <span
           onPointerDown={begin('resize')}
@@ -164,6 +177,12 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
   const [embedded, setEmbedded] = useState<EmbeddedImage[] | null>(null);
   const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [building, setBuilding] = useState(false);
+  /** What a click or drag on a page does: pick pages, or draw on them. */
+  const [tool, setTool] = useState<'select' | 'type' | 'ink' | 'highlight'>('select');
+  const [inkColor, setInkColor] = useState('#111111');
+  const [inkWidth, setInkWidth] = useState(2);
+  const stroke = useRef<{ page: number; points: { x: number; y: number }[] } | null>(null);
+  const [strokePoints, setStrokePoints] = useState<{ x: number; y: number }[]>([]);
   const [grayDpi, setGrayDpi] = useState(150);
   const [sheet, setSheet] = useState<SheetName>('a4');
   const [resizeMargin, setResizeMargin] = useState(0);
@@ -272,14 +291,66 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
     setAnchor(index);
   };
 
-  const addMark = (kind: Mark['kind']) => {
+  const addMark = (kind: Mark['kind'], at?: { x: number; y: number; page?: number }) => {
     const id = `${kind}-${Date.now()}`;
+    const page = at?.page ?? Math.min(current, Math.max(slots.length - 1, 0));
     const mark: Mark =
       kind === 'text'
-        ? { id, page: Math.min(current, Math.max(slots.length - 1, 0)), kind, x: 0.12, y: 0.12, w: 0.5, h: 0.12, text: 'Text', size: 14, color: '#111111' }
-        : { id, page: Math.min(current, Math.max(slots.length - 1, 0)), kind, x: 0.1, y: 0.1, w: 0.4, h: 0.08, text: '', size: 14, color: '#ffffff' };
+        ? { id, page, kind, x: at ? clamp01(at.x) : 0.12, y: at ? clamp01(at.y) : 0.12, w: 0.5, h: 0.12, text: '', size: 14, color: '#111111' }
+        : { id, page, kind, x: at ? clamp01(at.x) : 0.1, y: at ? clamp01(at.y) : 0.1, w: 0.4, h: 0.08, text: '', size: 14, color: '#ffffff' };
     setMarks((was) => [...was, mark]);
     setActive(id);
+    return id;
+  };
+
+  /** Where a pointer sits on a page, as fractions of that page's box. */
+  const pointIn = (box: HTMLElement, clientX: number, clientY: number) => {
+    const rect = box.getBoundingClientRect();
+    return { x: clamp01((clientX - rect.left) / rect.width), y: clamp01((clientY - rect.top) / rect.height) };
+  };
+
+  const startDraw = (index: number) => (event: React.PointerEvent<HTMLDivElement>) => {
+    if (tool === 'select') return;
+    const box = event.currentTarget;
+    const at = pointIn(box, event.clientX, event.clientY);
+    if (tool === 'type') {
+      event.stopPropagation();
+      addMark('text', { ...at, page: index });
+      setTool('select');
+      return;
+    }
+    event.stopPropagation();
+    box.setPointerCapture(event.pointerId);
+    stroke.current = { page: index, points: [at] };
+    setStrokePoints([at]);
+  };
+
+  const moveDraw = (event: React.PointerEvent<HTMLDivElement>) => {
+    const live = stroke.current;
+    if (!live) return;
+    const at = pointIn(event.currentTarget, event.clientX, event.clientY);
+    live.points.push(at);
+    setStrokePoints([...live.points]);
+  };
+
+  const endDraw = () => {
+    const live = stroke.current;
+    stroke.current = null;
+    setStrokePoints([]);
+    if (!live || live.points.length < 2) return;
+    if (tool === 'highlight') {
+      const xs = live.points.map((p) => p.x);
+      const ys = live.points.map((p) => p.y);
+      const x = Math.min(...xs);
+      const y = Math.min(...ys);
+      const mark: Mark = { id: `highlight-${Date.now()}`, page: live.page, kind: 'highlight', x, y, w: Math.max(0.01, Math.max(...xs) - x), h: Math.max(0.008, Math.max(...ys) - y), text: '', size: 14, color: '#fde047' };
+      setMarks((was) => [...was, mark]);
+      setActive(mark.id);
+      return;
+    }
+    const mark: Mark = { id: `ink-${Date.now()}`, page: live.page, kind: 'ink', x: 0, y: 0, w: 1, h: 1, text: '', size: inkWidth, color: inkColor, points: live.points };
+    setMarks((was) => [...was, mark]);
+    setActive(mark.id);
   };
 
   const updateMark = (id: string, patch: Partial<Mark>) => setMarks((was) => was.map((m) => (m.id === id ? { ...m, ...patch } : m)));
@@ -638,6 +709,8 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
     });
   };
 
+  const activeMark = active ? marks.find((m) => m.id === active) ?? null : null;
+
   const viewerWidth = Math.round(620 * zoom);
 
   return (
@@ -703,9 +776,17 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
           <span className="sr-only">Zoom in</span>
         </Button>
         <span className="mx-1 h-6 w-px bg-border" aria-hidden="true" />
-        <Button variant="ghost" size="sm" onClick={() => addMark('text')} disabled={!doc} title="Add a text box to this page">
+        <Button variant={tool === 'type' ? 'secondary' : 'ghost'} size="sm" onClick={() => setTool(tool === 'type' ? 'select' : 'type')} disabled={!doc} title="Click the page and type">
           <Type className="size-4" aria-hidden="true" />
-          <span className="sr-only">Add text</span>
+          <span className="sr-only">Type on the page</span>
+        </Button>
+        <Button variant={tool === 'ink' ? 'secondary' : 'ghost'} size="sm" onClick={() => setTool(tool === 'ink' ? 'select' : 'ink')} disabled={!doc} title="Draw on the page">
+          <Pencil className="size-4" aria-hidden="true" />
+          <span className="sr-only">Draw on the page</span>
+        </Button>
+        <Button variant={tool === 'highlight' ? 'secondary' : 'ghost'} size="sm" onClick={() => setTool(tool === 'highlight' ? 'select' : 'highlight')} disabled={!doc} title="Drag a band to highlight">
+          <Highlighter className="size-4" aria-hidden="true" />
+          <span className="sr-only">Highlight</span>
         </Button>
         <Button variant="ghost" size="sm" onClick={() => addMark('cover')} disabled={!doc} title="Cover an area of this page">
           <Square className="size-4" aria-hidden="true" />
@@ -849,6 +930,74 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
               ? `${selected.length} page${selected.length === 1 ? '' : 's'} picked. Extract pages in the toolbar saves just those.`
               : 'Click the pages you want to keep, then Extract pages in the toolbar saves them as their own PDF.'}
           </span>
+        </div>
+      )}
+
+      {activeMark && (activeMark.kind === 'text' || activeMark.kind === 'ink' || activeMark.kind === 'highlight') && (
+        <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-2 py-1.5 text-[13px]">
+          <span className="text-muted-foreground">{activeMark.kind === 'text' ? 'Text' : activeMark.kind === 'ink' ? 'Drawing' : 'Highlight'}</span>
+          {activeMark.kind === 'text' && (
+            <>
+              <label className="flex items-center gap-1.5 text-muted-foreground">
+                Size
+                <input
+                  type="number"
+                  min={6}
+                  max={72}
+                  value={activeMark.size}
+                  onChange={(event) => updateMark(activeMark.id, { size: Math.min(72, Math.max(6, Number(event.target.value) || 12)) })}
+                  aria-label="Text size"
+                  className="h-8 w-16 rounded-md border bg-background px-2 tabular-nums outline-none focus-visible:border-ring"
+                />
+              </label>
+              <label className="flex items-center gap-1.5 text-muted-foreground">
+                Colour
+                <input
+                  type="color"
+                  value={activeMark.color}
+                  onChange={(event) => updateMark(activeMark.id, { color: event.target.value })}
+                  aria-label="Text colour"
+                  className="h-8 w-10 rounded-md border bg-background p-0.5"
+                />
+              </label>
+            </>
+          )}
+          {activeMark.kind === 'ink' && (
+            <>
+              <label className="flex items-center gap-1.5 text-muted-foreground">
+                Width
+                <input
+                  type="range"
+                  min={1}
+                  max={8}
+                  value={activeMark.size}
+                  onChange={(event) => updateMark(activeMark.id, { size: Number(event.target.value) })}
+                  aria-label="Pen width"
+                />
+              </label>
+              <label className="flex items-center gap-1.5 text-muted-foreground">
+                Colour
+                <input
+                  type="color"
+                  value={activeMark.color}
+                  onChange={(event) => updateMark(activeMark.id, { color: event.target.value })}
+                  aria-label="Pen colour"
+                  className="h-8 w-10 rounded-md border bg-background p-0.5"
+                />
+              </label>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setMarks((was) => was.filter((m) => m.id !== activeMark.id));
+              setActive(null);
+            }}
+            className="rounded-md border bg-background px-2 py-1 text-muted-foreground hover:border-foreground/30 hover:text-foreground"
+          >
+            Remove
+          </button>
+          <span className="text-muted-foreground">It is drawn onto the page on download, so it prints with the file.</span>
         </div>
       )}
 
@@ -1400,7 +1549,14 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
                   key={`${slot.source}-${index}-view`}
                   data-page-box
                   className={cn('relative w-full overflow-hidden rounded-sm bg-white shadow-sm ring-1 ring-black/5', selected.includes(index) && 'ring-2 ring-foreground/30')}
-                  onClick={(event) => pick(index, event)}
+                  onClick={(event) => {
+                    if (tool === 'select') pick(index, event);
+                  }}
+                  onPointerDown={startDraw(index)}
+                  onPointerMove={moveDraw}
+                  onPointerUp={endDraw}
+                  onPointerCancel={endDraw}
+                  style={{ cursor: tool === 'select' ? undefined : 'crosshair' }}
                 >
                   <PageCanvas doc={doc} pageNumber={slot.source} rotation={slot.turn} width={viewerWidth} className="block h-auto w-full" />
                   {watermark.on && watermark.text.trim() && (
@@ -1438,7 +1594,28 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
                   {marks
                     .filter((mark) => mark.page === index)
                     .map((mark) => (
-                      <MarkBox key={mark.id} mark={mark} selected={active === mark.id} onSelect={() => setActive(mark.id)} onChange={(patch) => updateMark(mark.id, patch)} />
+                      <Fragment key={mark.id}>
+                      {mark.kind === 'ink' && mark.points ? (
+                        <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+                          <polyline
+                            points={mark.points.map((p) => `${p.x * 100},${p.y * 100}`).join(' ')}
+                            fill="none"
+                            stroke={mark.color}
+                            strokeWidth={Math.max(0.4, mark.size / 2)}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      ) : mark.kind === 'highlight' ? (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute rounded-sm"
+                          style={{ left: `${mark.x * 100}%`, top: `${mark.y * 100}%`, width: `${mark.w * 100}%`, height: `${mark.h * 100}%`, background: mark.color, opacity: 0.35 }}
+                        />
+                      ) : (
+                        <MarkBox key={mark.id} mark={mark} selected={active === mark.id} onSelect={() => setActive(mark.id)} onChange={(patch) => updateMark(mark.id, patch)} />
+                      )}
+                      </Fragment>
                     ))}
                 </div>
               ))}

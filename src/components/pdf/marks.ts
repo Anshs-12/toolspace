@@ -1,4 +1,4 @@
-import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib';
+import { PDFDocument, LineCapStyle, StandardFonts, degrees, rgb } from 'pdf-lib';
 
 /**
  * A thing drawn on top of a page: a text box, or a block that covers what is
@@ -9,7 +9,7 @@ export interface Mark {
   id: string;
   /** Index in the workspace's page order, not the page number in the source file. */
   page: number;
-  kind: 'text' | 'cover';
+  kind: 'text' | 'cover' | 'ink' | 'highlight';
   x: number;
   y: number;
   w: number;
@@ -19,6 +19,8 @@ export interface Mark {
   size: number;
   /** #rrggbb */
   color: string;
+  /** Freehand strokes: points as fractions of the page, in the order they were drawn. */
+  points?: { x: number; y: number }[];
 }
 
 const hex = (value: string) => {
@@ -38,6 +40,32 @@ export async function applyMarks(pdf: Uint8Array, marks: Mark[]): Promise<Uint8A
     const page = pages[mark.page];
     if (!page) continue;
     const { width, height } = page.getSize();
+    if (mark.kind === 'ink' && mark.points && mark.points.length > 1) {
+      // A stroke is a line per pair of points, with round ends so it reads as a pen
+      for (let i = 1; i < mark.points.length; i += 1) {
+        const from = mark.points[i - 1]!;
+        const to = mark.points[i]!;
+        page.drawLine({
+          start: { x: from.x * width, y: (1 - from.y) * height },
+          end: { x: to.x * width, y: (1 - to.y) * height },
+          thickness: Math.max(0.5, mark.size),
+          color: hex(mark.color),
+          lineCap: LineCapStyle.Round,
+        });
+      }
+      continue;
+    }
+    if (mark.kind === 'highlight') {
+      page.drawRectangle({
+        x: mark.x * width,
+        y: (1 - mark.y - mark.h) * height,
+        width: mark.w * width,
+        height: mark.h * height,
+        color: hex(mark.color),
+        opacity: 0.35,
+      });
+      continue;
+    }
     if (mark.kind === 'cover') {
       page.drawRectangle({
         x: mark.x * width,
