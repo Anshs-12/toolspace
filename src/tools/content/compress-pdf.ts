@@ -5,7 +5,7 @@ const content: ToolContent = {
   lede: 'Make a heavy scan or photo-heavy PDF smaller by redrawing each page as a picture at the resolution and quality you choose. A PDF that is mostly text usually gets bigger this way, and the page says so before you save.',
   steps: [
     { title: 'Drop the PDF', body: 'Any PDF your browser can open, scanned or not. It is read on your device, and the original is never changed.' },
-    { title: 'Pick resolution and quality', body: 'Lower resolution and lower quality mean a smaller file. 150 dpi at quality 60 is a good first try; 100 dpi suits pages meant for a screen.' },
+    { title: 'Pick resolution and quality', body: 'Lower resolution and lower quality mean a smaller file. 96 dpi at balanced quality is a good first try; 72 dpi suits pages meant for a screen.' },
     { title: 'Compare and save', body: 'The line under the controls says what the original weighed and what the rebuilt file weighs. If it did not get smaller, keep the original; the tool tells you when that happens.' },
   ],
   faq: [
