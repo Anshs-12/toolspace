@@ -415,7 +415,16 @@ export function useOpenGroups() {
     });
   }, []);
 
-  return [open, toggle] as const;
+  const openSection = useCallback((label: string) => {
+    setOpen(label);
+    try {
+      sessionStorage.setItem(OPEN_GROUPS_KEY, label);
+    } catch {
+      // Storage unavailable: the choice lasts for this page only
+    }
+  }, []);
+
+  return [open, toggle, openSection] as const;
 }
 
 /** How many tools the sidebar lists, for the panel's own header. */
@@ -438,7 +447,9 @@ export function Sidebar({
   const ref = useRef<HTMLElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
-  const [open, toggle] = useOpenGroups();
+  const [open, toggle, openSection] = useOpenGroups();
+  // A section picked from the collapsed rail, scrolled to once the panel is back
+  const [pending, setPending] = useState<string | null>(null);
   // The list is the scroller now, so it is what gets restored and saved
   useSidebarScroll(navRef, current !== 'home');
 
@@ -464,6 +475,80 @@ export function Sidebar({
     },
     [open, toggle],
   );
+
+  // Picking a section in the rail opens the panel on it, scrolled into view
+  useEffect(() => {
+    if (!sidebarOpen || !pending) return;
+    const slug = pending.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const nav = navRef.current;
+    const button = nav?.querySelector<HTMLElement>(`[aria-controls="sidebar-group-${slug}"]`);
+    if (nav && button) {
+      const top = button.getBoundingClientRect().top - nav.getBoundingClientRect().top;
+      nav.scrollTo({ top: nav.scrollTop + top - 8, behavior: 'smooth' });
+    }
+    setPending(null);
+  }, [sidebarOpen, pending]);
+
+  /**
+   * Collapsed, the panel is a rail of section icons: no labels, no chevrons, the
+   * current section marked, and a divider before the way back to all tools.
+   */
+  if (!sidebarOpen) {
+    const activeGroup = current === 'home' ? null : groupOf(current as ToolPageId);
+    return (
+      <aside ref={ref} id="tool-sidebar" className="tool-sidebar" aria-label="Tools" data-open={false} data-clarity-unmask="True">
+        <div className="sidebar-head flex items-center justify-center">
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-expanded={false}
+            aria-controls="tool-sidebar"
+            aria-label="Expand the tools list"
+            title="Expand the tools list"
+            className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+          >
+            <PanelLeftOpen className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+        <nav className="sidebar-rail flex flex-col items-center gap-1" aria-label="Sections">
+          {TOOL_GROUPS.map((group) => {
+            const Icon = GROUP_ICONS[group.label] ?? LayoutGrid;
+            const active = activeGroup === group.label;
+            return (
+              <button
+                key={group.label}
+                type="button"
+                title={group.label}
+                aria-label={group.label}
+                aria-current={active ? 'true' : undefined}
+                onClick={() => {
+                  openSection(group.label);
+                  setPending(group.label);
+                  onToggle();
+                }}
+                className={cn('flex size-8 items-center justify-center rounded-lg transition-colors', active ? 'bg-muted' : 'hover:bg-muted/60')}
+              >
+                <Icon className={cn('size-[18px]', GROUP_COLORS[group.label]?.text)} aria-hidden="true" />
+              </button>
+            );
+          })}
+          <span className="my-1 h-px w-5 bg-border" aria-hidden="true" />
+          <a
+            href="/"
+            title="All tools"
+            aria-label="All tools"
+            aria-current={current === 'home' ? 'page' : undefined}
+            className={cn(
+              'flex size-8 items-center justify-center rounded-lg transition-colors',
+              current === 'home' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+            )}
+          >
+            <LayoutGrid className="size-[18px]" aria-hidden="true" />
+          </a>
+        </nav>
+      </aside>
+    );
+  }
 
   return (
     <aside

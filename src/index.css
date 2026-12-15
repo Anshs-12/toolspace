@@ -239,18 +239,20 @@
   @media (min-width: 1024px) {
     /* Collapsed, the sidebar keeps a narrow rail holding the control that opens it
        again, in the same place the control was. The column animates between the two. */
-    /* Collapsed is not a narrow panel: it is no panel. The column goes to zero and the
-       aside is not rendered, so the content takes the full width and no divider is left. */
+    /* Collapsed, the panel becomes a rail of section icons: 48px, no labels. */
     .tool-shell {
-      grid-template-columns: 0 minmax(0, 1fr);
+      grid-template-columns: 48px minmax(0, 1fr);
     }
 
-    /* The aside keeps its grid cell so the content stays in the second column while the
-       first collapses to nothing; it is hidden, and its divider goes with it. */
     .tool-shell[data-sidebar='closed'] .tool-sidebar {
-      visibility: hidden;
-      border-right: 0;
-      padding: 0;
+      padding: 8px 6px;
+      overflow: hidden;
+    }
+
+    .tool-shell[data-sidebar='closed'] .tool-sidebar > nav {
+      width: 100%;
+      flex: 0 0 auto;
+      overflow: visible;
     }
 
     .tool-shell[data-sidebar='open'] {
@@ -1593,20 +1595,9 @@ main :is(textarea, input:not([type='checkbox']))::placeholder {
   opacity: 1;
 }
 
-/* Collapsed sidebar: the rail holds the control and nothing else. The list is hidden
-   outright rather than clipped, so no label fragment can bleed out of the rail.
-   Unlayered on purpose: the nav's own `flex` utility lives in the utilities layer,
-   and a layer always loses to unlayered CSS. */
+/* Collapsed sidebar: the rail holds the toggle and one icon per section. Unlayered on
+   purpose, so the utilities layer cannot beat these. */
 @media (min-width: 1024px) {
-  .tool-shell[data-sidebar='closed'] .tool-sidebar {
-    padding-left: 8px;
-    padding-right: 8px;
-  }
-
-  .tool-shell[data-sidebar='closed'] .tool-sidebar > nav {
-    display: none;
-  }
-
   .tool-shell[data-sidebar='closed'] .tool-sidebar > div {
     justify-content: center;
   }

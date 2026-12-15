@@ -91,7 +91,7 @@ export default function HomeApp() {
             {/* The page lists the popular few; the whole catalogue is one click away. The sidebar exists only from
                 1024px up, where the header menu is hidden, so the line names whichever one the visitor can see. */}
             <p className="mt-4 text-[13.5px] text-muted-foreground">
-              <span className="hidden lg:inline">{sidebarOpen ? 'Every tool is in the sidebar.' : 'Every tool is behind the panel button, top left.'}</span>
+              <span className="hidden lg:inline">{sidebarOpen ? 'Every tool is in the sidebar.' : 'Every tool is in the icons on the left.'}</span>
               <span className="lg:hidden">Every tool is in the menu.</span>
             </p>
           </section>
