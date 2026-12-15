@@ -933,9 +933,18 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
         </div>
       )}
 
-      {activeMark && (activeMark.kind === 'text' || activeMark.kind === 'ink' || activeMark.kind === 'highlight') && (
+      {activeMark && (
         <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-2 py-1.5 text-[13px]">
-          <span className="text-muted-foreground">{activeMark.kind === 'text' ? 'Text' : activeMark.kind === 'ink' ? 'Drawing' : 'Highlight'}</span>
+          <span className="font-medium">{activeMark.kind === 'text' ? 'Text box' : activeMark.kind === 'ink' ? 'Drawing' : activeMark.kind === 'highlight' ? 'Highlight' : 'White cover'}</span>
+          <span className="text-muted-foreground">
+            {activeMark.kind === 'text'
+              ? 'Text you type, drawn into the page at the size and colour set.'
+              : activeMark.kind === 'ink'
+                ? 'A stroke you drew, at the width and colour set.'
+                : activeMark.kind === 'highlight'
+                  ? 'A translucent band over what is underneath.'
+                  : 'A white block that hides what is underneath.'}
+          </span>
           {activeMark.kind === 'text' && (
             <>
               <label className="flex items-center gap-1.5 text-muted-foreground">
@@ -1428,63 +1437,6 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
           </label>
         </div>
       )}
-
-      {active && marks.some((m) => m.id === active) && (() => {
-        const mark = marks.find((m) => m.id === active)!;
-        return (
-          <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-2 py-1.5 text-[13px]">
-            {mark.kind === 'text' ? (
-              <input
-                value={mark.text}
-                onChange={(event) => updateMark(mark.id, { text: event.target.value })}
-                aria-label="Text"
-                className="h-8 min-w-[12rem] flex-1 rounded-md border bg-background px-2 outline-none focus-visible:border-ring"
-              />
-            ) : (
-              <span className="text-muted-foreground">A white block that covers what is under it.</span>
-            )}
-            <label className="flex items-center gap-1.5 text-muted-foreground">
-              Size
-              <input
-                type="number"
-                min={6}
-                max={72}
-                value={mark.size}
-                onChange={(event) => updateMark(mark.id, { size: Math.min(72, Math.max(6, Number(event.target.value) || 12)) })}
-                aria-label="Font size"
-                className="h-8 w-16 rounded-md border bg-background px-2 tabular-nums outline-none focus-visible:border-ring"
-              />
-            </label>
-            {mark.kind === 'text' && (
-              <span className="flex items-center gap-1">
-                {['#111111', '#ffffff', '#dc2626', '#2563eb', '#16a34a'].map((colour) => (
-                  <button
-                    key={colour}
-                    type="button"
-                    onClick={() => updateMark(mark.id, { color: colour })}
-                    aria-label={`Colour ${colour}`}
-                    aria-pressed={mark.color === colour}
-                    className={cn('size-5 rounded-full border', mark.color === colour ? 'ring-2 ring-foreground/40' : '')}
-                    style={{ background: colour }}
-                  />
-                ))}
-              </span>
-            )}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="ml-auto"
-              onClick={() => {
-                setMarks((was) => was.filter((m) => m.id !== mark.id));
-                setActive(null);
-              }}
-            >
-              <Trash2 className="size-4" aria-hidden="true" />
-              Remove
-            </Button>
-          </div>
-        );
-      })()}
 
       {!doc ? (
         <div
