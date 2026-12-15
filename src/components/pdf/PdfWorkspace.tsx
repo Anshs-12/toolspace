@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Download, Droplet, FileText, FileUp, Grid2x2, Hash, Layers, PanelTop, RotateCcw, RotateCw, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Download, Droplet, FileText, FileUp, Grid2x2, Hash, Layers, PanelTop, RotateCcw, RotateCw, Scaling, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { defaultSlots, organizePdf, type Slot } from '@/lib/pdfOrganize';
 import { nUpPdf, type Order } from '@/lib/pdfNup';
 import { rasterizePdf } from '@/lib/pdfRaster';
 import { flattenPdf } from '@/lib/pdfFlatten';
+import { SHEETS, resizePdf, type SheetName } from '@/lib/pdfResize';
 import { baseOptions, pdfjs } from '@/lib/pdfRender';
 import { downloadFile } from '@/tools/shared';
 import { samplePdf } from '@/tools/pdfSample';
@@ -125,8 +126,10 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
   const [splitMode, setSplitMode] = useState(false);
   const [watermark, setWatermark] = useState<Watermark>({ on: false, text: 'DRAFT', scale: 0.6, opacity: 0.15 });
   const [heads, setHeads] = useState<RunningHeads>({ on: false, header: '', footer: '', size: 9 });
-  const [panel, setPanel] = useState<null | 'watermark' | 'heads' | 'nup' | 'gray' | 'flat'>(null);
+  const [panel, setPanel] = useState<null | 'watermark' | 'heads' | 'nup' | 'gray' | 'flat' | 'resize'>(null);
   const [grayDpi, setGrayDpi] = useState(150);
+  const [sheet, setSheet] = useState<SheetName>('a4');
+  const [resizeMargin, setResizeMargin] = useState(0);
   const [nup, setNup] = useState<{ per: '2' | '4'; order: Order }>({ per: '2', order: 'straight' });
   const [splits, setSplits] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
@@ -403,6 +406,21 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
     setBusy(false);
   };
 
+  /** Resize: every page is scaled onto the chosen sheet, centred, keeping its own way round. */
+  const downloadResized = async () => {
+    if (!bytes) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const edited = await buildCurrent();
+      const out = await resizePdf(edited, { sheet, margin: resizeMargin });
+      downloadFile(new Blob([out as unknown as BlobPart], { type: 'application/pdf' }), `${fileName.replace(/\.pdf$/i, '')}-${sheet}.pdf`, 'application/pdf');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The pages could not be resized');
+    }
+    setBusy(false);
+  };
+
   const example = async () => {
     try {
       await open(await samplePdf());
@@ -501,6 +519,10 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
           <PanelTop className="size-4" aria-hidden="true" />
           <span className="sr-only">Header and footer</span>
         </Button>
+        <Button variant={panel === 'resize' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'resize' ? null : 'resize')} disabled={!doc} title="Put the pages on a different paper size">
+          <Scaling className="size-4" aria-hidden="true" />
+          <span className="sr-only">Resize</span>
+        </Button>
         <Button variant={panel === 'flat' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'flat' ? null : 'flat')} disabled={!doc} title="Flatten the form fields">
           <Layers className="size-4" aria-hidden="true" />
           <span className="sr-only">Flatten</span>
@@ -564,6 +586,47 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
             Size
             <input type="number" min={6} max={18} value={heads.size} onChange={(event) => setHeads({ ...heads, size: Math.min(18, Math.max(6, Number(event.target.value) || 9)) })} aria-label="Header size" className="h-8 w-16 rounded-md border bg-background px-2 tabular-nums outline-none focus-visible:border-ring" />
           </label>
+        </div>
+      )}
+
+      {panel === 'resize' && doc && (
+        <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-2 py-1.5 text-[13px]">
+          <span className="text-muted-foreground">Paper</span>
+          <select
+            value={sheet}
+            onChange={(event) => setSheet(event.target.value as SheetName)}
+            aria-label="Paper size"
+            className="h-8 rounded-md border bg-background px-2 outline-none focus-visible:border-ring"
+          >
+            {(Object.keys(SHEETS) as SheetName[]).map((key) => (
+              <option key={key} value={key}>
+                {SHEETS[key].label}
+              </option>
+            ))}
+          </select>
+          <label className="flex items-center gap-1.5 text-muted-foreground">
+            Margin
+            <input
+              type="number"
+              min={0}
+              max={72}
+              value={resizeMargin}
+              onChange={(event) => setResizeMargin(Math.min(72, Math.max(0, Number(event.target.value) || 0)))}
+              aria-label="Margin in points"
+              className="h-8 w-16 rounded-md border bg-background px-2 tabular-nums outline-none focus-visible:border-ring"
+            />
+            pt
+          </label>
+          <button
+            type="button"
+            onClick={downloadResized}
+            disabled={busy}
+            className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 hover:border-foreground/30 disabled:opacity-50"
+          >
+            <Download className="size-3.5" aria-hidden="true" />
+            Download resized PDF
+          </button>
+          <span className="text-muted-foreground">Each page is scaled to fit, centred and keeps its own way round. The text stays text.</span>
         </div>
       )}
 
