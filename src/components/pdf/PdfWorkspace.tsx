@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Download, Droplet, FileImage, FileText, FileUp, Grid2x2, Hash, Layers, PanelTop, RotateCcw, RotateCw, Scaling, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Download, Droplet, FileImage, FileText, FileUp, Files, Grid2x2, Hash, Layers, PanelTop, RotateCcw, RotateCw, Scaling, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { defaultSlots, organizePdf, type Slot } from '@/lib/pdfOrganize';
 import { nUpPdf, type Order } from '@/lib/pdfNup';
 import { rasterizePdf } from '@/lib/pdfRaster';
 import { flattenPdf } from '@/lib/pdfFlatten';
+import { mergePdfs } from '@/lib/pdfMerge';
 import { SHEETS, resizePdf, type SheetName } from '@/lib/pdfResize';
 import { baseOptions, pdfjs, renderPdfPages, type RenderedPage, type RenderFormat } from '@/lib/pdfRender';
 import { downloadFile } from '@/tools/shared';
@@ -109,7 +110,10 @@ function MarkBox({ mark, selected, onSelect, onChange }: { mark: Mark; selected:
  * The PDF workspace: the document is opened once, its pages are on screen, and the
  * operations act on those pages in place. Nothing is written until Download.
  */
-export default function PdfWorkspace({ operation = 'rotate' }: { operation?: PdfOperation }) {
+/** What the page arrives with open: the operation, or one of the actions in the toolbar. */
+export type WorkspaceStart = PdfOperation | 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge';
+
+export default function PdfWorkspace({ operation = 'rotate', startWith }: { operation?: PdfOperation; startWith?: WorkspaceStart }) {
   const [doc, setDoc] = useState<Doc | null>(null);
   const [bytes, setBytes] = useState<Uint8Array | null>(null);
   const [fileName, setFileName] = useState('document.pdf');
@@ -126,7 +130,10 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
   const [splitMode, setSplitMode] = useState(false);
   const [watermark, setWatermark] = useState<Watermark>({ on: false, text: 'DRAFT', scale: 0.6, opacity: 0.15 });
   const [heads, setHeads] = useState<RunningHeads>({ on: false, header: '', footer: '', size: 9 });
-  const [panel, setPanel] = useState<null | 'watermark' | 'heads' | 'nup' | 'gray' | 'flat' | 'resize' | 'img'>(null);
+  const [panel, setPanel] = useState<null | 'watermark' | 'heads' | 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge'>(
+    startWith && ['nup', 'gray', 'flat', 'resize', 'img', 'merge'].includes(startWith) ? (startWith as 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge') : null,
+  );
+  const [merging, setMerging] = useState(false);
   const [grayDpi, setGrayDpi] = useState(150);
   const [sheet, setSheet] = useState<SheetName>('a4');
   const [resizeMargin, setResizeMargin] = useState(0);
@@ -442,6 +449,28 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
     setBusy(false);
   };
 
+  /**
+   * Merge: the open document plus the files picked here become one document, which
+   * replaces what is on screen so the rest of the workspace works on the joined file.
+   */
+  const mergeInto = async (picked: FileList | null) => {
+    if (!bytes || !picked || !picked.length) return;
+    setMerging(true);
+    setError(null);
+    try {
+      const extra = await Promise.all(
+        Array.from(picked).map(async (file) => ({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) })),
+      );
+      const { bytes: joined, pageCount } = await mergePdfs([{ name: fileName, bytes }, ...extra]);
+      const buffer = joined.buffer.slice(joined.byteOffset, joined.byteOffset + joined.byteLength) as ArrayBuffer;
+      await open({ name: fileName, arrayBuffer: async () => buffer });
+      toast(`Merged into one PDF of ${pageCount} pages`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Those files could not be merged');
+    }
+    setMerging(false);
+  };
+
   const example = async () => {
     try {
       await open(await samplePdf());
@@ -540,6 +569,10 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
           <PanelTop className="size-4" aria-hidden="true" />
           <span className="sr-only">Header and footer</span>
         </Button>
+        <Button variant={panel === 'merge' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'merge' ? null : 'merge')} disabled={!doc} title="Merge more PDFs into this one">
+          <Files className="size-4" aria-hidden="true" />
+          <span className="sr-only">Merge</span>
+        </Button>
         <Button variant={panel === 'img' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'img' ? null : 'img')} disabled={!doc} title="Save each page as a picture">
           <FileImage className="size-4" aria-hidden="true" />
           <span className="sr-only">Pages as images</span>
@@ -611,6 +644,27 @@ export default function PdfWorkspace({ operation = 'rotate' }: { operation?: Pdf
             Size
             <input type="number" min={6} max={18} value={heads.size} onChange={(event) => setHeads({ ...heads, size: Math.min(18, Math.max(6, Number(event.target.value) || 9)) })} aria-label="Header size" className="h-8 w-16 rounded-md border bg-background px-2 tabular-nums outline-none focus-visible:border-ring" />
           </label>
+        </div>
+      )}
+
+      {panel === 'merge' && doc && (
+        <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-2 py-1.5 text-[13px]">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border bg-background px-2 py-1 hover:border-foreground/30">
+            <FileUp className="size-3.5" aria-hidden="true" />
+            {merging ? 'Merging…' : 'Add PDFs and merge'}
+            <input
+              type="file"
+              accept="application/pdf"
+              multiple
+              className="sr-only"
+              aria-label="Add PDFs and merge"
+              onChange={(event) => {
+                void mergeInto(event.target.files);
+                event.target.value = '';
+              }}
+            />
+          </label>
+          <span className="text-muted-foreground">The files you add are joined onto the end of this document, in the order you pick them. Pages are copied as they are.</span>
         </div>
       )}
 

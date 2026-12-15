@@ -9,6 +9,16 @@ import ToolShell, { ToolGuide } from '@/components/ToolShell';
 import { Footer } from '@/components/Landing';
 import { TOOL_CONTENT, type ToolId } from './content';
 import { useSavedStatus } from './saved';
+import PdfWorkspace, { type WorkspaceStart } from '@/components/pdf/PdfWorkspace';
+
+/**
+ * The PDF tool pages the workspace already covers: the page keeps its own title,
+ * description and copy, and the workspace opens on that tool's action.
+ */
+const WORKSPACE_PAGES: Partial<Record<ToolId, WorkspaceStart>> = {
+  'merge-pdf': 'merge',
+  'grayscale-pdf': 'gray',
+};
 
 /*
  * One import per tool, held as a function so the page's own tool can be asked for
@@ -176,6 +186,7 @@ export default function ToolApp({ page }: { page: PageId }) {
   const id = page as ToolId;
   const Tool = TOOLS[id];
   const content = TOOL_CONTENT[id];
+  const workspaceStart = WORKSPACE_PAGES[id];
 
   return (
     <TooltipProvider delayDuration={300}>
@@ -185,14 +196,22 @@ export default function ToolApp({ page }: { page: PageId }) {
         title={content.h1}
         description={content.lede}
         tool={
-          <div className="workspace">
+          workspaceStart ? (
             <ToolErrorBoundary>
               <Suspense fallback={<div className="grid min-h-[480px] place-items-center text-sm text-muted-foreground">Loading…</div>}>
-                <Tool />
+                <PdfWorkspace startWith={workspaceStart} />
               </Suspense>
             </ToolErrorBoundary>
-            <LinkNotice />
-          </div>
+          ) : (
+            <div className="workspace">
+              <ToolErrorBoundary>
+                <Suspense fallback={<div className="grid min-h-[480px] place-items-center text-sm text-muted-foreground">Loading…</div>}>
+                  <Tool />
+                </Suspense>
+              </ToolErrorBoundary>
+              <LinkNotice />
+            </div>
+          )
         }
       >
         <ToolGuide steps={content.steps} faq={content.faq} example={content.example} mistakes={content.mistakes} related={content.related} sources={content.sources} />
