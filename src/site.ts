@@ -390,7 +390,7 @@ export const PAGES: Page[] = [
   },
   {
     id: 'guide-pdf-tools',
-    path: '/pdf-tools/',
+    path: '/pdf-tools-guide/',
     title: 'Free PDF tools - 34 tasks, all in your browser | toolspace',
     description:
       'Every PDF tool on this site in one list: combine, split, rotate, crop, compress, fill, OCR and convert, grouped by the job you have.',

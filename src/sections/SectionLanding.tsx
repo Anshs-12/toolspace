@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, BookOpen } from 'lucide-react';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import SiteHeader from '@/components/SiteHeader';
 import { Footer } from '@/components/Landing';
@@ -23,6 +23,23 @@ const VISUALS: Record<string, ReactNode> = {
       <path d="M104 60h22M104 72h22M104 84h14" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" strokeLinecap="round" />
       <path d="M150 72h40" stroke="currentColor" strokeOpacity="0.3" strokeWidth="1.5" strokeDasharray="3 4" />
       <path d="M182 64l8 8-8 8" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ),
+
+  // Two sheets parting
+  split: (
+    <svg viewBox="0 0 120 60" className="h-full w-full" aria-hidden="true" fill="none">
+      <rect x="16" y="10" width="34" height="40" rx="3" stroke="currentColor" strokeWidth="1.5" />
+      <rect x="70" y="10" width="34" height="40" rx="3" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" />
+      <path d="M56 30h8" stroke="currentColor" strokeOpacity="0.4" strokeWidth="1.5" strokeDasharray="3 3" />
+    </svg>
+  ),
+  // A page getting smaller
+  shrink: (
+    <svg viewBox="0 0 120 60" className="h-full w-full" aria-hidden="true" fill="none">
+      <rect x="18" y="8" width="38" height="44" rx="3" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" />
+      <rect x="68" y="18" width="24" height="28" rx="3" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M60 32h4M70 32h-4" stroke="currentColor" strokeOpacity="0.4" strokeWidth="1.5" />
     </svg>
   ),
   // The same picture at a smaller size
@@ -51,17 +68,18 @@ const VISUALS: Record<string, ReactNode> = {
 };
 
 /** Icon, name, one line, Open: the small card, in the bento and in the full grid. */
-function ToolCard({ id }: { id: ToolPageId }) {
+function ToolCard({ id, visual, band }: { id: ToolPageId; visual?: ReactNode; band?: string }) {
   const Icon = TOOL_ICONS[id];
   const page = pageById(id);
   return (
     <a href={page.path} className="group flex min-w-0 flex-col rounded-xl border bg-card p-4 transition-colors hover:border-foreground/25">
+      {visual && <span className={cn('mb-3 flex h-20 items-center justify-center rounded-lg px-3', band)}>{visual}</span>}
       <span className="flex items-center gap-2">
         {Icon && <Icon className={cn('size-[18px] shrink-0', GROUP_COLORS[groupOf(id) ?? '']?.text)} aria-hidden="true" />}
         <span className="truncate text-[15px] font-semibold">{page.name}</span>
       </span>
       <span className="mt-1 text-[13.5px] leading-[1.45] text-muted-foreground">{page.blurb}</span>
-      <span className="mt-auto pt-3 text-[13px] font-medium text-foreground/70 group-hover:text-foreground">Open</span>
+      <span className="mt-2 text-[13px] font-medium text-foreground/70 group-hover:text-foreground">Open</span>
     </a>
   );
 }
@@ -78,6 +96,8 @@ export default function SectionLanding({ page }: { page: PageId }) {
   const small = landing.featured.slice(1) as unknown as ToolPageId[];
   const rest = group.ids.filter((id) => !(landing.featured as readonly string[]).includes(id));
   const LargeIcon = TOOL_ICONS[large];
+  // Sections that also have a long-form guide link to it from the hero.
+  const guideId = 'guide' in landing ? (landing as { guide: PageId }).guide : undefined;
 
   return (
     <TooltipProvider delayDuration={300}>
@@ -91,13 +111,24 @@ export default function SectionLanding({ page }: { page: PageId }) {
               <h1 className="text-[clamp(28px,4.4vw,46px)] leading-[1.05] font-semibold tracking-[-0.035em] text-foreground">{landing.label}</h1>
             </div>
             <p className="mt-3 max-w-[56ch] text-[15px] leading-[1.5] text-foreground/75">{landing.tagline}</p>
-            <a
-              href="#all-tools"
-              className="mt-5 inline-flex items-center gap-2 rounded-lg border border-foreground/15 bg-background/60 px-3 py-1.5 text-[13.5px] font-medium text-foreground/85 transition-colors hover:border-foreground/30 hover:text-foreground"
-            >
-              <span className="tabular-nums">{group.ids.length} tools</span>
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </a>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <a
+                href="#all-tools"
+                className="inline-flex items-center gap-2 rounded-lg border border-foreground/15 bg-background/60 px-3 py-1.5 text-[13.5px] font-medium text-foreground/85 transition-colors hover:border-foreground/30 hover:text-foreground"
+              >
+                <span className="tabular-nums">{group.ids.length} tools</span>
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </a>
+              {guideId && (
+                <a
+                  href={pageById(guideId).path}
+                  className="inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-[13.5px] font-medium text-foreground/70 transition-colors hover:text-foreground"
+                >
+                  <BookOpen className="size-4" aria-hidden="true" />
+                  {landing.label} guide
+                </a>
+              )}
+            </div>
           </section>
 
           <section className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Featured tools">
@@ -114,11 +145,11 @@ export default function SectionLanding({ page }: { page: PageId }) {
                       <span className="text-[17px] font-semibold">{pageById(large).name}</span>
                     </span>
                     <span className="mt-1 text-[14px] leading-[1.45] text-muted-foreground">{pageById(large).blurb}</span>
-                    <span className="mt-3 text-[13.5px] font-medium text-foreground/70 group-hover:text-foreground">Open</span>
+                    <span className="mt-2 text-[13.5px] font-medium text-foreground/70 group-hover:text-foreground">Open</span>
                   </span>
                 </a>
-                {small.map((id) => (
-                  <ToolCard key={id} id={id} />
+                {small.map((id, index) => (
+                  <ToolCard key={id} id={id} visual={index === 0 ? VISUALS.split : VISUALS.shrink} band={cn(colour?.tile, colour?.text)} />
                 ))}
               </>
             ) : (
@@ -139,7 +170,7 @@ export default function SectionLanding({ page }: { page: PageId }) {
                       <span className="text-[17px] font-semibold">{pageById(large).name}</span>
                     </span>
                     <span className="mt-1 text-[14px] leading-[1.45] text-muted-foreground">{pageById(large).blurb}</span>
-                    <span className="mt-3 text-[13.5px] font-medium text-foreground/70 group-hover:text-foreground">Open</span>
+                    <span className="mt-2 text-[13.5px] font-medium text-foreground/70 group-hover:text-foreground">Open</span>
                   </span>
                 </a>
               </>

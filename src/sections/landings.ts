@@ -16,6 +16,8 @@ export const SECTION_LANDINGS = {
     visual: 'pages',
     /** Tall large card beside two stacked ones. */
     layout: 'tall' as const,
+    /** Long-form guide for this section, linked from the hero. */
+    guide: 'guide-pdf-tools' as const,
   },
   'image-tools': {
     group: 'Image',
