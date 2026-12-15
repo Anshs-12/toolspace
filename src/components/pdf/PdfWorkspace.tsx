@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Crop, Download, Droplet, FileArchive, FileImage, FileText, FileUp, Files, Grid2x2, Hash, Layers, PanelTop, RotateCcw, RotateCw, Scaling, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Crop, Download, Droplet, FileArchive, FileImage, FileText, FileUp, Files, Grid2x2, Images, Hash, Layers, PanelTop, RotateCcw, RotateCw, Scaling, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { defaultSlots, organizePdf, type Slot } from '@/lib/pdfOrganize';
@@ -8,6 +8,7 @@ import { rasterizePdf, showSize, sizeChange } from '@/lib/pdfRaster';
 import { flattenPdf } from '@/lib/pdfFlatten';
 import { mergePdfs } from '@/lib/pdfMerge';
 import { cropPdf } from '@/lib/pdfCrop';
+import { extractJpegs, imageName, type EmbeddedImage } from '@/lib/pdfImages2';
 import { SHEETS, resizePdf, type SheetName } from '@/lib/pdfResize';
 import { baseOptions, pdfjs, renderPdfPages, type RenderedPage, type RenderFormat } from '@/lib/pdfRender';
 import { downloadFile } from '@/tools/shared';
@@ -127,7 +128,8 @@ export type WorkspaceStart =
   | 'text'
   | 'extract'
   | 'compress'
-  | 'crop';
+  | 'crop'
+  | 'images';
 
 export default function PdfWorkspace({ operation = 'rotate', startWith }: { operation?: PdfOperation; startWith?: WorkspaceStart }) {
   const [doc, setDoc] = useState<Doc | null>(null);
@@ -146,9 +148,9 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
   const [splitMode, setSplitMode] = useState(startWith === 'split');
   const [watermark, setWatermark] = useState<Watermark>({ on: false, text: 'DRAFT', scale: 0.6, opacity: 0.15 });
   const [heads, setHeads] = useState<RunningHeads>({ on: false, header: '', footer: '', size: 9 });
-  const [panel, setPanel] = useState<null | 'watermark' | 'heads' | 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge' | 'text' | 'extract' | 'compress' | 'crop'>(
-    startWith && ['nup', 'gray', 'flat', 'resize', 'img', 'merge', 'watermark', 'heads', 'text', 'extract', 'compress', 'crop'].includes(startWith)
-      ? (startWith as 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge' | 'watermark' | 'heads' | 'text' | 'extract' | 'compress' | 'crop')
+  const [panel, setPanel] = useState<null | 'watermark' | 'heads' | 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge' | 'text' | 'extract' | 'compress' | 'crop' | 'images'>(
+    startWith && ['nup', 'gray', 'flat', 'resize', 'img', 'merge', 'watermark', 'heads', 'text', 'extract', 'compress', 'crop', 'images'].includes(startWith)
+      ? (startWith as 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge' | 'watermark' | 'heads' | 'text' | 'extract' | 'compress' | 'crop' | 'images')
       : null,
   );
   const [merging, setMerging] = useState(false);
@@ -156,6 +158,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
   const [compressDpi, setCompressDpi] = useState(96);
   const [compressQuality, setCompressQuality] = useState(0.7);
   const [cropMargin, setCropMargin] = useState({ top: 18, right: 18, bottom: 18, left: 18 });
+  const [embedded, setEmbedded] = useState<EmbeddedImage[] | null>(null);
   const [grayDpi, setGrayDpi] = useState(150);
   const [sheet, setSheet] = useState<SheetName>('a4');
   const [resizeMargin, setResizeMargin] = useState(0);
@@ -551,6 +554,23 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
     setBusy(false);
   };
 
+  /** Pull out the pictures already inside the document, one file each. */
+  const findImages = async () => {
+    if (!bytes) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const edited = await buildCurrent();
+      const found = await extractJpegs(edited);
+      setEmbedded(found);
+      if (!found.length) toast('No pictures found in this PDF. Vector drawings and text are not pictures.');
+    } catch (e) {
+      setEmbedded(null);
+      setError(e instanceof Error ? e.message : 'The pictures could not be read');
+    }
+    setBusy(false);
+  };
+
   const example = async () => {
     try {
       await open(await samplePdf());
@@ -648,6 +668,10 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
         <Button variant={panel === 'heads' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'heads' ? null : 'heads')} disabled={!doc} title="Header and footer">
           <PanelTop className="size-4" aria-hidden="true" />
           <span className="sr-only">Header and footer</span>
+        </Button>
+        <Button variant={panel === 'images' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'images' ? null : 'images')} disabled={!doc} title="Pull the pictures out of the PDF">
+          <Images className="size-4" aria-hidden="true" />
+          <span className="sr-only">Extract images</span>
         </Button>
         <Button variant={panel === 'crop' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'crop' ? null : 'crop')} disabled={!doc} title="Crop the edges of every page">
           <Crop className="size-4" aria-hidden="true" />
@@ -757,6 +781,41 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
               ? `${selected.length} page${selected.length === 1 ? '' : 's'} picked. Extract pages in the toolbar saves just those.`
               : 'Click the pages you want to keep, then Extract pages in the toolbar saves them as their own PDF.'}
           </span>
+        </div>
+      )}
+
+      {panel === 'images' && doc && (
+        <div className="border-b bg-muted/40 px-2 py-1.5 text-[13px]">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={findImages}
+              disabled={busy}
+              className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 hover:border-foreground/30 disabled:opacity-50"
+            >
+              <Images className="size-3.5" aria-hidden="true" />
+              Find the pictures
+            </button>
+            <span className="text-muted-foreground">
+              The pictures embedded in the file come out as they were stored, one file each. Text and vector drawings are not pictures, so they do not come out.
+            </span>
+          </div>
+          {embedded && embedded.length > 0 && (
+            <ul className="mt-1.5 flex flex-wrap gap-1.5">
+              {embedded.map((image) => (
+                <li key={image.index}>
+                  <button
+                    type="button"
+                    onClick={() => downloadFile(new Blob([image.bytes as unknown as BlobPart], { type: 'image/jpeg' }), imageName(fileName, image.index), 'image/jpeg')}
+                    className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 hover:border-foreground/30"
+                  >
+                    <Download className="size-3.5" aria-hidden="true" />
+                    {imageName(fileName, image.index)} · {image.width}x{image.height} · {showSize(image.bytes.byteLength)} · page {image.pages.join(', ')}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 

@@ -5,8 +5,8 @@ const content: ToolContent = {
   lede: 'Pull the JPEG photos stored inside a PDF back out as separate files, exactly as they were saved in the document. Nothing is re-encoded and nothing is uploaded.',
   steps: [
     { title: 'Drop the PDF', body: 'The file is read on your device; the original is never changed.' },
-    { title: 'See what is inside', body: 'Every JPEG picture is listed with its size in pixels, its file size and the pages it appears on.' },
-    { title: 'Save them', body: 'Save one picture or all of them. Each file is named after the PDF with its number, such as report-image-3.jpg.' },
+    { title: 'See what is inside', body: 'Every JPEG picture is listed with its size in pixels, its file size and the pages it appears on. Text and vector drawings are not pictures, so they are not in the list.' },
+    { title: 'Save them', body: 'Save them one at a time. Each file is named after the PDF with its number, such as report-image-3.jpg.' },
   ],
   faq: [
     { q: 'Why do I only get some of the pictures?', a: 'This tool copies out pictures that are stored as JPEG. Pictures stored as PNG, JPX or as drawings made of shapes are not extracted, because pulling those out means decoding and re-encoding them, which changes the file. The page says when it finds none.' },
