@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Download, Droplet, FileArchive, FileImage, FileText, FileUp, Files, Grid2x2, Hash, Layers, PanelTop, RotateCcw, RotateCw, Scaling, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Crop, Download, Droplet, FileArchive, FileImage, FileText, FileUp, Files, Grid2x2, Hash, Layers, PanelTop, RotateCcw, RotateCw, Scaling, Scissors, Split, Square, Stamp, Trash2, Type, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { defaultSlots, organizePdf, type Slot } from '@/lib/pdfOrganize';
@@ -7,6 +7,7 @@ import { nUpPdf, type Order } from '@/lib/pdfNup';
 import { rasterizePdf, showSize, sizeChange } from '@/lib/pdfRaster';
 import { flattenPdf } from '@/lib/pdfFlatten';
 import { mergePdfs } from '@/lib/pdfMerge';
+import { cropPdf } from '@/lib/pdfCrop';
 import { SHEETS, resizePdf, type SheetName } from '@/lib/pdfResize';
 import { baseOptions, pdfjs, renderPdfPages, type RenderedPage, type RenderFormat } from '@/lib/pdfRender';
 import { downloadFile } from '@/tools/shared';
@@ -125,7 +126,8 @@ export type WorkspaceStart =
   | 'numbers'
   | 'text'
   | 'extract'
-  | 'compress';
+  | 'compress'
+  | 'crop';
 
 export default function PdfWorkspace({ operation = 'rotate', startWith }: { operation?: PdfOperation; startWith?: WorkspaceStart }) {
   const [doc, setDoc] = useState<Doc | null>(null);
@@ -144,15 +146,16 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
   const [splitMode, setSplitMode] = useState(startWith === 'split');
   const [watermark, setWatermark] = useState<Watermark>({ on: false, text: 'DRAFT', scale: 0.6, opacity: 0.15 });
   const [heads, setHeads] = useState<RunningHeads>({ on: false, header: '', footer: '', size: 9 });
-  const [panel, setPanel] = useState<null | 'watermark' | 'heads' | 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge' | 'text' | 'extract' | 'compress'>(
-    startWith && ['nup', 'gray', 'flat', 'resize', 'img', 'merge', 'watermark', 'heads', 'text', 'extract', 'compress'].includes(startWith)
-      ? (startWith as 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge' | 'watermark' | 'heads' | 'text' | 'extract' | 'compress')
+  const [panel, setPanel] = useState<null | 'watermark' | 'heads' | 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge' | 'text' | 'extract' | 'compress' | 'crop'>(
+    startWith && ['nup', 'gray', 'flat', 'resize', 'img', 'merge', 'watermark', 'heads', 'text', 'extract', 'compress', 'crop'].includes(startWith)
+      ? (startWith as 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge' | 'watermark' | 'heads' | 'text' | 'extract' | 'compress' | 'crop')
       : null,
   );
   const [merging, setMerging] = useState(false);
   const [pending, setPending] = useState<{ name: string; bytes: Uint8Array }[]>([]);
   const [compressDpi, setCompressDpi] = useState(96);
   const [compressQuality, setCompressQuality] = useState(0.7);
+  const [cropMargin, setCropMargin] = useState({ top: 18, right: 18, bottom: 18, left: 18 });
   const [grayDpi, setGrayDpi] = useState(150);
   const [sheet, setSheet] = useState<SheetName>('a4');
   const [resizeMargin, setResizeMargin] = useState(0);
@@ -530,6 +533,24 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
     setBusy(false);
   };
 
+  /**
+   * Crop: the same margin comes off every page, measured in points from the edge the
+   * reader sees. The content is not deleted, it is outside the visible box.
+   */
+  const downloadCropped = async () => {
+    if (!bytes) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const edited = await buildCurrent();
+      const out = await cropPdf(edited, cropMargin);
+      downloadFile(new Blob([out as unknown as BlobPart], { type: 'application/pdf' }), `${fileName.replace(/\.pdf$/i, '')}-cropped.pdf`, 'application/pdf');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The pages could not be cropped');
+    }
+    setBusy(false);
+  };
+
   const example = async () => {
     try {
       await open(await samplePdf());
@@ -627,6 +648,10 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
         <Button variant={panel === 'heads' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'heads' ? null : 'heads')} disabled={!doc} title="Header and footer">
           <PanelTop className="size-4" aria-hidden="true" />
           <span className="sr-only">Header and footer</span>
+        </Button>
+        <Button variant={panel === 'crop' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'crop' ? null : 'crop')} disabled={!doc} title="Crop the edges of every page">
+          <Crop className="size-4" aria-hidden="true" />
+          <span className="sr-only">Crop</span>
         </Button>
         <Button variant={panel === 'compress' ? 'secondary' : 'ghost'} size="sm" onClick={() => setPanel(panel === 'compress' ? null : 'compress')} disabled={!doc} title="Make the file smaller">
           <FileArchive className="size-4" aria-hidden="true" />
@@ -732,6 +757,36 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
               ? `${selected.length} page${selected.length === 1 ? '' : 's'} picked. Extract pages in the toolbar saves just those.`
               : 'Click the pages you want to keep, then Extract pages in the toolbar saves them as their own PDF.'}
           </span>
+        </div>
+      )}
+
+      {panel === 'crop' && doc && (
+        <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-2 py-1.5 text-[13px]">
+          {(['top', 'right', 'bottom', 'left'] as const).map((side) => (
+            <label key={side} className="flex items-center gap-1.5 capitalize text-muted-foreground">
+              {side}
+              <input
+                type="number"
+                min={0}
+                max={200}
+                value={cropMargin[side]}
+                onChange={(event) => setCropMargin({ ...cropMargin, [side]: Math.min(200, Math.max(0, Number(event.target.value) || 0)) })}
+                aria-label={`Crop ${side} in points`}
+                className="h-8 w-16 rounded-md border bg-background px-2 tabular-nums outline-none focus-visible:border-ring"
+              />
+            </label>
+          ))}
+          <span className="text-muted-foreground">pt</span>
+          <button
+            type="button"
+            onClick={downloadCropped}
+            disabled={busy}
+            className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 hover:border-foreground/30 disabled:opacity-50"
+          >
+            <Download className="size-3.5" aria-hidden="true" />
+            Download cropped PDF
+          </button>
+          <span className="text-muted-foreground">The same margin comes off every page, and it is a crop box: what is outside it is hidden, not deleted, and the text stays text.</span>
         </div>
       )}
 

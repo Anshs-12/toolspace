@@ -5,7 +5,7 @@ const content: ToolContent = {
   lede: 'Trim a margin off every page: white space from a scan, a header you do not want, a wide border from a slide export. Type the amounts, watch the page that stays, and save. It all runs in your browser.',
   steps: [
     { title: 'Drop the PDF', body: 'One file, read on your device. Nothing is uploaded, and a password-protected file is refused rather than half-read.' },
-    { title: 'Type what comes off each edge', body: 'Amounts are in points, the unit a PDF uses: 28 points is about a centimetre, 72 is an inch. Use the one box to take the same amount off all four edges.' },
+    { title: 'Type what comes off each edge', body: 'Amounts are in points, the unit a PDF uses: 28 points is about a centimetre, 72 is an inch. There is a box for each edge, and the same amounts come off every page. What is outside the crop is hidden rather than deleted, and the text stays text.' },
     { title: 'Save the PDF', body: 'One click builds a new file named after the original with "-cropped" added. Every page gets the same crop, so a document stays even.' },
   ],
   faq: [

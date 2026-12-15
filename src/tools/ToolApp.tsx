@@ -32,6 +32,7 @@ const WORKSPACE_PAGES: Partial<Record<ToolId, WorkspaceStart>> = {
   'flatten-pdf': 'flat',
   'n-up-pdf': 'nup',
   'compress-pdf': 'compress',
+  'crop-pdf': 'crop',
   'extract-pages': 'extract',
 };
 
