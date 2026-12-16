@@ -41,12 +41,12 @@ export function McpCell() {
         >
           MCP
         </a>
-        <code className="min-w-0 flex-1 font-mono text-[12.5px] break-all text-foreground">{MCP_URL}</code>
+        <code className="bg-transparent px-0 font-mono text-[12.5px] break-all text-foreground">{MCP_URL}</code>
         <button
           type="button"
           onClick={copy}
           aria-label="Copy the MCP endpoint"
-          className="shrink-0 rounded-md border px-2.5 py-1 text-[11.5px] font-semibold text-foreground/85 transition-colors hover:border-foreground/30 hover:text-foreground"
+          className="ml-auto shrink-0 rounded-md border px-2.5 py-1 text-[11.5px] font-semibold text-foreground/85 transition-colors hover:border-foreground/30 hover:text-foreground"
         >
           {done ? 'Copied' : 'Copy'}
         </button>
