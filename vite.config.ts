@@ -255,6 +255,15 @@ function pages(): Plugin {
     name: 'pages',
     transformIndexHtml(_html, ctx) {
       const file = ctx.path.replace(/^\//, '');
+      // The landing previews are not pages of the site: no SEO tags, no canonical,
+      // no analytics, and noindex so nothing can index them.
+      if (file.startsWith('preview/')) {
+        return [
+          { tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' } },
+          { tag: 'link', attrs: { rel: 'icon', href: '/favicon.ico', sizes: '48x48' } },
+          { tag: 'script', attrs: { src: '/theme-init.js' }, injectTo: 'head' },
+        ];
+      }
       const page = PAGES.find((p) => htmlFile(p) === file);
       if (!page) throw new Error(`No PAGES entry in src/site.ts for ${ctx.path}`);
       return headTags(page);
@@ -373,7 +382,12 @@ export default defineConfig({
   build: {
     // One HTML page per route, each with its own <head> (see pages())
     rollupOptions: {
-      input: Object.fromEntries(PAGES.map((p) => [p.id, path.resolve(__dirname, htmlFile(p))])),
+      input: {
+        ...Object.fromEntries(PAGES.map((p) => [p.id, path.resolve(__dirname, htmlFile(p))])),
+        // Landing previews: built so they can be looked at, kept out of PAGES so they
+        // never reach the sitemap, the sidebar, the catalog or the live landing.
+        ...Object.fromEntries(['a', 'b', 'c'].map((d) => [`preview-${d}`, path.resolve(__dirname, `preview/${d}/index.html`)])),
+      },
     },
   },
 });
