@@ -37,6 +37,15 @@ export const SECTION_LANDINGS = {
     visual: 'lines',
     layout: 'tall' as const,
   },
+  'code-tools': {
+    group: 'Code',
+    label: 'Code',
+    tagline:
+      'Beautify code, test a regular expression against your own text, preview Markdown as you type, build a cron line from plain words, and read what a chmod mode actually allows. Everything runs in this tab; nothing is uploaded.',
+    featured: ['code-beautifier', 'regex-tester', 'markdown-preview'],
+    visual: 'code',
+    layout: 'tall' as const,
+  },
   'encode-tools': {
     group: 'Encode',
     label: 'Encode',

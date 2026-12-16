@@ -50,6 +50,7 @@ export type PageId =
   | 'design-tools'
   | 'audio-tools'
   | 'video-tools'
+  | 'code-tools'
   | 'case-converter'
   | 'title-case'
   | 'word-counter'
@@ -1560,6 +1561,17 @@ export const PAGES: Page[] = [
       'Turn a clip into a GIF, PNG stills or a square sticker, or trim and compress it in your browser. Nothing is uploaded; the file stays in the tab.',
     name: 'Video tools',
     blurb: 'GIF, stills, a square sticker, and a trimmed or smaller copy.',
+    priority: 0.7,
+    lastmod: '2026-12-16',
+  },
+  {
+    id: 'code-tools',
+    path: '/code-tools/',
+    title: 'Code tools - beautify, regex, markdown | toolspace',
+    description:
+      'Beautify code, test a regular expression, preview Markdown, build a cron line and read a chmod mode. Runs in your browser, nothing uploaded.',
+    name: 'Code tools',
+    blurb: 'Beautify code, test regexes, preview Markdown, cron and chmod.',
     priority: 0.7,
     lastmod: '2026-12-16',
   },

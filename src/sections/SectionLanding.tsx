@@ -142,6 +142,17 @@ const VISUALS: Record<string, ReactNode> = {
     </svg>
   ),
 
+  // Angle brackets around a few lines of code, with one line picked out
+  code: (
+    <svg viewBox="0 0 220 140" className="h-full w-full" aria-hidden="true" fill="none">
+      <path d="M52 40l-26 30 26 30" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M168 40l26 30-26 30" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M76 46h40M76 62h72M76 78h54M76 94h30" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.5" strokeLinecap="round" />
+      <rect x="70" y="72" width="84" height="12" rx="3" stroke="currentColor" strokeOpacity="0.7" strokeWidth="1.5" />
+      <circle cx="126" cy="46" r="2.5" fill="currentColor" fillOpacity="0.45" />
+    </svg>
+  ),
+
   // A page, and the tags it carries into a search result
   markup: (
     <svg viewBox="0 0 220 140" className="h-full w-full" aria-hidden="true" fill="none">
