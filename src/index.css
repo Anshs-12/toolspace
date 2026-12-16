@@ -496,7 +496,8 @@
 
   .toolbar {
     position: sticky;
-    top: 64px;
+    /* exactly under the header's rule: the header is 65px including its 1px border */
+    top: 65px;
     z-index: 20;
     border-bottom: 1px solid var(--border);
     border-radius: 10px 10px 0 0;
