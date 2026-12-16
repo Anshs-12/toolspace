@@ -429,32 +429,8 @@ export function Sidebar({
   const ref = useRef<HTMLElement>(null);
   const navRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
-  const [open, toggle] = useOpenGroups();
   // The list is the scroller now, so it is what gets restored and saved
   useSidebarScroll(navRef, current !== 'home');
-
-  /**
-   * Open a section at the top of the list. The panel sits below the section's own
-   * header, so if the header is low on screen the tools open off the bottom edge
-   * and the click looks like it did nothing. Scrolling first means the header is
-   * near the top and the tools fill the panel.
-   */
-  const onSectionClick = useCallback(
-    (event: React.MouseEvent<HTMLButtonElement>, label: string) => {
-      const opening = open !== label;
-      toggle(label);
-      if (!opening) return;
-      const scroller = navRef.current;
-      if (!scroller) return;
-      const button = event.currentTarget.getBoundingClientRect();
-      const box = scroller.getBoundingClientRect();
-      const head = headRef.current?.offsetHeight ?? 0;
-      const room = box.height - (button.top - box.top);
-      if (room >= Math.min(360, box.height * 0.6)) return;
-      scroller.scrollTo({ top: scroller.scrollTop + button.top - box.top - head - 8, behavior: 'smooth' });
-    },
-    [open, toggle],
-  );
 
   return (
     <aside
@@ -472,39 +448,23 @@ export function Sidebar({
       <nav className="flex min-h-0 flex-1 flex-col" aria-label="Tools">
         <div ref={navRef} className="sidebar-list flex min-h-0 flex-1 flex-col gap-2">
         {TOOL_GROUPS.map((group) => {
-          const expanded = open === group.label;
-          const panelId = `sidebar-group-${group.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+          const GroupIcon = GROUP_ICONS[group.label] ?? LayoutGrid;
           return (
-            <div key={group.label} className="sidebar-group" data-open={expanded}>
-              <button
-                type="button"
-                onClick={(event) => onSectionClick(event, group.label)}
-                aria-expanded={expanded}
-                aria-controls={panelId}
-                className={cn(
-                  'group flex w-full items-center gap-1.5 rounded-lg px-1.5 py-1.5 text-[15.5px] font-semibold tracking-[-0.01em] transition-colors',
-                  // An open section keeps its own tint; only a closed one lights up under the pointer
-                  expanded ? 'text-foreground' : 'text-foreground/80 hover:bg-muted/60 hover:text-foreground',
-                )}
-              >
-                {(() => {
-                  const GroupIcon = GROUP_ICONS[group.label] ?? LayoutGrid;
-                  return <GroupIcon className={cn('group-icon size-[18px] shrink-0', GROUP_COLORS[group.label]?.text)} aria-hidden="true" />;
-                })()}
+            <div key={group.label} className="sidebar-group">
+              {/* Fixed open: every section shows its tools, always. There is no chevron,
+                  no toggle and no stored open/closed state. */}
+              <div className="sidebar-group-head flex w-full items-center gap-1.5 rounded-lg px-1.5 py-1.5 text-[15.5px] font-semibold tracking-[-0.01em] text-foreground">
+                <GroupIcon className={cn('group-icon size-[18px] shrink-0', GROUP_COLORS[group.label]?.text)} aria-hidden="true" />
                 <span className="flex-1 text-left">{group.label.toLowerCase()}</span>
-                <ChevronDown
-                  className={cn('size-4 shrink-0 transition-transform duration-[180ms]', expanded && 'rotate-180')}
-                  aria-hidden="true"
-                />
-              </button>
-              <div id={panelId} inert={!expanded} data-open={expanded} className="sidebar-group-panel mt-1">
-                {/* The open section reads as a tree: a dotted guide under the section icon, a stub to each tool */}
+              </div>
+              <div className="sidebar-group-panel mt-1">
+                {/* The tools read as a tree: a dotted guide under the section icon, a stub to each tool */}
                 <div className="sidebar-tree flex flex-col gap-0.5">
-                {(topOnly ? group.ids.slice(0, topOnly) : group.ids).map((id) => (
-                  <SideLink key={id} href={pageById(id).path} active={id === current} Icon={TOOL_ICONS[id]} iconClass={GROUP_COLORS[group.label]?.text}>
-                    {pageById(id).name}
-                  </SideLink>
-                ))}
+                  {(topOnly ? group.ids.slice(0, topOnly) : group.ids).map((id) => (
+                    <SideLink key={id} href={pageById(id).path} active={id === current} Icon={TOOL_ICONS[id]} iconClass={GROUP_COLORS[group.label]?.text}>
+                      {pageById(id).name}
+                    </SideLink>
+                  ))}
                 </div>
               </div>
             </div>

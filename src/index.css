@@ -294,21 +294,21 @@
     }
   }
 
-  /* An open section is one block: header and tools share a shade of the sidebar's own
-     surface, so it reads as a nested group rather than a stack of buttons.
+  /* A section is one block, always open: header and tools share a shade of the sidebar's
+     own surface, so it reads as a nested group rather than a stack of buttons.
      Light: a soft grey tint. Dark: a step darker than the panel behind it. */
-  .sidebar-group[data-open='true'] {
+  .sidebar-group {
     background: #f3f2ee;
     border-radius: 8px;
     padding-bottom: 6px;
   }
 
   /* On near-black a darker block disappears, so the step goes the other way */
-  :root[data-theme='dark'] .sidebar-group[data-open='true'] {
+  :root[data-theme='dark'] .sidebar-group {
     background: #171717;
   }
 
-  /* An open section draws its tools as branches: a dotted guide under the section
+  /* A section draws its tools as branches: a dotted guide under the section
      icon, and a dotted stub from the guide to each tool. Muted, never brighter
      than the item text, and never the selected-state bar. */
   .sidebar-tree {
@@ -363,47 +363,14 @@
     border-left-color: #4a4a4a;
   }
 
-  /* The panel opens with the same 180ms the chevron turns over */
+  /* The panel is always open: no rows animation, no clipped state, nothing to expand */
   .sidebar-group-panel {
-    display: grid;
-    grid-template-rows: 0fr;
-    transition: grid-template-rows 180ms cubic-bezier(0.4, 0, 0.2, 1);
+    display: block;
   }
 
-  .sidebar-group-panel > div {
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  .sidebar-group-panel[data-open='true'] {
-    grid-template-rows: 1fr;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .sidebar-group-panel {
-      transition: none;
-    }
-  }
-
-  /* Sidebar section icons: still until the pointer is on them or the section opens */
+  /* Sidebar section icons are static: the section header is a label, not a control */
   .group-icon {
-    transition: transform 180ms ease;
-  }
-  .group:hover .group-icon {
-    transform: translateY(-1px) scale(1.1);
-  }
-  .group[aria-expanded='true'] .group-icon {
-    animation: group-pop 420ms ease;
-  }
-  @keyframes group-pop {
-    0% { transform: scale(1) rotate(0deg); }
-    40% { transform: scale(1.18) rotate(-8deg); }
-    100% { transform: scale(1) rotate(0deg); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .group-icon { transition: none; }
-    .group:hover .group-icon { transform: none; }
-    .group[aria-expanded='true'] .group-icon { animation: none; }
+    transition: none;
   }
 
   /* Header */
