@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen } from 'lucide-react';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import SiteHeader from '@/components/SiteHeader';
 import { Footer } from '@/components/Landing';
+import { McpCell } from '@/components/McpCell';
 import { GROUP_COLORS, Sidebar, TOOL_GROUPS, TOOL_ICONS, groupOf, type ToolPageId } from '@/components/ToolShell';
 import { pageById, type PageId } from '@/site';
 import { useTheme } from '@/lib/theme';
@@ -291,6 +292,8 @@ export default function SectionLanding({ page }: { page: PageId }) {
               ))}
             </div>
           </section>
+          {/* The endpoint, one quiet row under the grid: findable from every section */}
+          <McpCell />
           <Footer current={page} />
         </main>
       </div>
