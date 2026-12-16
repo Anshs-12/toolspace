@@ -537,7 +537,7 @@ const CSS = `
 .preview .f-grid .cell { min-height: 168px; border-radius: 14px; }
 .preview .f-grid .cell-label { font-size: 14.5px; font-weight: 550; color: color-mix(in srgb, var(--ink) 88%, var(--muted)); }
 
-.preview .e-list { margin-top: 26px; border-top: 1px solid var(--edge); }
+.preview .e-list { max-width: 680px; margin-top: 26px; border-top: 1px solid var(--edge); }
 .preview .e-row { display: grid; grid-template-columns: 46px minmax(0,1fr) 16px; align-items: center; gap: 18px;
   padding: 19px 4px; border-bottom: 1px solid var(--edge); text-decoration: none; color: inherit;
   transition: background 160ms ease; }
@@ -548,6 +548,7 @@ const CSS = `
 .preview .e-row-arrow { color: var(--muted); font-size: 15px; }
 
 .preview .d-more { margin-top: 22px; text-align: center; font-size: 14px; }
+.preview .dir-e .d-more { max-width: 680px; text-align: left; padding-left: 4px; }
 .preview .d-more a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .preview .d-empty { margin-top: 26px; text-align: center; font-size: 14px; color: var(--muted); }
 .preview .d-empty a { color: var(--ink); }
