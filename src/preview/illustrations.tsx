@@ -199,6 +199,16 @@ const D: Record<string, ReactNode> = {
     </>
   ),
 
+  // Two pages side by side, the changed line marked
+  compare: (
+    <>
+      <rect x="14" y="22" width="42" height="56" rx="4" {...S} fill="var(--i1)" fillOpacity="0.16" />
+      <path d="M22 38h26M22 50h18M22 62h26" {...S} />
+      <rect x="84" y="22" width="42" height="56" rx="4" {...S} />
+      <path d="M92 38h26M92 50h18M92 62h26" {...S} stroke="var(--i2)" />
+    </>
+  ),
+
   // Two arrows swapping
   swap: (
     <>

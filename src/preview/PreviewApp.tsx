@@ -243,7 +243,7 @@ function DirectionB() {
 
 function DirectionC() {
   const cells: Cell[] = [
-    { id: 'diff-checker', label: 'Compare two files', ill: 'swap', span: 'lg:col-span-2 lg:row-span-2' },
+    { id: 'diff-checker', label: 'Compare two files', ill: 'compare', span: 'lg:col-span-2 lg:row-span-2' },
     { id: 'json-formatter', label: 'Format JSON', ill: 'braces', span: 'lg:col-span-2' },
     { id: 'word-counter', label: 'Words', ill: 'type', span: '' },
     { id: 'base64', label: 'Base64', ill: 'swap', span: '' },
