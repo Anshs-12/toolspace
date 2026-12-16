@@ -37,6 +37,8 @@ test('no other PDF page pulls the OCR engine', async ({ page }) => {
   page.on('request', (request) => asked.push(request.url()));
   await page.goto('/pdf-to-text/', { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'Load example' }).click();
-  await expect(page.getByTestId('text-source')).toContainText('3 pages');
+  await expect(page.getByTestId('workspace-pages')).toHaveText('3 pages');
+  await page.getByRole('button', { name: 'Download the text' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
   expect(asked.filter((url) => /tesseract|traineddata|ocr\//.test(url))).toEqual([]);
 });

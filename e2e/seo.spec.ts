@@ -8,7 +8,8 @@ test.describe('search and sharing', () => {
     const meta = (sel: string) => page.locator(sel).first().getAttribute('content');
     expect(await meta('meta[name="description"]')).toContain('Free, open source developer tools');
     expect(await page.locator('link[rel="canonical"]').getAttribute('href')).toMatch(/^https:\/\/.+\/$/);
-    expect(await meta('meta[property="og:image"]')).toMatch(/^https:\/\/.+\/og\.png$/);
+    // Each page has its own card under /og/; /og.png is only the fallback
+    expect(await meta('meta[property="og:image"]')).toMatch(/^https:\/\/.+\/og\/home\.png$/);
     expect(await meta('meta[name="twitter:card"]')).toBe('summary_large_image');
   });
 
@@ -48,14 +49,15 @@ test.describe('search and sharing', () => {
   test('home page is a hub with a card for every tool', async ({ page }) => {
     const errors = trackErrors(page);
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('All the developer tools, in one place.');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Everyday dev tools, without the upload.');
     // Popular tools up top, and the sidebar lists every tool
     await expect(page.getByRole('heading', { name: 'Popular tools' })).toBeVisible();
     await expect(page.getByRole('complementary', { name: 'Tools' }).getByRole('link', { name: 'All tools' })).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('heading', { level: 1 }).getByRole('link', { name: 'Open source.' })).toHaveAttribute('href', /github\.com\/Anshs-12\/toolspace$/);
-    const tools = page.locator('#tools');
+    // The sidebar holds every tool, every section open
+    const tools = page.getByRole('complementary', { name: 'Tools' });
     for (const path of ['/diff-checker/', '/json-diff/', '/json-formatter/', '/json-validator/', '/json-to-csv/', '/json-to-yaml/', '/json-viewer/']) {
-      await expect(tools.locator(`a[href="${path}"]`)).toBeVisible();
+      await expect(tools.locator(`a[href="${path}"]`)).toHaveCount(1);
     }
     await tools.getByRole('link', { name: /JSON viewer/ }).click();
     await expect(page).toHaveURL(/\/json-viewer\/$/);
@@ -67,7 +69,7 @@ test.describe('search and sharing', () => {
 
   test('home page content is in the static HTML', async ({ request }) => {
     const html = await (await request.get('/')).text();
-    expect(html).toContain('All the developer tools, in one place.');
+    expect(html).toContain('Everyday dev tools, without the upload.');
     for (const name of ['Diff checker', 'JSON formatter', 'QR code generator', 'Markdown preview']) expect(html).toContain(name);
   });
 

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronDown, LayoutGrid, Menu, Moon, Search, Star, Sun } from 'lucide-react';
 import type { ResolvedTheme, ThemeChoice } from '@/lib/theme';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
@@ -15,11 +14,20 @@ import {
 import { cn } from '@/lib/utils';
 import { pageById, REPO_URL, type PageId } from '@/site';
 import CommandPalette from './CommandPalette';
-import { GROUP_ICONS, GROUP_COLORS, TOOL_GROUPS, useOpenGroups } from './ToolShell';
+import { GROUP_ICONS, GROUP_COLORS, TOOL_GROUPS, TOOL_ONLY_GROUPS, useOpenGroups } from './ToolShell';
+import { SECTION_LANDINGS } from '@/sections/landings';
+import { PixelGlyph } from '@/components/PixelGlyph';
+import { TOOL_SEARCH_EVENT } from '@/lib/toolSearch';
 import { GitHubIcon, LogoMark } from './Icons';
 import { formatStars, useRepoStars } from '@/lib/repoStars';
 
-const SITE_LINKS: PageId[] = ['home', 'about', 'contact', 'changelog'];
+const SITE_LINKS: PageId[] = ['home', 'about', 'contact', 'mcp', 'changelog', 'tic-tac-toe'];
+
+/** A section's own page when it has one, else its place in the home page's list. */
+function sectionHref(label: string): string {
+  const key = Object.entries(SECTION_LANDINGS).find(([, v]) => v.group === label)?.[0];
+  return key ? pageById(key as PageId).path : '/#tools';
+}
 
 /** Whether the OS prefers dark, read live. */
 function systemDark(): boolean {
@@ -36,7 +44,7 @@ function ThemeSwitch({ resolved, onChange }: { resolved: ResolvedTheme; onChange
         <Button
           variant="outline"
           size="icon-sm"
-          className="bg-card"
+          className="rounded-full bg-card"
           aria-label={label}
           onClick={() => onChange(next === (systemDark() ? 'dark' : 'light') ? 'system' : next)}
         >
@@ -78,67 +86,93 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ current, app = false, resolvedT
       }
     };
     window.addEventListener('keydown', onKey);
+    const onOpen = () => setPaletteOpen(true);
+    window.addEventListener(TOOL_SEARCH_EVENT, onOpen);
     setReady(true);
     const onScroll = () => setScrolled(window.scrollY > 4);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener(TOOL_SEARCH_EVENT, onOpen);
       window.removeEventListener('scroll', onScroll);
     };
   }, []);
 
   return (
     <header className="site-header" data-ready={ready || undefined} data-scrolled={scrolled || undefined} data-clarity-unmask="True">
-      <div className={cn(app ? 'page-wide' : 'page', 'flex h-16 items-center gap-3')}>
+      <div className={cn(app ? 'page-wide' : 'page', 'flex h-16 items-center gap-2 sm:gap-3')}>
         <a
           href={current === 'home' ? '#top' : '/'}
-          className="flex items-center gap-2.5"
+          className="flex shrink-0 items-center gap-2.5"
           aria-label={current === 'home' ? 'toolspace, back to top' : 'toolspace home'}
         >
-          <LogoMark size={32} />
-          <span className="text-[21px] leading-none font-semibold tracking-tight">toolspace</span>
+          <LogoMark size={30} />
+          <span className="text-[20px] leading-none font-bold tracking-[-0.03em]">toolspace</span>
         </a>
 
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Badge
-              variant="outline"
-              tabIndex={0}
-              className="ml-1 hidden h-7 gap-2 rounded-full border bg-transparent px-3 font-mono text-[11.5px] font-normal text-foreground sm:inline-flex"
-            >
-              <span className="live-dot" aria-hidden="true" />
-              runs locally · free
-            </Badge>
-          </TooltipTrigger>
-          <TooltipContent className="max-w-60 text-center">Your input never leaves this tab: no uploads, no accounts.</TooltipContent>
-        </Tooltip>
+        {/* One pill holds the site's few places; the tools menu opens a map of every section */}
+        <nav className="nav-pill ml-3 hidden items-center gap-0.5 rounded-full p-1 lg:flex" aria-label="Site">
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <button type="button" className="nav-pill-link inline-flex items-center gap-1 data-[state=open]:bg-background">
+                Tools <ChevronDown className="size-3.5 opacity-60" aria-hidden="true" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" sideOffset={10} className="w-[min(760px,92vw)] rounded-3xl p-3">
+              <div className="grid grid-cols-3 gap-1">
+                {TOOL_ONLY_GROUPS.map((g) => (
+                  <DropdownMenuItem key={g.label} asChild className="items-start rounded-2xl p-2.5">
+                    <a href={sectionHref(g.label)}>
+                      <span className={cn('grid size-9 shrink-0 place-items-center rounded-xl', GROUP_COLORS[g.label]?.tile)}>
+                        <PixelGlyph name={g.label} className={cn('size-5', GROUP_COLORS[g.label]?.text)} />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-[14px] font-semibold">{g.label}</span>
+                        <span className="block truncate text-[12px] text-muted-foreground">
+                          {g.ids
+                            .slice(0, 3)
+                            .map((id) => pageById(id).name)
+                            .join(', ')}
+                        </span>
+                      </span>
+                    </a>
+                  </DropdownMenuItem>
+                ))}
+              </div>
+              <DropdownMenuSeparator className="my-2" />
+              <div className="flex items-center justify-between px-2 pb-1 text-[13px]">
+                <a href="/#tools" className="font-semibold hover:underline">
+                  Browse every tool →
+                </a>
+                <span className="font-mono text-[11.5px] text-muted-foreground">or press {mod} K anywhere</span>
+              </div>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {(['about', 'mcp', 'changelog', 'contact', 'tic-tac-toe'] as const).map((id) => (
+            <a key={id} href={pageById(id).path} aria-current={current === id ? 'page' : undefined} className="nav-pill-link">
+              {id === 'mcp' ? 'MCP' : id === 'changelog' ? 'Changelog' : id === 'tic-tac-toe' ? 'Tic tac toe' : pageById(id).name}
+            </a>
+          ))}
+        </nav>
 
         <button
           type="button"
           onClick={() => setPaletteOpen(true)}
           aria-label="Search tools"
           aria-keyshortcuts="Meta+K Control+K"
-          className="ml-auto inline-flex h-9 items-center gap-2 rounded-lg border bg-card px-2.5 text-[13.5px] text-muted-foreground transition-colors hover:text-foreground sm:w-56 lg:w-64"
+          className="group ml-auto inline-flex h-10 items-center gap-2.5 rounded-full border bg-card px-3 text-[14px] text-muted-foreground transition-all hover:border-[var(--line-strong)] hover:text-foreground sm:w-60 lg:w-72"
         >
           <Search className="size-4" aria-hidden="true" />
           <span className="hidden sm:inline">Search tools…</span>
-          <kbd className="ml-auto hidden rounded border bg-background px-1.5 font-mono text-[11px] sm:inline">{mod} K</kbd>
+          <kbd className="ml-auto hidden items-center gap-0.5 rounded-full border bg-background px-2 py-0.5 font-mono text-[11px] sm:inline-flex">
+            {mod} K
+          </kbd>
         </button>
-
-        <nav className="hidden items-center lg:flex" aria-label="Site">
-          {(['about', 'contact'] as const).map((id) => (
-            <Button key={id} asChild variant="ghost" size="sm" className="h-9 px-3 text-[14px] font-normal text-muted-foreground">
-              <a href={pageById(id).path} aria-current={current === id ? 'page' : undefined}>
-                {pageById(id).name}
-              </a>
-            </Button>
-          ))}
-        </nav>
 
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button asChild variant="outline" size="icon-sm" className={cn('hidden bg-card sm:inline-flex', stars && 'w-auto gap-1.5 px-2.5')}>
+            <Button asChild variant="outline" size="icon-sm" className="hidden w-auto gap-1.5 rounded-full bg-card px-3 sm:inline-flex">
               <a
                 href={REPO_URL}
                 target="_blank"
@@ -146,12 +180,10 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ current, app = false, resolvedT
                 aria-label={stars ? `toolspace on GitHub, ${stars} stars` : 'toolspace on GitHub'}
               >
                 <GitHubIcon className="size-4" />
-                {stars && (
-                  <span className="inline-flex items-center gap-0.5 font-mono text-[12px] text-muted-foreground">
-                    <Star className="size-3 fill-yellow-400 text-yellow-400" aria-hidden="true" />
-                    {stars}
-                  </span>
-                )}
+                <span className="inline-flex items-center gap-1 font-mono text-[12px] text-muted-foreground">
+                  <Star className="size-3 fill-yellow-400 text-yellow-400" aria-hidden="true" />
+                  {stars}
+                </span>
               </a>
             </Button>
           </TooltipTrigger>
@@ -162,7 +194,7 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ current, app = false, resolvedT
 
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="icon-sm" className="bg-card lg:hidden" aria-label="Menu">
+            <Button variant="outline" size="icon-sm" className="rounded-full bg-card lg:hidden" aria-label="Menu">
               <Menu />
             </Button>
           </DropdownMenuTrigger>
@@ -178,14 +210,13 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ current, app = false, resolvedT
                       event.preventDefault();
                       toggleGroup(group.label);
                     }}
-                    className="group justify-between font-mono text-[12px] font-semibold text-foreground/80"
+                    className="group justify-between text-[14px] font-semibold text-foreground/85"
                   >
-                    <span className="flex items-center gap-2">
-                      {(() => {
-                        const GroupIcon = GROUP_ICONS[group.label] ?? LayoutGrid;
-                        return <GroupIcon className={cn('group-icon size-3.5 shrink-0', GROUP_COLORS[group.label]?.text)} aria-hidden="true" />;
-                      })()}
-                      {group.label.toLowerCase()}
+                    <span className="flex items-center gap-2.5">
+                      <span className={cn('grid size-6 shrink-0 place-items-center rounded-md', GROUP_COLORS[group.label]?.tile)}>
+                        <PixelGlyph name={group.label} className={cn('size-3.5', GROUP_COLORS[group.label]?.text)} />
+                      </span>
+                      {group.label}
                     </span>
                     <ChevronDown className={cn('size-3.5 transition-transform duration-[180ms]', expanded && 'rotate-180')} aria-hidden="true" />
                   </DropdownMenuItem>

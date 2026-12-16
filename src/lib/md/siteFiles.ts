@@ -4,6 +4,7 @@
  *   /llms.txt       what the site is and where everything is (llmstxt.org)
  *   /llms-full.txt  every page's markdown in one file
  *   /ai.txt         how the content may be used (ai-txt spec v1.1.1)
+ *   /mcp.txt        the MCP endpoint on its own: how to connect and every tool's arguments
  *   /robots.txt     crawler rules
  *   /_md/…          the markdown version of each page, served by the worker
  * robots.txt, llms.txt and ai.txt describe the same site: keep them in sync
@@ -35,7 +36,7 @@ export function robotsTxt(): string {
   const rules = ['Allow: /', `Allow: ${MCP_PATH}`, ...PRIVATE_PATHS.map((p) => `Disallow: ${p}`)].join('\n');
   return `# robots.txt for ${SITE_NAME}. Keep in sync with /llms.txt and /ai.txt (all generated from src/site.ts).
 # For AI agents: a guide to the site is at ${SITE_URL}/llms.txt, every page as markdown at ${SITE_URL}/llms-full.txt,
-# and the content usage policy at ${SITE_URL}/ai.txt. Any page is also available as markdown by adding .md to its URL.
+# the MCP endpoint and its tools at ${SITE_URL}/mcp.txt, and the content usage policy at ${SITE_URL}/ai.txt. Any page is also available as markdown by adding .md to its URL.
 # The MCP endpoint at ${SITE_URL}${MCP_PATH} is allowed for crawlers and agents too, and is named in every group below.
 
 User-agent: *
@@ -78,6 +79,62 @@ This endpoint is the one place where text leaves the visitor's browser: it is pr
 `;
 }
 
+/** One argument of a tool, as a line of mcp.txt. */
+function argLine(name: string, schema: Record<string, unknown>, required: boolean): string {
+  const type = Array.isArray(schema.enum) ? (schema.enum as unknown[]).map((v) => JSON.stringify(v)).join(' | ') : String(schema.type ?? 'any');
+  const extra = [required ? 'required' : 'optional', schema.default !== undefined ? `default ${JSON.stringify(schema.default)}` : ''].filter(Boolean).join(', ');
+  return `    - ${name} (${type}; ${extra})${schema.description ? `: ${String(schema.description)}` : ''}`;
+}
+
+/**
+ * /mcp.txt: the MCP endpoint for an agent that only wants to call tools. How to
+ * connect, then every tool with its arguments, read from the server's own
+ * registry so it always matches what tools/list publishes.
+ */
+export function mcpTxt(today: string): string {
+  const tools = TOOLS.map((t) => {
+    const props = (t.inputSchema.properties ?? {}) as Record<string, Record<string, unknown>>;
+    const required = new Set((t.inputSchema.required ?? []) as string[]);
+    const args = Object.entries(props).map(([name, schema]) => argLine(name, schema, required.has(name)));
+    const where = t.handoff ? ' [runs in the browser: returns the page link, takes no input]' : '';
+    return `- ${t.name}: ${t.title}${where}
+  ${t.description}${args.length ? `
+  Arguments:
+${args.join('\n')}` : '\n  Arguments: none'}`;
+  }).join('\n\n');
+  return `# ${SITE_NAME} MCP server
+# What an AI agent needs to call ${SITE_NAME}'s tools over the Model Context Protocol.
+# Generated from the server's tool registry (src/mcp/tools.ts); the site itself is described in ${SITE_URL}/llms.txt.
+
+Endpoint: ${SITE_URL}${MCP_PATH}
+Transport: Streamable HTTP, stateless. POST one JSON-RPC 2.0 message per request with Content-Type: application/json.
+Methods: initialize, tools/list, tools/call
+Auth: none. No key, account or session id.
+Limits: ${LIMITS.textChars.toLocaleString('en-US')} characters of input, ${LIMITS.outputChars.toLocaleString('en-US')} of output, per call.
+Privacy: input is processed for that one request and never stored or logged. Each call is counted only as tool name, ok or fail and a duration bucket.
+
+## Connect
+- Clients that take a URL: add ${SITE_URL}${MCP_PATH} as a remote (Streamable HTTP) MCP server.
+- Clients that only launch a local command (for example Claude Desktop): npx mcp-remote ${SITE_URL}${MCP_PATH}
+- Step-by-step setup: ${SITE_URL}/mcp/
+
+## Example
+curl -s ${SITE_URL}${MCP_PATH} -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"base64_decode","arguments":{"text":"aGVsbG8="}}}'
+-> {"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"hello"}]}}
+
+## Tools
+${tools}
+
+## More
+- Site guide for agents: ${SITE_URL}/llms.txt
+- Usage policy: ${SITE_URL}/ai.txt
+- Source: ${REPO_URL}
+- Contact: ${CONTACT_EMAIL}
+
+Last updated: ${today}
+`;
+}
+
 export function llmsTxt(): string {
   const guides: PageId[] = ['guide-compare-json', 'guide-json-to-csv', 'guide-compare-files', 'guide-json-errors', 'guide-pdf-tools'];
   return `# ${SITE_NAME}
@@ -94,6 +151,8 @@ ${mdLink('about', 'About')}
 ${mdLink('mcp', 'MCP server')}
 ${mdLink('tic-tac-toe', 'Tic tac toe (online game)')}
 ${mdLink('contact', 'Contact')}
+${mdLink('privacy', 'Privacy policy')}
+${mdLink('terms', 'Terms of use')}
 ${mdLink('changelog', 'Changelog')}
 
 ## Guides
@@ -110,6 +169,7 @@ ${mcpSection()}
 - [Full content](${SITE_URL}/llms-full.txt): every page above as markdown, in one file
 - [Markdown catalog](${SITE_URL}${CATALOG_PATH}): every page with its HTML and markdown URL, as JSON
 - [Sitemap](${SITE_URL}/sitemap.xml): every HTML page
+- [MCP guide](${SITE_URL}/mcp.txt): the MCP endpoint on its own, with every tool's arguments
 - [AI usage policy](${SITE_URL}/ai.txt): how the content may be used and cited
 
 ## Optional
@@ -120,7 +180,7 @@ ${mcpSection()}
 
 /** Order for llms-full.txt: core pages, guides, tools by category. */
 function fullOrder(): PageId[] {
-  const order: PageId[] = ['home', 'about', 'contact', 'guide-compare-json', 'guide-json-to-csv', 'guide-compare-files', 'guide-json-errors', 'guide-pdf-tools', ...TOOL_ONLY_GROUPS.flatMap((g) => g.ids)];
+  const order: PageId[] = ['home', 'about', 'contact', 'privacy', 'terms', 'guide-compare-json', 'guide-json-to-csv', 'guide-compare-files', 'guide-json-errors', 'guide-pdf-tools', ...TOOL_ONLY_GROUPS.flatMap((g) => g.ids)];
   // Anything not placed above (a page added later) still goes in, at the end
   for (const p of PAGES) if (!order.includes(p.id)) order.push(p.id);
   return [...new Set(order)];
@@ -176,7 +236,8 @@ link: cite the HTML page, not its .md version
 [mcp]
 endpoint: ${SITE_URL}${MCP_PATH}
 transport: Model Context Protocol over Streamable HTTP; stateless, one JSON-RPC 2.0 message per POST, no session id or server-sent stream, no key or account
-tools: ${TOOLS.map((t) => t.name).join(', ')} (one line each in /llms.txt)
+tools: ${TOOLS.map((t) => t.name).join(', ')} (with their arguments in /mcp.txt)
+guide: ${SITE_URL}/mcp.txt
 counting: each call is counted as tool name, ok or fail and a duration bucket, with no input, output or caller details
 
 [scope]
@@ -206,6 +267,7 @@ export function siteFiles(today: string): Record<string, string> {
     'llms.txt': llmsTxt(),
     'llms-full.txt': llmsFullTxt(today),
     'ai.txt': aiTxt(today),
+    'mcp.txt': mcpTxt(today),
     '_md/_catalog.json': catalogJson(),
   };
   for (const p of PAGES) files[markdownFile(p.path).slice(1)] = renderMarkdown(p.id, today);

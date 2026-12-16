@@ -193,7 +193,7 @@ function headTags(page: Page): HtmlTagDescriptor[] {
     meta({ name: 'description', content: page.description }),
     meta({ name: 'color-scheme', content: 'light dark' }),
     meta({ name: 'theme-color', media: '(prefers-color-scheme: light)', content: '#fcfcfa' }),
-    meta({ name: 'theme-color', media: '(prefers-color-scheme: dark)', content: '#0a0a0a' }),
+    meta({ name: 'theme-color', media: '(prefers-color-scheme: dark)', content: '#17181a' }),
     meta({ name: 'referrer', content: 'no-referrer' }),
     // For AI agents: what the page is, and where its markdown version is (served by src/worker.ts)
     meta({ name: 'ai-summary', content: page.aiSummary ?? page.description }),
@@ -267,6 +267,40 @@ function pages(): Plugin {
       const page = PAGES.find((p) => htmlFile(p) === file);
       if (!page) throw new Error(`No PAGES entry in src/site.ts for ${ctx.path}`);
       return headTags(page);
+    },
+    // In dev, serve llms.txt, mcp.txt, ai.txt and the rest from the same generator the
+    // build uses, instead of falling through to the app's HTML
+    configureServer(server) {
+      // The home page's tool-run counter. With UMAMI_API_KEY set in the shell it reads the real
+      // total through the Worker's own handler; without one it answers a sample marked as such,
+      // so the counter can be seen locally and says "sample" instead of "live".
+      server.middlewares.use(async (req, res, next) => {
+        if ((req.url ?? '').split('?')[0] !== '/tool-runs.json') return next();
+        try {
+          const key = process.env.UMAMI_API_KEY;
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          if (!key) return res.end(JSON.stringify({ runs: 48213, sample: true }));
+          const mod = (await server.ssrLoadModule('/src/lib/toolRuns.ts')) as typeof import('./src/lib/toolRuns');
+          const r = await mod.handleToolRuns(new Request('http://dev/tool-runs.json'), { UMAMI_API_KEY: key });
+          res.statusCode = r.status;
+          res.end(await r.text());
+        } catch (e) {
+          next(e as Error);
+        }
+      });
+      server.middlewares.use(async (req, res, next) => {
+        const url = (req.url ?? '').split('?')[0].replace(/\/$/, '');
+        if (!/^\/[\w.-]+\.txt$/.test(url)) return next();
+        try {
+          const mod = (await server.ssrLoadModule('/src/lib/md/siteFiles.ts')) as { siteFiles: (today: string) => Record<string, string> };
+          const body = mod.siteFiles(new Date().toISOString().slice(0, 10))[url.slice(1)];
+          if (body === undefined) return next();
+          res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+          res.end(body);
+        } catch (e) {
+          next(e as Error);
+        }
+      });
     },
     generateBundle() {
       // robots.txt, llms.txt and ai.txt are written by prerender(), from src/lib/md/siteFiles.ts
@@ -369,8 +403,28 @@ function prerender(): Plugin {
   };
 }
 
-export default defineConfig({
+/**
+ * The repo's star count when the site is built, so the header shows a number straight
+ * away. Browsers refresh it from GitHub after load; null when GitHub can't be reached.
+ */
+async function repoStarsAtBuild(): Promise<number | null> {
+  try {
+    const r = await fetch('https://api.github.com/repos/Anshs-12/toolspace', {
+      headers: { Accept: 'application/vnd.github+json' },
+      signal: AbortSignal.timeout(4000),
+    });
+    const n = r.ok ? ((await r.json()) as { stargazers_count?: unknown }).stargazers_count : null;
+    return typeof n === 'number' && Number.isInteger(n) && n >= 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
+
+export default defineConfig(async () => ({
+  define: { __REPO_STARS__: JSON.stringify(await repoStarsAtBuild()) },
   plugins: [wasmInline(), react(), tailwindcss(), contentSecurityPolicy(), pages(), prerender(), pdfjsAssets()],
+  // The dev server renders llms.txt and friends through SSR; bundle the CommonJS ones it imports
+  ssr: { noExternal: ['lz-string'] },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -390,4 +444,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

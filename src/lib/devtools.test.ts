@@ -279,4 +279,9 @@ describe('regex', () => {
     expect(compileRegex('(a', '')).toMatchObject({ ok: false, message: expect.stringMatching(/unterminated group/i) });
     expect(compileRegex('a', 'gg')).toMatchObject({ ok: false });
   });
+
+  it('reports a pattern that only fails when run (too large) instead of throwing', () => {
+    const r = runRegex({ pattern: 'a'.repeat(200_000), flags: 'g', text: 'aaa', replacement: null });
+    expect(r).toEqual({ ok: false, message: 'Regular expression too large' });
+  });
 });

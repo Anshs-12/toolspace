@@ -835,6 +835,111 @@ df.to_csv("data.csv", index=False, encoding="utf-8-sig")`}</Code>
       </>
     ),
   },
+  privacy: {
+    ...GUIDE_META.privacy,
+    body: (
+      <>
+        <p>
+          This page says what toolspace collects and what it doesn’t. The short version: the text, files and data you use in
+          a tool stay on your device. The site counts page views and tool use, without what you typed.
+        </p>
+
+        <h2>What stays on your device</h2>
+        <ul>
+          <li>Everything you type, paste or open in a tool. The work happens in your browser tab and is never uploaded.</li>
+          <li>
+            Your last input on most tools, kept in this browser’s storage so you don’t have to paste it again. The “Forget
+            input” button on a tool removes it. The password generator and JWT decoder never keep anything.
+          </li>
+          <li>Settings such as the theme and the sidebar’s layout, kept in this browser’s storage.</li>
+          <li>
+            Share links keep their contents in the part of the address after #, which browsers don’t send to servers.
+            Anyone you give a link to can read what’s in it, so don’t share links that contain secrets.
+          </li>
+        </ul>
+
+        <h2>What is counted</h2>
+        <p>
+          Umami, an analytics service that sets no cookies, receives a count when a page opens and when a tool produces a
+          new result: the page’s address (without anything after # or ?), its title, the referring domain, your screen size
+          and language, and for a tool result, which tool it was. Microsoft Clarity records clicks, scrolling and mouse
+          movement with the tool areas hidden, and may set the cookies _clck and _clsk. Neither runs if your browser sends
+          Do Not Track. The full detail is on the <a href="/about/#analytics">about page</a>.
+        </p>
+
+        <h2>The MCP endpoint</h2>
+        <p>
+          Text an AI agent sends to <code>/mcp</code> is processed on Cloudflare for that one request and is not stored or
+          logged. Each call is counted as the tool’s name, whether it worked and a duration bucket, with no input, output or
+          caller details. Those counts are kept for three months.
+        </p>
+
+        <h2>Other requests your browser makes</h2>
+        <p>
+          The GitHub star count in the header is read from GitHub’s public API by your browser. The online tic tac toe game
+          connects to the site to match players; Cloudflare supplies a country code from the request so the other player
+          sees a flag. Like any web request, these reach the service with your IP address and browser details.
+        </p>
+
+        <h2>Questions</h2>
+        <p>
+          Ask on the <a href="/contact/">contact page</a>. The code that does all of this is open source{' '}
+          <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
+            on GitHub
+          </a>
+          , so you can check it.
+        </p>
+      </>
+    ),
+  },
+  terms: {
+    ...GUIDE_META.terms,
+    body: (
+      <>
+        <p>
+          toolspace is free to use, with no account, no paid plan and no usage limits. Using the site means you accept these
+          terms.
+        </p>
+
+        <h2>Using the tools</h2>
+        <ul>
+          <li>Use the tools for anything lawful. There is nothing to sign up for and nothing to pay.</li>
+          <li>
+            What you put into a tool and what it produces are yours. toolspace does not receive them, so it claims nothing
+            over them.
+          </li>
+          <li>
+            Check results that matter. The tools are built with care and tested, but a converter, formatter or generator can
+            still be wrong in a case nobody tried.
+          </li>
+          <li>Don’t try to disrupt the site or the MCP endpoint, for example by flooding it with requests.</li>
+        </ul>
+
+        <h2>Open source, as it is</h2>
+        <p>
+          The code is MIT licensed. As that license says, the software is provided “as is”, without warranty of any kind,
+          and the authors are not liable for any claim or damages arising from its use. You can read the license and the
+          code{' '}
+          <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
+            on GitHub
+          </a>
+          .
+        </p>
+
+        <h2>Links to other sites</h2>
+        <p>
+          Some pages link to other sites, such as standards, GitHub or Buy Me a Coffee. Those sites have their own terms and
+          privacy policies.
+        </p>
+
+        <h2>Changes</h2>
+        <p>
+          These terms can change as the site does; the date of the last change is on this page. Your privacy is covered on
+          the <a href="/privacy/">privacy policy</a>, and questions go to the <a href="/contact/">contact page</a>.
+        </p>
+      </>
+    ),
+  },
   mcp: {
     ...GUIDE_META.mcp,
     body: (

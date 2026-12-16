@@ -130,8 +130,8 @@ test.describe('privacy', () => {
   test('ships a Content Security Policy that blocks network requests', async ({ page }) => {
     await page.goto('/diff-checker/');
     const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
-    // The only outside hosts: Umami's endpoint and Clarity's
-    expect(csp).toContain('connect-src https://gateway.umami.is https://*.clarity.ms;');
+    // This site (the tool-run counter), and the only outside hosts: Umami's endpoint, Clarity's, and GitHub's API for the star count
+    expect(csp).toContain("connect-src 'self' https://gateway.umami.is https://*.clarity.ms https://api.github.com;");
     expect(csp).toContain("img-src 'self' data:;");
     // The one wildcard is Clarity's upload host, which differs per project
     expect(csp!.match(/\*\.[a-z.]+/g)).toEqual(['*.clarity.ms']);

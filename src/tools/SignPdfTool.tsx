@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Download, Eraser, FileUp, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { pdfPageTotal } from '@/lib/pdfRender';
+import { pdfErrorMessage } from '@/lib/pdfError';
 import { pagesToSign, signPdf, type Corner, type Where } from '@/lib/pdfSign';
 import { Button } from '@/components/ui/button';
 import { LinkInput, IconButton, StatusLine, downloadFile } from './shared';
@@ -147,7 +148,7 @@ export default function SignPdfTool() {
       const signed = await signPdf(bytes, png.bytes, { where, width: Number(width) * MM, margin: 36, corner });
       downloadFile(new Blob([signed as unknown as BlobPart], { type: 'application/pdf' }), `${file.name.replace(/\.pdf$/i, '')}-signed.pdf`, 'application/pdf');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The signature could not be added');
+      setError(pdfErrorMessage(e, 'The signature could not be added'));
     }
     setBusy(false);
   };

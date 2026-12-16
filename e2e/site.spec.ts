@@ -24,19 +24,42 @@ test('the palette works on mobile from the header search button', async ({ page 
   await expect(page).toHaveURL(/\/qr-code-generator\/$/);
 });
 
-test('home page filters tools by category and by text', async ({ page }) => {
+test('home page lists every section as a card, and long ones open on request', async ({ page }) => {
   await page.goto('/');
-  const grid = page.getByRole('tabpanel');
-  await page.getByRole('tab', { name: 'Design' }).click();
-  await expect(grid.getByRole('link')).toHaveCount(6); // converter, gradient, palette, contrast, aspect ratio, px to rem
-  await expect(grid).toContainText('Color converter');
-  await page.getByRole('tab', { name: 'All' }).click();
-  const filter = page.getByRole('searchbox', { name: 'Filter tools' });
-  await filter.fill('password');
-  await expect(grid.getByRole('link')).toHaveCount(1);
-  await expect(grid).toContainText('Password generator');
-  await filter.fill('zzzz');
-  await expect(page.locator('#tools')).toContainText('No tool matches');
+  const design = page.locator('#tools section', { has: page.getByRole('heading', { name: 'Design', exact: true }) });
+  await expect(design.getByRole('link', { name: 'Color converter' })).toBeVisible();
+  await expect(design.getByRole('link', { name: 'Open the Design section' })).toHaveAttribute('href', '/design-tools/');
+  // PDF lists a few tools; the rest are in the HTML but hidden until "More"
+  const pdf = page.locator('#tools section', { has: page.getByRole('heading', { name: 'PDF', exact: true }) });
+  const hidden = pdf.getByRole('link', { name: 'Rotate pages', exact: true });
+  await expect(hidden).toBeHidden();
+  await pdf.getByRole('button', { name: 'More PDF tools' }).click();
+  await expect(hidden).toBeVisible();
+  // Sections without their own page have no "Open" link
+  const generate = page.locator('#tools section', { has: page.getByRole('heading', { name: 'Generate', exact: true }) });
+  await expect(generate.getByRole('link', { name: /Open the/ })).toHaveCount(0);
+});
+
+test('home page shows the popular tools as a bento that changes between visits', async ({ page }) => {
+  await page.goto('/');
+  const popular = page.getByRole('region', { name: 'Popular tools' });
+  // One big card, two wide and four small: seven tools, each linking to its own page
+  await expect(popular.getByRole('link')).toHaveCount(7);
+  const first = await popular.getByRole('link').evaluateAll((links) => links.map((a) => a.getAttribute('href')));
+  expect(new Set(first).size).toBe(7);
+  // A few more visits draw a different mix at least once
+  let changed = false;
+  for (let i = 0; i < 5 && !changed; i++) {
+    await page.reload();
+    await expect(popular.getByRole('link')).toHaveCount(7);
+    await page.waitForTimeout(100);
+    const next = await popular.getByRole('link').evaluateAll((links) => links.map((a) => a.getAttribute('href')));
+    changed = next.join() !== first.join();
+  }
+  expect(changed).toBe(true);
+  const href = await popular.getByRole('link').first().getAttribute('href');
+  await popular.getByRole('link').first().click();
+  await expect(page).toHaveURL(new RegExp(`${href}$`));
 });
 
 test('contact page shows the email as a mailto link and copyable text, with no form', async ({ page, request }) => {
@@ -63,17 +86,26 @@ test('the sidebar keeps its scroll position from page to page', async ({ page })
   await page.setViewportSize({ width: 1440, height: 600 });
   await page.goto('/json-formatter/');
   await page.locator('header[data-ready]').waitFor();
+  // The section list is what scrolls; every section is open, so it is long
   const sidebar = page.getByRole('complementary', { name: 'Tools' });
-  await sidebar.evaluate((el) => (el.scrollTop = el.scrollHeight));
-  const before = await sidebar.evaluate((el) => el.scrollTop);
+  const list = sidebar.locator('.sidebar-list');
+  await expect.poll(() => list.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(100);
+  // The last tool of the section, scrolled to the bottom of the list
+  const target = sidebar.getByRole('link', { name: 'Rotate pages' });
+  // Scroll again until the page's own reveal of the current tool has settled
+  await expect(async () => {
+    await target.evaluate((el) => el.scrollIntoView({ block: 'end', behavior: 'instant' }));
+    await expect(target).toBeInViewport({ timeout: 500 });
+  }).toPass();
+  const before = await list.evaluate((el) => el.scrollTop);
   expect(before).toBeGreaterThan(100);
-  // A link near the bottom, in view without scrolling
-  await sidebar.getByRole('link', { name: 'XML formatter' }).click();
-  await expect(page).toHaveURL(/\/xml-formatter\/$/);
+  await target.click();
+  await expect(page).toHaveURL(/\/rotate-pages\/$/);
   await page.locator('header[data-ready]').waitFor();
-  const after = await page.getByRole('complementary', { name: 'Tools' }).evaluate((el) => el.scrollTop);
-  expect(Math.abs(after - before)).toBeLessThan(40);
-  await expect(page.getByRole('complementary', { name: 'Tools' }).getByRole('link', { name: 'XML formatter' })).toBeInViewport();
+  // The list goes back to where it was
+  const after = page.getByRole('complementary', { name: 'Tools' }).locator('.sidebar-list');
+  await expect.poll(async () => Math.abs((await after.evaluate((el) => el.scrollTop)) - before)).toBeLessThan(40);
+  await expect(page.getByRole('complementary', { name: 'Tools' }).getByRole('link', { name: 'Rotate pages' })).toBeInViewport();
 });
 
 
@@ -81,7 +113,7 @@ test('mobile menu lists every category and the site pages', async ({ page }) => 
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto('/base64-encode-decode/');
   await page.getByRole('button', { name: 'Menu' }).click();
-  for (const label of ['compare', 'json', 'encode', 'text', 'generate', 'design', 'code']) await expect(page.getByRole('menu').getByText(label, { exact: true })).toBeVisible();
+  for (const label of ['Compare', 'JSON', 'Encode', 'Text', 'Generate', 'Design', 'Code']) await expect(page.getByRole('menu').getByText(label, { exact: true })).toBeVisible();
   await page.getByRole('menuitem', { name: 'Contact' }).click();
   await expect(page).toHaveURL(/\/contact\/$/);
 });

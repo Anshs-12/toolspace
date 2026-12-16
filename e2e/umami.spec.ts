@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { isStarCount } from './helpers';
 
 /**
  * Umami telemetry, end to end against the production build.
@@ -63,6 +64,8 @@ async function production(context: BrowserContext, baseURL: string) {
       });
     }
     if (url.origin === baseURL) return route.continue();
+    // The header's star count: answered here, so the test never depends on GitHub
+    if (isStarCount(req.url(), req.method())) return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"stargazers_count":0}' });
     if (/(^|\.)clarity\.ms$/.test(url.hostname)) return route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
     unexpected.push(`${req.method()} ${req.url()}`);
     return route.abort();

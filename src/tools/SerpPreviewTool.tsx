@@ -99,26 +99,29 @@ export default function SerpPreviewTool() {
         </Panel>
         <Panel title="preview">
           <div className="p-4">
-            <div
-              className={cn('rounded-lg border p-4', dark ? 'border-[#3c4043] bg-[#202124]' : 'border-[#dadce0] bg-white')}
-              style={{ width: L.titleWidth + 34, maxWidth: '100%', fontFamily: 'Arial, Helvetica, sans-serif' }}
-              data-testid="serp-card"
-            >
-              <div className={cn('truncate text-[14px] leading-[20px]', dark ? 'text-[#bdc1c6]' : 'text-[#202124]')} style={{ width: L.titleWidth, maxWidth: '100%' }}>
-                {trail ? (
-                  <>
-                    {trail.site}
-                    <span className={dark ? 'text-[#9aa0a6]' : 'text-[#4d5156]'}>{trail.trail}</span>
-                  </>
-                ) : (
-                  <span className={dark ? 'text-[#9aa0a6]' : 'text-[#4d5156]'}>https://example.com</span>
-                )}
-              </div>
-              <div className={cn('mt-1 text-[20px] leading-[26px]', dark ? 'text-[#8ab4f8]' : 'text-[#1a0dab]')} style={{ width: L.titleWidth, maxWidth: '100%' }}>
-                {p.title.lines.length ? p.title.lines.map((l, i) => <div key={i}>{l}</div>) : <div className="opacity-50">Page title</div>}
-              </div>
-              <div className={cn('mt-1 text-[14px] leading-[22px]', dark ? 'text-[#bdc1c6]' : 'text-[#4d5156]')} style={{ width: L.descWidth, maxWidth: '100%' }}>
-                {p.description.lines.length ? p.description.lines.map((l, i) => <div key={i}>{l}</div>) : <div className="opacity-50">The description goes here.</div>}
+            {/* Kept at the real column width (scrolls on a narrow screen), so the line breaks match the measured ones */}
+            <div className="overflow-x-auto">
+              <div
+                className={cn('rounded-lg border p-4', dark ? 'border-[#3c4043] bg-[#202124]' : 'border-[#dadce0] bg-white')}
+                style={{ width: L.titleWidth + 34, fontFamily: 'Arial, Helvetica, sans-serif' }}
+                data-testid="serp-card"
+              >
+                <div className={cn('truncate text-[14px] leading-[20px]', dark ? 'text-[#bdc1c6]' : 'text-[#202124]')} style={{ width: L.titleWidth }}>
+                  {trail ? (
+                    <>
+                      {trail.site}
+                      <span className={dark ? 'text-[#9aa0a6]' : 'text-[#4d5156]'}>{trail.trail}</span>
+                    </>
+                  ) : (
+                    <span className={dark ? 'text-[#9aa0a6]' : 'text-[#4d5156]'}>https://example.com</span>
+                  )}
+                </div>
+                <div className={cn('mt-1 text-[20px] leading-[26px]', dark ? 'text-[#8ab4f8]' : 'text-[#1a0dab]')} style={{ width: L.titleWidth }}>
+                  {p.title.lines.length ? p.title.lines.map((l, i) => <div key={i}>{l}</div>) : <div className="opacity-50">Page title</div>}
+                </div>
+                <div className={cn('mt-1 text-[14px] leading-[22px]', dark ? 'text-[#bdc1c6]' : 'text-[#4d5156]')} style={{ width: L.descWidth }}>
+                  {p.description.lines.length ? p.description.lines.map((l, i) => <div key={i}>{l}</div>) : <div className="opacity-50">The description goes here.</div>}
+                </div>
               </div>
             </div>
             <p className="mt-2 text-[12px] text-faint">Drawn at the width a {device} results column usually has. Not a screenshot of a real results page.</p>

@@ -1,4 +1,11 @@
 import { expect, type Page } from '@playwright/test';
+import { PAGES } from '../src/site';
+
+/**
+ * The pages the sidebar (and the phone menu's sections) list: every tool and guide. Not in it:
+ * home, about, contact, the MCP page, tic tac toe, and the section landings (/pdf-tools/ and so on).
+ */
+export const SIDEBAR_PAGES = PAGES.filter((p) => !['home', 'about', 'contact', 'mcp', 'privacy', 'terms', 'tic-tac-toe'].includes(p.id) && !/^\/[a-z]+-tools\/$/.test(p.path));
 
 export const ORIGINAL = `function total(items) {
   let sum = 0;
@@ -28,6 +35,14 @@ export async function editorText(page: Page, label: 'Original text' | 'Changed t
   );
 }
 
+/** GitHub's public API for the repo, which the header asks for the star count (src/lib/repoStars.ts). */
+export const STARS_API = 'https://api.github.com/repos/Anshs-12/toolspace';
+
+/** Whether a request is the header's star-count lookup: a plain GET of STARS_API, nothing else. */
+export function isStarCount(url: string, method: string): boolean {
+  return method === 'GET' && url === STARS_API;
+}
+
 /**
  * Record requests that could carry data out: anything to another origin, or any
  * non-GET, or a GET with a query string. The site's own static files (code,
@@ -36,6 +51,8 @@ export async function editorText(page: Page, label: 'Original text' | 'Changed t
 export function trackOutgoing(page: Page): string[] {
   const out: string[] = [];
   page.on('request', (r) => {
+    // The header's star count: a credential-less GET of the repo's public info, sent on every page, carrying nothing of the visitor's
+    if (isStarCount(r.url(), r.method())) return;
     const url = new URL(r.url());
     // A tracker started before the first page load sees about:blank, so the page's own navigation counts as same-origin
     const sameOrigin = url.origin === new URL(page.url()).origin || (r.isNavigationRequest() && page.url() === 'about:blank');

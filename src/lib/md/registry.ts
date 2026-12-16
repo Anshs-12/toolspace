@@ -126,7 +126,7 @@ function sectionPage(page: Page): MarkdownPage {
 /** The home page: what the site is, the popular tools, every tool by category. */
 function homePage(page: Page): MarkdownPage {
   return {
-    title: 'All the developer tools, in one place. Free. Open source.',
+    title: 'Everyday dev tools, without the upload. Free. Open source.',
     summary: page.description,
     body: blocks(
       'No login, no sign-up, no uploads, no limits.',

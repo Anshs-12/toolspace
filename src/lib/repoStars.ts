@@ -6,6 +6,8 @@ const API_URL = `https://api.github.com/repos/${new URL(REPO_URL).pathname.slice
 const CACHE_KEY = 'toolspace-github-stars';
 const CACHE_MS = 60 * 60 * 1000;
 const TIMEOUT_MS = 5000;
+/** The count baked in when the site was built; null outside a Vite build (unit tests). */
+const BUILD_STARS: number | null = typeof __REPO_STARS__ === 'number' ? __REPO_STARS__ : null;
 
 /** Label for a count: hidden unless it is a positive whole number. 1200 becomes "1.2k". */
 export function formatStars(n: unknown): string | null {
@@ -21,10 +23,12 @@ export function parseStars(body: unknown): number | null {
   return typeof n === 'number' && Number.isInteger(n) && n >= 0 ? n : null;
 }
 
-function readCache(now: number): number | null {
+/** The last count this browser saw, and whether it is still fresh (under an hour old). */
+function readCache(now: number): { n: number; fresh: boolean } | null {
   try {
     const v = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null') as { n?: unknown; t?: unknown } | null;
-    if (v && typeof v.n === 'number' && typeof v.t === 'number' && v.t <= now && now - v.t < CACHE_MS) return parseStars({ stargazers_count: v.n });
+    const n = parseStars({ stargazers_count: v?.n });
+    if (n !== null && typeof v?.t === 'number') return { n, fresh: v.t <= now && now - v.t < CACHE_MS };
   } catch {
     // storage blocked or unreadable: fetch instead
   }
@@ -32,18 +36,21 @@ function readCache(now: number): number | null {
 }
 
 /**
- * The repo's GitHub star count, or null until known and whenever it can't be read (offline, rate limited,
- * blocked): the page then simply shows no count. Fetched after the page loads, kept for an hour in this
- * browser's storage, with no credentials sent.
+ * The repo's GitHub star count, or null until known. Fetched after the page loads with no credentials
+ * sent, and refreshed at most once an hour. When GitHub can't be reached (offline, rate limited,
+ * blocked) the last count this browser saw stays on screen instead of disappearing.
  */
 export function useRepoStars(): number | null {
-  const [stars, setStars] = useState<number | null>(null);
+  const [stars, setStars] = useState<number | null>(BUILD_STARS);
   useEffect(() => {
     const cached = readCache(Date.now());
-    if (cached !== null) {
-      setStars(cached);
-      return;
+    if (cached) {
+      setStars(cached.n);
+      if (cached.fresh) return;
     }
+    // Automated browsers (tests, screenshots, crawlers) keep the built-in count: GitHub allows
+    // each address only 60 calls an hour, and they would spend them for the people visiting
+    if (navigator.webdriver) return;
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
     fetch(API_URL, { headers: { Accept: 'application/vnd.github+json' }, credentials: 'omit', signal: ctl.signal })

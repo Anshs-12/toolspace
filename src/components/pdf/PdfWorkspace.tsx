@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Crop, Download, Droplet, FileArchive, FileImage,
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { defaultSlots, organizePdf, type Slot } from '@/lib/pdfOrganize';
+import { pdfErrorMessage } from '@/lib/pdfError';
 import { nUpPdf, type Order } from '@/lib/pdfNup';
 import { rasterizePdf, showSize, sizeChange } from '@/lib/pdfRaster';
 import { flattenPdf } from '@/lib/pdfFlatten';
@@ -10,6 +11,7 @@ import { mergePdfs } from '@/lib/pdfMerge';
 import { PDFDocument } from 'pdf-lib';
 import { canvasOf, ctx2d, decodeImage } from '@/tools/imageShared';
 import { cropPdf } from '@/lib/pdfCrop';
+import { fillTokens } from '@/lib/pdfHeader';
 import { extractJpegs, imageName, type EmbeddedImage } from '@/lib/pdfImages2';
 import { SHEETS, resizePdf, type SheetName } from '@/lib/pdfResize';
 import { baseOptions, pdfjs, renderPdfPages, type RenderedPage, type RenderFormat } from '@/lib/pdfRender';
@@ -196,11 +198,11 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
   const [zoom, setZoom] = useState(1);
   const [marks, setMarks] = useState<Mark[]>([]);
   const [active, setActive] = useState<string | null>(null);
-  const [numbering, setNumbering] = useState<Numbering>({ on: false, position: 'bottom-center', start: 1, size: 10 });
+  const [numbering, setNumbering] = useState<Numbering>({ on: startWith === 'numbers', position: 'bottom-center', start: 1, size: 10 });
   const [showNumbering, setShowNumbering] = useState(startWith === 'numbers');
   const [splitMode, setSplitMode] = useState(startWith === 'split');
-  const [watermark, setWatermark] = useState<Watermark>({ on: false, text: 'DRAFT', scale: 0.6, opacity: 0.15 });
-  const [heads, setHeads] = useState<RunningHeads>({ on: false, header: '', footer: '', size: 9 });
+  const [watermark, setWatermark] = useState<Watermark>({ on: startWith === 'watermark', text: 'DRAFT', scale: 0.6, opacity: 0.15 });
+  const [heads, setHeads] = useState<RunningHeads>({ on: startWith === 'heads', header: '', footer: '', size: 9 });
   const [panel, setPanel] = useState<null | 'watermark' | 'heads' | 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge' | 'text' | 'extract' | 'compress' | 'crop' | 'images' | 'addImages'>(
     startWith && ['nup', 'gray', 'flat', 'resize', 'img', 'merge', 'watermark', 'heads', 'text', 'extract', 'compress', 'crop', 'images', 'addImages'].includes(startWith)
       ? (startWith as 'nup' | 'gray' | 'flat' | 'resize' | 'img' | 'merge' | 'watermark' | 'heads' | 'text' | 'extract' | 'compress' | 'crop' | 'images' | 'addImages')
@@ -567,17 +569,13 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
     setBusy(true);
     setError(null);
     try {
+      // The part is cut from the document as it stands, so the watermark, header and
+      // footer, moved lines and numbers on screen come with it.
       const range = Array.from({ length: end - start + 1 }, (_, i) => start + i);
-      const arranged = await organizePdf(bytes, range.map((index) => slots[index]!));
-      const moved = marks
-        .map((mark) => ({ mark, at: range.indexOf(mark.page) }))
-        .filter((entry) => entry.at >= 0)
-        .map((entry) => ({ ...entry.mark, page: entry.at }));
-      const marked = await applyMarks(arranged, moved);
-      const out = await applyNumbers(marked, numbering);
+      const out = await organizePdf(await buildCurrent(), range.map((index) => ({ source: index + 1, turn: 0 })));
       downloadFile(new Blob([out as unknown as BlobPart], { type: 'application/pdf' }), `${fileName.replace(/\.pdf$/i, '')}-part-${part}.pdf`, 'application/pdf');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'That part could not be built');
+      setError(pdfErrorMessage(e, 'That part could not be built'));
     }
     setBusy(false);
   };
@@ -601,9 +599,14 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
         page.cleanup();
       }
       void task.destroy();
-      downloadFile(new Blob([text], { type: 'text/plain' }), `${fileName.replace(/\.pdf$/i, '')}-text.txt`, 'text/plain');
+      if (!text.trim()) {
+        // A scan has pictures of words, not words: an empty file would look like a fault.
+        setError('No text found on these pages. They are probably scanned pictures of text; OCR PDF can read the words off them.');
+      } else {
+        downloadFile(new Blob([text], { type: 'text/plain' }), `${fileName.replace(/\.pdf$/i, '')}-text.txt`, 'text/plain');
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The text could not be read out');
+      setError(pdfErrorMessage(e, 'The text could not be read out'));
     }
     setBusy(false);
   };
@@ -614,18 +617,13 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
     setError(null);
     try {
       const chosen = selected.slice().sort((a, b) => a - b);
-      const arranged = await organizePdf(bytes, chosen.map((index) => slots[index]!));
-      // Marks follow their pages into the new file
-      const moved = marks
-        .map((mark) => ({ mark, at: chosen.indexOf(mark.page) }))
-        .filter((entry) => entry.at >= 0)
-        .map((entry) => ({ ...entry.mark, page: entry.at }));
-      const marked = await applyMarks(arranged, moved);
-      const out = await applyNumbers(marked, numbering);
+      // Taken from the document as it stands, so every mark, watermark, header and number
+      // on those pages comes with them.
+      const out = await organizePdf(await buildCurrent(), chosen.map((index) => ({ source: index + 1, turn: 0 })));
       const label = chosen.length === 1 ? `page-${chosen[0]! + 1}` : `pages-${chosen[0]! + 1}-${chosen[chosen.length - 1]! + 1}`;
       downloadFile(new Blob([out as unknown as BlobPart], { type: 'application/pdf' }), `${fileName.replace(/\.pdf$/i, '')}-${label}.pdf`, 'application/pdf');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Those pages could not be pulled out');
+      setError(pdfErrorMessage(e, 'Those pages could not be pulled out'));
     }
     setBusy(false);
   };
@@ -663,7 +661,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
       const out = await buildCurrent();
       downloadFile(new Blob([out as unknown as BlobPart], { type: 'application/pdf' }), `${fileName.replace(/\.pdf$/i, '')}-edited.pdf`, 'application/pdf');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The PDF could not be built');
+      setError(pdfErrorMessage(e, 'The PDF could not be built'));
     }
     setBusy(false);
   };
@@ -678,7 +676,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
       const out = await nUpPdf(edited, { columns: 2, rows: nup.per === '4' ? 2 : 1, order: nup.order, margin: 18, gap: 12 });
       downloadFile(new Blob([out as unknown as BlobPart], { type: 'application/pdf' }), `${fileName.replace(/\.pdf$/i, '')}-${nup.per}up.pdf`, 'application/pdf');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The pages could not be put on sheets');
+      setError(pdfErrorMessage(e, 'The pages could not be put on sheets'));
     }
     setBusy(false);
   };
@@ -696,7 +694,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
       const out = await rasterizePdf(edited, { dpi: grayDpi, quality: 0.85, gray: true });
       downloadFile(new Blob([out as unknown as BlobPart], { type: 'application/pdf' }), `${fileName.replace(/\.pdf$/i, '')}-grey.pdf`, 'application/pdf');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The PDF could not be turned grey');
+      setError(pdfErrorMessage(e, 'The PDF could not be turned grey'));
     }
     setBusy(false);
   };
@@ -720,7 +718,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
         downloadFile(new Blob([out as unknown as BlobPart], { type: 'application/pdf' }), `${fileName.replace(/\.pdf$/i, '')}-flat.pdf`, 'application/pdf');
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The PDF could not be flattened');
+      setError(pdfErrorMessage(e, 'The PDF could not be flattened'));
     }
     setBusy(false);
   };
@@ -735,7 +733,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
       const out = await resizePdf(edited, { sheet, margin: resizeMargin });
       downloadFile(new Blob([out as unknown as BlobPart], { type: 'application/pdf' }), `${fileName.replace(/\.pdf$/i, '')}-${sheet}.pdf`, 'application/pdf');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The pages could not be resized');
+      setError(pdfErrorMessage(e, 'The pages could not be resized'));
     }
     setBusy(false);
   };
@@ -753,7 +751,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
       setImages(await renderPdfPages(edited, { dpi: imgDpi, format: imgFormat }, fileName));
     } catch (e) {
       setImages(null);
-      setError(e instanceof Error ? e.message : 'The pages could not be drawn as pictures');
+      setError(pdfErrorMessage(e, 'The pages could not be drawn as pictures'));
     }
     setBusy(false);
   };
@@ -794,7 +792,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
       await open({ name: fileName, arrayBuffer: async () => buffer });
       toast(`Merged into one PDF of ${pageCount} pages`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Those files could not be merged');
+      setError(pdfErrorMessage(e, 'Those files could not be merged'));
     }
     setMerging(false);
   };
@@ -814,7 +812,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
       toast(change.smaller ? `Smaller: ${showSize(edited.byteLength)} to ${showSize(out.byteLength)}` : `Not smaller: ${showSize(edited.byteLength)} to ${showSize(out.byteLength)}. Try a lower resolution.`);
       downloadFile(new Blob([out as unknown as BlobPart], { type: 'application/pdf' }), `${fileName.replace(/\.pdf$/i, '')}-compressed.pdf`, 'application/pdf');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The PDF could not be compressed');
+      setError(pdfErrorMessage(e, 'The PDF could not be compressed'));
     }
     setBusy(false);
   };
@@ -832,7 +830,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
       const out = await cropPdf(edited, cropMargin);
       downloadFile(new Blob([out as unknown as BlobPart], { type: 'application/pdf' }), `${fileName.replace(/\.pdf$/i, '')}-cropped.pdf`, 'application/pdf');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The pages could not be cropped');
+      setError(pdfErrorMessage(e, 'The pages could not be cropped'));
     }
     setBusy(false);
   };
@@ -849,7 +847,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
       if (!found.length) toast('No pictures found in this PDF. Vector drawings and text are not pictures.');
     } catch (e) {
       setEmbedded(null);
-      setError(e instanceof Error ? e.message : 'The pictures could not be read');
+      setError(pdfErrorMessage(e, 'The pictures could not be read'));
     }
     setBusy(false);
   };
@@ -900,7 +898,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
       setImageFiles([]);
       await open({ name: built.name, arrayBuffer: async () => buffer });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Those pictures could not be turned into a PDF');
+      setError(pdfErrorMessage(e, 'Those pictures could not be turned into a PDF'));
     }
     setBuilding(false);
   };
@@ -923,7 +921,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
 
   return (
     <div className="overflow-hidden rounded-xl border bg-card">
-      <div className="flex flex-nowrap items-center gap-0.5 overflow-x-auto border-b p-2 [&_button]:px-1.5">
+      <div className="relative flex flex-nowrap items-center gap-0.5 overflow-x-auto border-b p-2 [&_button]:relative [&_button]:px-1.5">
         <input
           ref={input}
           type="file"
@@ -1074,7 +1072,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
           <FileText className="size-4" aria-hidden="true" />
           <span className="sr-only">Download text</span>
         </Button>
-        <span className="sticky right-0 z-10 ml-auto shrink-0 bg-card pl-1">
+        <span className="sticky right-0 z-10 ml-auto shrink-0 bg-card pl-1 before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-8 before:bg-linear-to-l before:from-card before:to-transparent">
           <Button onClick={download} disabled={!doc || busy}>
             <Download className="size-4" aria-hidden="true" />
             Download PDF
@@ -1090,7 +1088,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
           </label>
           <input
             value={watermark.text}
-            onChange={(event) => setWatermark({ ...watermark, text: event.target.value })}
+            onChange={(event) => setWatermark({ ...watermark, on: watermark.on || event.target.value.trim() !== '', text: event.target.value })}
             aria-label="Watermark text"
             className="h-8 w-40 rounded-md border bg-background px-2 outline-none focus-visible:border-ring"
           />
@@ -1111,8 +1109,8 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
             <input type="checkbox" checked={heads.on} onChange={(event) => setHeads({ ...heads, on: event.target.checked })} aria-label="Header and footer" />
             Header and footer
           </label>
-          <input value={heads.header} onChange={(event) => setHeads({ ...heads, header: event.target.value })} placeholder="Header" aria-label="Header text" className="h-8 w-40 rounded-md border bg-background px-2 outline-none focus-visible:border-ring" />
-          <input value={heads.footer} onChange={(event) => setHeads({ ...heads, footer: event.target.value })} placeholder="Footer" aria-label="Footer text" className="h-8 w-40 rounded-md border bg-background px-2 outline-none focus-visible:border-ring" />
+          <input value={heads.header} onChange={(event) => setHeads({ ...heads, on: heads.on || event.target.value.trim() !== '', header: event.target.value })} placeholder="Header" aria-label="Header text" className="h-8 w-40 rounded-md border bg-background px-2 outline-none focus-visible:border-ring" />
+          <input value={heads.footer} onChange={(event) => setHeads({ ...heads, on: heads.on || event.target.value.trim() !== '', footer: event.target.value })} placeholder="Footer" aria-label="Footer text" className="h-8 w-40 rounded-md border bg-background px-2 outline-none focus-visible:border-ring" />
           <label className="flex items-center gap-1.5 text-muted-foreground">
             Size
             <input type="number" min={6} max={18} value={heads.size} onChange={(event) => setHeads({ ...heads, size: Math.min(18, Math.max(6, Number(event.target.value) || 9)) })} aria-label="Header size" className="h-8 w-16 rounded-md border bg-background px-2 tabular-nums outline-none focus-visible:border-ring" />
@@ -1131,7 +1129,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
             <Download className="size-3.5" aria-hidden="true" />
             Download the text
           </button>
-          <span className="text-muted-foreground">Every page's text is read from the file and saved as a plain .txt, in page order. Scans with no text layer come out empty.</span>
+          <span className="text-muted-foreground">Every page's text is read from the file and saved as a plain .txt, in page order. A scan has no words to read out; OCR PDF reads those.</span>
         </div>
       )}
 
@@ -1777,12 +1775,12 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
                   )}
                   {heads.on && heads.header.trim() && (
                     <span aria-hidden="true" className="pointer-events-none absolute top-[3%] left-[6%]" style={{ color: '#404040', fontSize: heads.size }}>
-                      {heads.header}
+                      {fillTokens(heads.header, index + 1, slots.length)}
                     </span>
                   )}
                   {heads.on && heads.footer.trim() && (
                     <span aria-hidden="true" className="pointer-events-none absolute bottom-[3%] left-[6%]" style={{ color: '#404040', fontSize: heads.size }}>
-                      {heads.footer}
+                      {fillTokens(heads.footer, index + 1, slots.length)}
                     </span>
                   )}
                   {numbering.on && (
@@ -1838,7 +1836,7 @@ export default function PdfWorkspace({ operation = 'rotate', startWith }: { oper
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-3 py-2 text-[13px] text-muted-foreground">
         {doc ? (
           <>
-            <span className="tabular-nums">
+            <span className="tabular-nums" data-testid="workspace-pages">
               {slots.length} {slots.length === 1 ? 'page' : 'pages'}
             </span>
             <span className="tabular-nums">{selected.length ? `${selected.length} selected` : 'nothing selected: operations apply to every page'}</span>

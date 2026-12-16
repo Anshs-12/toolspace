@@ -126,7 +126,7 @@ export default function ContrastTool() {
                 <p className="font-mono text-[11.5px] text-faint">nearest passing text color (same hue, lightness changed)</p>
                 {suggestions.map(({ level, s }) =>
                   s ? (
-                    <div key={level} className="flex flex-wrap items-center gap-3 rounded-xl border p-2.5" data-suggest={level}>
+                    <div key={level} className="flex flex-wrap items-center gap-2 rounded-xl border p-2.5 sm:gap-3" data-suggest={level}>
                       <span className="grid h-9 w-14 place-items-center rounded-md border text-[15px] font-semibold" style={{ background: bgHex, color: s.hex }}>
                         Aa
                       </span>

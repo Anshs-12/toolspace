@@ -14,6 +14,7 @@ export default function GuideApp({ page }: { page: GuideId }) {
       <SiteHeader current={page} app resolvedTheme={resolved} onThemeChange={setTheme} />
       <ToolShell
         current={page}
+        narrow
         title={guide.h1}
         description={guide.lede}
         tool={<article className="guide" data-clarity-unmask="True">{guide.body}</article>}

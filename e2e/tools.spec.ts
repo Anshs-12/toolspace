@@ -1,9 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { trackErrors, trackOutgoing } from './helpers';
-import { PAGES } from '../src/site';
+import { SIDEBAR_PAGES, trackErrors, trackOutgoing } from './helpers';
 
-/** Tool and guide pages (everything but home, about and contact). */
-const TOOLS_AND_GUIDES = PAGES.filter((p) => !['home', 'about', 'contact'].includes(p.id)).length;
+/** Tool and guide pages: what the sidebar lists. */
+const TOOLS_AND_GUIDES = SIDEBAR_PAGES.length;
 
 /** Text of a CodeMirror editor by its aria-label (all lines are rendered for small documents). */
 async function editorText(page: Page, label: string): Promise<string> {
@@ -31,7 +30,7 @@ for (const tool of TOOLS) {
     await expect(page.getByRole('heading', { name: 'How it works' })).toBeVisible();
     // Links to every other page
     const tools = page.getByRole('navigation', { name: 'Tools', exact: true });
-    await expect(tools.getByRole('link')).toHaveCount(TOOLS_AND_GUIDES + 2); // the sidebar: every tool and guide, All tools, Suggest a tool
+    await expect(tools.getByRole('link')).toHaveCount(TOOLS_AND_GUIDES + 3); // the sidebar: every tool and guide, All tools, Play tic tac toe, Suggest a tool
     expect(errors).toEqual([]);
   });
 
@@ -154,13 +153,21 @@ test('sidebar links to every tool on desktop, the menu on mobile', async ({ page
   await page.goto('/json-to-yaml/');
   const sidebar = page.getByRole('complementary', { name: 'Tools' });
   await expect(sidebar.getByRole('link', { name: 'JSON to YAML' })).toHaveAttribute('aria-current', 'page');
+  // Every section is open: its tools are links straight away
   await sidebar.getByRole('link', { name: 'JSON viewer' }).click();
   await expect(page).toHaveURL(/\/json-viewer\/$/);
   await expect(page.getByRole('button', { name: 'Menu' })).toBeHidden();
   await page.setViewportSize({ width: 390, height: 800 });
   await expect(sidebar).toBeHidden();
   await page.getByRole('button', { name: 'Menu' }).click();
-  await expect(page.getByRole('menuitem')).toHaveCount(TOOLS_AND_GUIDES + 4); // tools and guides, home, why free, contact, GitHub
+  // One row per section (it opens in place), then all tools, about, contact, MCP, changelog, tic tac toe and GitHub.
+  // The sidebar's sections are always open, so nothing carries over: the menu's start closed
+  const json = page.getByRole('menuitem', { name: 'JSON', exact: true });
+  await expect(json).toHaveAttribute('aria-expanded', 'false');
+  const sections = await page.locator('[role="menuitem"][aria-expanded]').count();
+  expect(sections).toBeGreaterThan(10);
+  await expect(page.getByRole('menuitem')).toHaveCount(sections + 7);
+  await page.getByRole('menuitem', { name: 'Compare', exact: true }).click();
   await page.getByRole('menuitem', { name: /Diff checker/ }).click();
   await expect(page).toHaveURL(/\/diff-checker\/$/);
 });

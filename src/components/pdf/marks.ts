@@ -1,4 +1,5 @@
 import { PDFDocument, LineCapStyle, StandardFonts, degrees, rgb } from 'pdf-lib';
+import { fillTokens } from '@/lib/pdfHeader';
 
 /**
  * A thing drawn on top of a page: a text box, or a block that covers what is
@@ -176,11 +177,15 @@ export async function applyRunningHeads(pdf: Uint8Array, heads: RunningHeads): P
   if (!heads.on || (!heads.header.trim() && !heads.footer.trim())) return pdf;
   const doc = await PDFDocument.load(pdf, { updateMetadata: false });
   const font = await doc.embedFont(StandardFonts.Helvetica);
-  doc.getPages().forEach((page) => {
+  const pages = doc.getPages();
+  pages.forEach((page, index) => {
     const { width, height } = page.getSize();
     const size = Math.max(6, heads.size);
-    if (heads.header.trim()) page.drawText(heads.header.trim(), { x: 36, y: height - size - 24, size, font, color: rgb(0.25, 0.25, 0.25) });
-    if (heads.footer.trim()) page.drawText(heads.footer.trim(), { x: 36, y: 24, size, font, color: rgb(0.25, 0.25, 0.25) });
+    // {page} and {pages} fill in, as the page copy promises
+    const header = fillTokens(heads.header, index + 1, pages.length).trim();
+    const footer = fillTokens(heads.footer, index + 1, pages.length).trim();
+    if (header) page.drawText(header, { x: 36, y: height - size - 24, size, font, color: rgb(0.25, 0.25, 0.25) });
+    if (footer) page.drawText(footer, { x: 36, y: 24, size, font, color: rgb(0.25, 0.25, 0.25) });
   });
   return doc.save();
 }

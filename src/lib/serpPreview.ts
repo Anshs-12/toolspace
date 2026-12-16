@@ -41,10 +41,17 @@ export function wrapLines(text: string, width: number, maxLines: number, px: num
       continue;
     }
     if (!cur) {
-      // one word wider than the line: cut it by characters
-      let w = words[i];
-      while (w.length > 1 && !fits(w + '\u2026')) w = w.slice(0, -1);
-      lines.push(w + '\u2026');
+      // One word wider than the line: binary search for the longest prefix that fits (cutting one character at a time is
+      // quadratic and freezes the page on a long unbroken string)
+      const word = words[i];
+      let lo = 1;
+      let hi = word.length;
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2);
+        if (fits(word.slice(0, mid) + '\u2026')) lo = mid;
+        else hi = mid - 1;
+      }
+      lines.push(word.slice(0, lo) + '\u2026');
       cur = '';
       i = words.length;
       return { lines, truncated: true };

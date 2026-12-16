@@ -21,7 +21,7 @@ describe('tool groups', () => {
     const listed = TOOL_GROUPS.flatMap((group) => group.ids);
     expect(new Set(listed).size).toBe(listed.length);
     for (const page of PAGES) {
-      if (['home', 'tic-tac-toe', 'about', 'contact', 'mcp', 'diff-checker', 'json-diff'].includes(page.id)) continue;
+      if (['home', 'tic-tac-toe', 'about', 'contact', 'mcp', 'privacy', 'terms', 'diff-checker', 'json-diff'].includes(page.id)) continue;
       if (page.id.startsWith('guide-')) continue;
       // A section landing lists tools, it is not one
       if (isSectionPage(page.id)) continue;

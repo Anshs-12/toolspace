@@ -10,6 +10,10 @@ export const SITE_URL = 'https://toolspace.tech';
 export const OLD_HOST = 'diffdrop.anshx12.workers.dev';
 
 export const REPO_URL = 'https://github.com/Anshs-12/toolspace';
+/** The author's GitHub profile, for the "Made by" links. */
+export const AUTHOR_URL = 'https://github.com/Anshs-12';
+/** Where visitors can support the site; a plain link, nothing is loaded from it. */
+export const COFFEE_URL = 'https://buymeacoffee.com/anshx12';
 
 /** The site's name as it writes it (lowercase), used in titles, JSON-LD, llms.txt and ai.txt. */
 export const SITE_NAME = 'toolspace';
@@ -152,6 +156,8 @@ export type PageId =
   | 'rotate-pages'
   | 'about'
   | 'mcp'
+  | 'privacy'
+  | 'terms'
   | 'contact';
 
 export interface Page {
@@ -1629,6 +1635,26 @@ export const PAGES: Page[] = [
     blurb: 'The MCP endpoint: one URL, Streamable HTTP, no key, and one example call.',
     priority: 0.5,
     lastmod: '2026-12-10',
+  },
+  {
+    id: 'privacy',
+    path: '/privacy/',
+    title: 'Privacy policy | toolspace',
+    description: 'What toolspace collects and what it never sees: tool input stays in your browser, and only page views and tool use are counted.',
+    name: 'Privacy',
+    blurb: 'What is collected, what stays on your device, and the MCP endpoint.',
+    priority: 0.2,
+    lastmod: '2026-12-16',
+  },
+  {
+    id: 'terms',
+    path: '/terms/',
+    title: 'Terms of use | toolspace',
+    description: 'The terms for using toolspace: free developer tools, MIT licensed and provided as they are, with your input and results staying yours.',
+    name: 'Terms',
+    blurb: 'Free to use, MIT licensed, provided as it is.',
+    priority: 0.2,
+    lastmod: '2026-12-16',
   },
   {
     id: 'contact',

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { isStarCount } from './helpers';
 
 /**
  * Microsoft Clarity (src/lib/clarity.ts), end to end against the production
@@ -67,6 +68,8 @@ async function production(context: BrowserContext, baseURL: string) {
       }
       return route.fulfill({ status: 204, body: '' });
     }
+    // The header's star count: answered here, so the test never depends on GitHub
+    if (isStarCount(req.url(), req.method())) return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"stargazers_count":0}' });
     if (url.hostname === 'gateway.umami.is') {
       return route.fulfill({ status: 200, contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: '' });
     }
@@ -87,47 +90,55 @@ async function typeJson(page: Page, text: string) {
 }
 
 test.describe('Clarity', () => {
-  test('starts with no banner and records a masked page', async ({ context, page, baseURL }) => {
+  // Clarity records the landing page only; tool pages report through Umami alone (src/components/Landing.tsx)
+  test('starts on the home page with no banner and records it masked', async ({ context, page, baseURL }) => {
     test.setTimeout(90_000);
     const t = await production(context, baseURL!);
-    await page.goto(`${PROD}/json-formatter/`);
-    await typeJson(page, `{"secret":"${CANARY.json}"}`);
+    await page.goto(`${PROD}/`);
     await expect.poll(() => t.uploads.length, { timeout: 30_000 }).toBeGreaterThan(0);
     await expect(page.getByRole('region', { name: /cookie/i })).toHaveCount(0);
     await expect(page.locator('body')).toHaveAttribute('data-clarity-mask', 'True');
-    // The tool is masked: no unmasked ancestor between it and <body>
-    expect(await page.locator('#tool').evaluate((el) => !!el.closest('[data-clarity-unmask]'))).toBe(false);
     await page.mouse.wheel(0, 2000);
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await page.waitForTimeout(3000);
     // Control: the uploads are readable here, and the static heading (unmasked) is in them
-    expect(t.uploads.some((u) => u.body.includes('JSON formatter'))).toBe(true);
-    for (const u of t.uploads) expect(u.body, 'the canary input reached Clarity').not.toContain(CANARY.json);
+    expect(t.uploads.some((u) => u.body.includes('Everyday dev tools'))).toBe(true);
     expect(t.unexpected).toEqual([]);
     expectOnlyBingPixelBlocked(t.violations);
   });
 
+  test('never loads on a tool page, so what is typed there never reaches it', async ({ context, page, baseURL }) => {
+    const t = await production(context, baseURL!);
+    await page.goto(`${PROD}/json-formatter/`);
+    await typeJson(page, `{"secret":"${CANARY.json}"}`);
+    await page.waitForTimeout(5000);
+    expect(t.clarity).toEqual([]);
+    expect(t.uploads).toEqual([]);
+    expect(t.unexpected).toEqual([]);
+  });
+
   test('never starts on a page opened with a #, such as a share link', async ({ context, page, baseURL }) => {
     const t = await production(context, baseURL!);
-    await page.goto(`${PROD}/json-formatter/#s=whatever`);
+    await page.goto(`${PROD}/#s=whatever`);
     await page.waitForTimeout(5000);
     expect(t.clarity).toEqual([]);
     expect(t.unexpected).toEqual([]);
   });
 
-  test('stops for good when the diff checker puts the texts in the address bar', async ({ context, page, baseURL }) => {
+  test('never loads on the diff checker, even when it puts the texts in the address bar', async ({ context, page, baseURL }) => {
     test.setTimeout(90_000);
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     const t = await production(context, baseURL!);
     await page.goto(`${PROD}/diff-checker/`);
-    await expect.poll(() => t.uploads.length, { timeout: 30_000 }).toBeGreaterThan(0);
     await page.getByLabel('Original text').fill(`left ${CANARY.original}\nsame\n`);
     await page.getByLabel('Changed text').fill(`right ${CANARY.changed}\nsame\n`);
     await page.getByRole('button', { name: 'Share' }).click();
     await expect(page).toHaveURL(/#.+/);
     const before = t.clarity.length;
+    expect(before).toBe(0);
     await page.mouse.wheel(0, 2000);
-    await page.mouse.click(200, 200);
+    // A click on the heading: plain text, so it can't follow a link away from the page
+    await page.getByRole('heading', { level: 1 }).click();
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await page.waitForTimeout(8000);
     expect(t.clarity.slice(before)).toEqual([]);
@@ -138,7 +149,7 @@ test.describe('Clarity', () => {
   test('Do Not Track: Clarity never loads', async ({ context, page, baseURL }) => {
     await context.addInitScript(() => Object.defineProperty(Navigator.prototype, 'doNotTrack', { get: () => '1' }));
     const t = await production(context, baseURL!);
-    await page.goto(`${PROD}/json-formatter/`);
+    await page.goto(`${PROD}/`);
     await page.waitForTimeout(5000);
     expect(t.clarity).toEqual([]);
   });

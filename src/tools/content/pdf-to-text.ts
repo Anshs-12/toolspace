@@ -6,7 +6,7 @@ const content: ToolContent = {
   editing: 'Pages open here ready to edit: type anywhere, draw freehand, drag a band to highlight, cover an area with white, or drag a line of text that is already on the page. A moved line is moved inside the page, so it stays text and still searches, and Put it back returns it. A white cover is paint over the page, not redaction: what is underneath stays in the file and can still be extracted.',
   steps: [
     { title: 'Drop the PDF', body: 'One file, read on your device. A password-protected file is refused rather than half-read.' },
-    { title: 'Read every page', body: 'The text of every page is read in page order. Scans with no text layer come out empty, because there is nothing to read.' },
+    { title: 'Read every page', body: 'The text of every page is read in page order. A scan has no text layer, so it says so instead of saving an empty file; OCR PDF reads the words off a scan.' },
     { title: 'Copy or save', body: 'Download a .txt named after the original. The PDF itself is never changed.' },
   ],
   faq: [

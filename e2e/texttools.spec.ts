@@ -154,9 +154,8 @@ test('markdown preview renders and sanitizes', async ({ page }) => {
 });
 
 test('code beautifier formats real programming languages with their own formatters', async ({ page }) => {
-  const errors: string[] = [];
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  page.on('pageerror', (e) => errors.push(String(e)));
+  // Our own errors only: GitHub refusing the header's star count (rate limited) is not one
+  const errors = trackErrors(page);
   await page.goto('/code-beautifier/');
   const cases: [string, string, string][] = [
     ['python', 'def f( a,b ):\n  return {"x":a+b}', 'def f(a, b):\n    return {"x": a + b}\n'],

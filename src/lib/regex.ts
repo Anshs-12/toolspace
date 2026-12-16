@@ -41,7 +41,17 @@ export function compileRegex(pattern: string, flags: string): { ok: true; re: Re
   }
 }
 
-export function runRegex({ pattern, flags, text, replacement }: RegexRequest): RegexResult {
+export function runRegex(request: RegexRequest): RegexResult {
+  try {
+    return execRegex(request);
+  } catch (e) {
+    // V8 compiles a pattern on first use, so some errors (a pattern too large) only show up here
+    const msg = e instanceof Error ? e.message : String(e);
+    return { ok: false, message: msg.replace(/^Invalid regular expression: \/[\s\S]*\/[a-z]*: /, '') };
+  }
+}
+
+function execRegex({ pattern, flags, text, replacement }: RegexRequest): RegexResult {
   const compiled = compileRegex(pattern, flags.includes('d') ? flags : flags + 'd');
   if (!compiled.ok) return compiled;
   const re = compiled.re;

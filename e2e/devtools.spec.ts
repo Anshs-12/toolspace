@@ -137,7 +137,7 @@ test('the new tools make no network requests while working', async ({ page }) =>
 
 test('guides link to the tools and ship article data', async ({ page, request }) => {
   await page.goto('/guides/json-to-csv-excel/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('JSON to CSV for Excel: nested objects, arrays and encoding');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Turning a JSON export into a CSV that Excel opens cleanly');
   await page.getByRole('link', { name: 'Open the JSON to CSV' }).click();
   await expect(page).toHaveURL(/\/json-to-csv\/$/);
   const html = await (await request.get('/guides/compare-json-files/')).text();

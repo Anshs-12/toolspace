@@ -42,6 +42,7 @@ import {
   ImageDown,
   ListOrdered,
   RotateCw,
+  Gamepad2,
   Lightbulb,
   ListTree,
   Sheet,
@@ -106,8 +107,11 @@ import {
   Repeat,
   Scissors,
   Sticker,
+  X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { PixelGlyph } from '@/components/PixelGlyph';
+import { sectionPathFor } from '@/sections/landings';
 import { pageById, REPO_URL, type PageId } from '@/site';
 
 export type ToolPageId = Exclude<PageId, 'home' | 'pdf-tools' | 'image-tools' | 'web-tools' | 'json-tools' | 'text-tools' | 'encode-tools' | 'formatters-tools' | 'design-tools' | 'audio-tools' | 'video-tools' | 'code-tools'>;
@@ -235,6 +239,8 @@ export const TOOL_ICONS: Record<ToolPageId, typeof Columns2> = {
   'audio-speed': Gauge,
   'audio-to-wav': FileAudio,
   'about': Info,
+  privacy: ShieldCheck,
+  terms: FileText,
   contact: Mail,
 };
 
@@ -262,21 +268,21 @@ export const TOOL_GROUPS: { label: string; ids: ToolPageId[] }[] = [
  * so Tailwind keeps them; dark mode gets lighter text on a translucent tile.
  */
 export const GROUP_COLORS: Record<string, { text: string; tile: string }> = {
-  Compare: { text: 'text-rose-600 dark:text-rose-400', tile: 'bg-rose-100 dark:bg-rose-500/15' },
-  JSON: { text: 'text-amber-600 dark:text-amber-400', tile: 'bg-amber-100 dark:bg-amber-500/15' },
-  Encode: { text: 'text-sky-600 dark:text-sky-400', tile: 'bg-sky-100 dark:bg-sky-500/15' },
-  Text: { text: 'text-violet-600 dark:text-violet-400', tile: 'bg-violet-100 dark:bg-violet-500/15' },
-  Generate: { text: 'text-emerald-600 dark:text-emerald-400', tile: 'bg-emerald-100 dark:bg-emerald-500/15' },
-  Design: { text: 'text-pink-600 dark:text-pink-400', tile: 'bg-pink-100 dark:bg-pink-500/15' },
-  Code: { text: 'text-indigo-600 dark:text-indigo-400', tile: 'bg-indigo-100 dark:bg-indigo-500/15' },
-  Image: { text: 'text-fuchsia-600 dark:text-fuchsia-400', tile: 'bg-fuchsia-100 dark:bg-fuchsia-500/15' },
-  Audio: { text: 'text-lime-600 dark:text-lime-400', tile: 'bg-lime-100 dark:bg-lime-500/15' },
-  Video: { text: 'text-purple-600 dark:text-purple-400', tile: 'bg-purple-100 dark:bg-purple-500/15' },
-  PDF: { text: 'text-red-600 dark:text-red-400', tile: 'bg-red-100 dark:bg-red-500/15' },
-  Web: { text: 'text-teal-600 dark:text-teal-400', tile: 'bg-teal-100 dark:bg-teal-500/15' },
-  Business: { text: 'text-orange-600 dark:text-orange-400', tile: 'bg-orange-100 dark:bg-orange-500/15' },
-  Formatters: { text: 'text-cyan-600 dark:text-cyan-400', tile: 'bg-cyan-100 dark:bg-cyan-500/15' },
-  Guides: { text: 'text-slate-600 dark:text-slate-300', tile: 'bg-slate-100 dark:bg-slate-500/15' },
+  Compare: { text: 'text-rose-600 dark:text-rose-300/70', tile: 'bg-rose-50 dark:bg-rose-400/[0.07]' },
+  JSON: { text: 'text-amber-600 dark:text-amber-300/70', tile: 'bg-amber-50 dark:bg-amber-400/[0.07]' },
+  Encode: { text: 'text-sky-600 dark:text-sky-300/70', tile: 'bg-sky-50 dark:bg-sky-400/[0.07]' },
+  Text: { text: 'text-violet-600 dark:text-violet-300/70', tile: 'bg-violet-50 dark:bg-violet-400/[0.07]' },
+  Generate: { text: 'text-emerald-600 dark:text-emerald-300/70', tile: 'bg-emerald-50 dark:bg-emerald-400/[0.07]' },
+  Design: { text: 'text-pink-600 dark:text-pink-300/70', tile: 'bg-pink-50 dark:bg-pink-400/[0.07]' },
+  Code: { text: 'text-indigo-600 dark:text-indigo-300/70', tile: 'bg-indigo-50 dark:bg-indigo-400/[0.07]' },
+  Image: { text: 'text-fuchsia-600 dark:text-fuchsia-300/70', tile: 'bg-fuchsia-50 dark:bg-fuchsia-400/[0.07]' },
+  Audio: { text: 'text-lime-600 dark:text-lime-300/70', tile: 'bg-lime-50 dark:bg-lime-400/[0.07]' },
+  Video: { text: 'text-purple-600 dark:text-purple-300/70', tile: 'bg-purple-50 dark:bg-purple-400/[0.07]' },
+  PDF: { text: 'text-red-600 dark:text-red-300/70', tile: 'bg-red-50 dark:bg-red-400/[0.07]' },
+  Web: { text: 'text-teal-600 dark:text-teal-300/70', tile: 'bg-teal-50 dark:bg-teal-400/[0.07]' },
+  Business: { text: 'text-orange-600 dark:text-orange-300/70', tile: 'bg-orange-50 dark:bg-orange-400/[0.07]' },
+  Formatters: { text: 'text-cyan-600 dark:text-cyan-300/70', tile: 'bg-cyan-50 dark:bg-cyan-400/[0.07]' },
+  Guides: { text: 'text-slate-600 dark:text-slate-300', tile: 'bg-slate-50 dark:bg-slate-400/[0.07]' },
 };
 
 /** A small icon per sidebar section. Motion lives in the CSS, not here. */
@@ -319,13 +325,13 @@ const SideLink: React.FC<{
     aria-current={active ? 'page' : undefined}
     {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
     className={cn(
-      'flex min-h-9 items-center gap-1.5 rounded-lg py-0.5 pr-1 pl-1 text-[16.5px] transition-colors',
-      // Selection is colour and weight only: no pill, no bar, so the open section stays one block
-      active ? 'font-semibold text-foreground' : 'text-foreground/75 hover:text-foreground',
+      'side-link flex min-h-8 items-center gap-2 rounded-lg px-2 py-1 text-[14.5px] transition-colors',
+      // The current page is a sky pill (styles in index.css); the rest are ink that darkens on hover
+      active ? 'font-semibold' : 'text-foreground/75 hover:bg-background hover:text-foreground',
     )}
   >
-    <Icon className={cn('size-[18px] shrink-0', iconClass)} aria-hidden="true" />
-    {children}
+    <Icon className={cn('size-4 shrink-0', iconClass)} aria-hidden="true" />
+    <span className="side-label min-w-0">{children}</span>
   </a>
 );
 
@@ -351,10 +357,8 @@ function useSidebarScroll(ref: React.RefObject<HTMLElement | null>, revealActive
     }
     const active = revealActive ? el.querySelector<HTMLElement>('[aria-current="page"]') : null;
     if (active) {
-      const top = active.offsetTop - el.offsetTop;
-      if (top < el.scrollTop || top + active.offsetHeight > el.scrollTop + el.clientHeight) {
-        el.scrollTop = Math.max(0, top - el.clientHeight / 3);
-      }
+      const top = active.getBoundingClientRect().top - el.getBoundingClientRect().top;
+      if (top < 0 || top + active.offsetHeight > el.clientHeight) el.scrollTop += top - el.clientHeight / 3;
     }
     const save = () => {
       try {
@@ -375,15 +379,9 @@ function useSidebarScroll(ref: React.RefObject<HTMLElement | null>, revealActive
 const OPEN_GROUPS_KEY = 'toolspace-sidebar-open';
 
 /**
- * Every section starts closed, so the sidebar is a list of section names until
- * the visitor opens one. Nothing is opened for them by the page they landed on.
- */
-function defaultOpenGroups(): Set<string> {
-  return new Set();
-}
-
-/**
- * Which section is expanded. None of them start open; the one the visitor opened
+ * Which section is expanded. None of them start open, so the sidebar is a list of
+ * section names until the visitor opens one: nothing is opened for them by the
+ * page they landed on; the one the visitor opened
  * stays open as they move between pages, because the choice is kept for the
  * session. Only one section opens at a time: a section holds up to 34 tools, and
  * two open at once buries the second one far below the fold. The first render is
@@ -392,14 +390,18 @@ function defaultOpenGroups(): Set<string> {
  */
 export function useOpenGroups() {
   const [open, setOpen] = useState<string | null>(null);
+  // Whether the saved choice has been applied, so the sidebar can restore its scroll after it
+  const [restored, setRestored] = useState(false);
 
-  useEffect(() => {
+  // Before paint, so the page never shows the section closed and then opening
+  useIsoLayoutEffect(() => {
     try {
       const saved = sessionStorage.getItem(OPEN_GROUPS_KEY);
       if (saved && TOOL_GROUPS.some((g) => g.label === saved)) setOpen(saved);
     } catch {
       // Storage unavailable: the default stands
     }
+    setRestored(true);
   }, []);
 
   const toggle = useCallback((label: string) => {
@@ -414,7 +416,7 @@ export function useOpenGroups() {
     });
   }, []);
 
-  return [open, toggle] as const;
+  return [open, toggle, restored] as const;
 }
 
 /** Left navigation listing every tool (desktop; on small screens the header menu has them). */
@@ -426,54 +428,45 @@ export function Sidebar({
   /** Show only the first few tools of each section, for a page that lists them all anyway. */
   topOnly?: number;
 }) {
-  const ref = useRef<HTMLElement>(null);
   const navRef = useRef<HTMLDivElement>(null);
-  const headRef = useRef<HTMLDivElement>(null);
   // The list is the scroller now, so it is what gets restored and saved
   useSidebarScroll(navRef, current !== 'home');
 
   return (
-    <aside
-      ref={ref}
-      id="tool-sidebar"
-      className="tool-sidebar"
-      aria-label="Tools"
-      data-clarity-unmask="True"
-    >
-      <div ref={headRef} className="sidebar-head mb-1 flex items-center gap-2 px-1">
-        <div className="sidebar-title flex items-baseline gap-2">
-          <span className="text-[17px] font-semibold tracking-[-0.015em]">Tools</span>
-        </div>
-      </div>
+    <aside id="tool-sidebar" className="tool-sidebar" aria-label="Tools" data-clarity-unmask="True">
       <nav className="flex min-h-0 flex-1 flex-col" aria-label="Tools">
-        <div ref={navRef} className="sidebar-list flex min-h-0 flex-1 flex-col gap-2">
-        {TOOL_GROUPS.map((group) => {
-          const GroupIcon = GROUP_ICONS[group.label] ?? LayoutGrid;
-          return (
-            <div key={group.label} className="sidebar-group">
-              {/* Fixed open: every section shows its tools, always. There is no chevron,
-                  no toggle and no stored open/closed state. */}
-              <div className="sidebar-group-head flex w-full items-center gap-1.5 rounded-lg px-1.5 py-1.5 text-[15.5px] font-semibold tracking-[-0.01em] text-foreground">
-                <GroupIcon className={cn('group-icon size-[18px] shrink-0', GROUP_COLORS[group.label]?.text)} aria-hidden="true" />
-                <span className="flex-1 text-left">{group.label.toLowerCase()}</span>
-              </div>
-              <div className="sidebar-group-panel mt-1">
-                {/* The tools read as a tree: a dotted guide under the section icon, a stub to each tool */}
-                <div className="sidebar-tree flex flex-col gap-0.5">
-                  {(topOnly ? group.ids.slice(0, topOnly) : group.ids).map((id) => (
-                    <SideLink key={id} href={pageById(id).path} active={id === current} Icon={TOOL_ICONS[id]} iconClass={GROUP_COLORS[group.label]?.text}>
-                      {pageById(id).name}
-                    </SideLink>
-                  ))}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-        </div>
-        <div className="mt-2 flex flex-col gap-0.5 border-t pt-3">
+        <div className="sidebar-head mb-2">
           <SideLink href="/" active={current === 'home'} Icon={LayoutGrid}>
             All tools
+          </SideLink>
+        </div>
+        <div ref={navRef} className="sidebar-list flex min-h-0 flex-1 flex-col gap-1">
+        {TOOL_GROUPS.map((group) => (
+          <div key={group.label} className="sidebar-group">
+            {/* Fixed open: every section shows its tools, always. There is no chevron,
+                no toggle and no stored open/closed state. */}
+            <div className="sidebar-group-head flex w-full items-center gap-2.5 rounded-xl px-1.5 py-1.5 text-[14.5px] font-semibold tracking-[-0.01em] text-foreground">
+              <span className={cn('grid size-6 shrink-0 place-items-center rounded-md', GROUP_COLORS[group.label]?.tile)}>
+                <PixelGlyph name={group.label} className={cn('size-3.5', GROUP_COLORS[group.label]?.text)} />
+              </span>
+              <span className="flex-1 text-left">{group.label}</span>
+            </div>
+            <div className="sidebar-group-panel mt-0.5">
+              {/* The tools read as a tree: a hairline under the section mark */}
+              <div className="sidebar-tree flex flex-col gap-px">
+                {(topOnly ? group.ids.slice(0, topOnly) : group.ids).map((id) => (
+                  <SideLink key={id} href={pageById(id).path} active={id === current} Icon={TOOL_ICONS[id]} iconClass={GROUP_COLORS[group.label]?.text}>
+                    {pageById(id).name}
+                  </SideLink>
+                ))}
+              </div>
+            </div>
+          </div>
+        ))}
+        </div>
+        <div className="mt-2 flex flex-col gap-0.5 border-t pt-2">
+          <SideLink href={pageById('tic-tac-toe').path} Icon={Gamepad2}>
+            Play tic tac toe
           </SideLink>
           <SideLink href={`${REPO_URL}/issues`} external Icon={Lightbulb}>
             Suggest a tool
@@ -483,7 +476,6 @@ export function Sidebar({
     </aside>
   );
 }
-
 
 /**
  * App-style layout for a tool: sidebar on the left; on the right a compact
@@ -498,8 +490,11 @@ export default function ToolShell({
   actions,
   tool,
   children,
+  narrow,
 }: {
   current: ToolPageId;
+  /** A reading page (a guide): a single centred column instead of the tool's wider one. */
+  narrow?: boolean;
   title: string;
   description: React.ReactNode;
   /** A second line under the description: what the page can be edited with. */
@@ -510,23 +505,63 @@ export default function ToolShell({
   /** Content below the tool. */
   children?: React.ReactNode;
 }) {
+  const group = groupOf(current);
+  const sectionHref = sectionPathFor(group);
+  const Icon = TOOL_ICONS[current];
   return (
     <div className="page-wide tool-shell">
       <Sidebar current={current} />
-      <main id="top" className="min-w-0 pt-6 lg:pl-8">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <main id="top" className="min-w-0 pt-5 lg:pl-8">
+        {/* Centred in the space beside the sidebar, so a wide screen doesn't leave it hugging the left */}
+        <div className={narrow ? 'shell-body shell-body-narrow' : 'shell-body'}>
+        <nav aria-label="Breadcrumb" className="mb-4 font-mono text-[11.5px] tracking-[0.04em] text-muted-foreground">
+          <ol className="flex flex-wrap items-center gap-1.5">
+            <li>
+              <a href="/" className="hover:text-foreground">
+                Home
+              </a>
+            </li>
+            {group && (
+              <li className="flex items-center gap-1.5">
+                <span aria-hidden="true">/</span>
+                {sectionHref ? (
+                  <a href={sectionHref} className="hover:text-foreground">
+                    {group}
+                  </a>
+                ) : (
+                  <span>{group}</span>
+                )}
+              </li>
+            )}
+            <li className="flex min-w-0 items-center gap-1.5">
+              <span aria-hidden="true">/</span>
+              <span aria-current="page" className="truncate text-foreground/70">
+                {pageById(current).name}
+              </span>
+            </li>
+          </ol>
+        </nav>
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           {/* Static text, shown in Clarity recordings; the tool below stays masked (src/lib/clarity.ts) */}
-          <div className="min-w-0" data-clarity-unmask="True">
-            <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.025em]">{title}</h1>
-            <p className="mt-1 max-w-[80ch] text-[14.5px] text-muted-foreground">{description}</p>
-            {editing && <p className="mt-1 max-w-[80ch] text-[14px] text-muted-foreground">{editing}</p>}
+          <div className="flex min-w-0 items-start gap-4" data-clarity-unmask="True">
+            {Icon && group && (
+              <span className={cn('mt-0.5 hidden size-12 shrink-0 place-items-center rounded-2xl sm:grid', GROUP_COLORS[group]?.tile)} aria-hidden="true">
+                <Icon className={cn('size-[22px]', GROUP_COLORS[group]?.text)} />
+              </span>
+            )}
+            <div className="min-w-0">
+              <h1 className="text-[26px] leading-tight font-bold tracking-[-0.035em] sm:text-[30px]">{title}</h1>
+              <p className="mt-1.5 max-w-[80ch] text-[15px] text-muted-foreground">{description}</p>
+              {editing && <p className="mt-1 max-w-[80ch] text-[14px] text-muted-foreground">{editing}</p>}
+            </div>
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
         <section id="tool" aria-label={title}>
           {tool}
         </section>
-        {children && <div data-clarity-unmask="True">{children}</div>}
+        </div>
+        {children && <div className="shell-body" data-clarity-unmask="True">{children}</div>}
       </main>
     </div>
   );
@@ -551,23 +586,27 @@ export function ToolGuide({
   sources?: { title: string; url: string; about: string }[];
 }) {
   return (
-    <>
+    <div className="mt-14 flex flex-col gap-12">
       {example && (
-        <section id="example" className="mt-12 border-t pt-10" aria-labelledby="example-heading">
-          <h2 id="example-heading" className="text-[18px] font-semibold tracking-[-0.015em]">
+        <section id="example" aria-labelledby="example-heading">
+          <p className="kicker">Example</p>
+          <h2 id="example-heading" className="mt-2 text-[22px] font-bold tracking-[-0.03em]">
             Worked example
           </h2>
-          <p className="mt-2 max-w-[80ch] text-[14.5px] text-muted-foreground">{example.intro}</p>
-          <div className="mt-4 grid gap-3 md:grid-cols-2">
+          <p className="mt-2 max-w-[80ch] text-[15px] text-muted-foreground">{example.intro}</p>
+          <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
             {(
               [
                 [example.inputLabel, example.input],
                 [example.outputLabel, example.output],
               ] as const
-            ).map(([label, text]) => (
-              <figure key={label} className="min-w-0 overflow-hidden rounded-xl border bg-card">
-                <figcaption className="border-b px-3 py-2 font-mono text-[11.5px] text-muted-foreground">{label}</figcaption>
-                <pre className="overflow-x-auto px-3 py-2.5 font-mono text-[12.5px] leading-relaxed whitespace-pre-wrap">{text}</pre>
+            ).map(([label, text], i) => (
+              <figure key={label} className="surface min-w-0 overflow-hidden">
+                <figcaption className="flex items-center gap-2 border-b bg-[var(--bg-subtle)] px-4 py-2.5 font-mono text-[11.5px] text-muted-foreground">
+                  <span className={cn('size-2', i === 0 ? 'bg-[var(--line-strong)]' : 'bg-[var(--sky)]')} aria-hidden="true" />
+                  {label}
+                </figcaption>
+                <pre className="overflow-x-auto px-4 py-3 font-mono text-[12.5px] leading-relaxed whitespace-pre-wrap">{text}</pre>
               </figure>
             ))}
           </div>
@@ -575,55 +614,68 @@ export function ToolGuide({
         </section>
       )}
       {mistakes && (
-        <section id="mistakes" className="mt-12 border-t pt-10" aria-labelledby="mistakes-heading">
-          <h2 id="mistakes-heading" className="text-[18px] font-semibold tracking-[-0.015em]">
+        <section id="mistakes" aria-labelledby="mistakes-heading">
+          <p className="kicker">Watch out</p>
+          <h2 id="mistakes-heading" className="mt-2 text-[22px] font-bold tracking-[-0.03em]">
             Common mistakes
           </h2>
-          <ul className="mt-4 grid gap-3 md:grid-cols-2">
+          {/* A ruled list, not boxes: a small cross, the mistake, then why it bites */}
+          <ul className="mistakes mt-5">
             {mistakes.map((m) => (
-              <li key={m.title} className="rounded-xl border p-4">
-                <h3 className="text-[14.5px] font-semibold">{m.title}</h3>
-                <p className="mt-1 text-[14px] text-muted-foreground">{m.body}</p>
+              <li key={m.title} className="mistake">
+                <span className="mistake-mark" aria-hidden="true">
+                  <X className="size-3" strokeWidth={2.5} />
+                </span>
+                <div className="min-w-0">
+                  <h3 className="text-[15px] font-semibold tracking-[-0.01em]">{m.title}</h3>
+                  <p className="mt-1 max-w-[80ch] text-[14px] leading-relaxed text-muted-foreground">{m.body}</p>
+                </div>
               </li>
             ))}
           </ul>
         </section>
       )}
-    <section id="how" className="mt-12 grid items-start gap-x-12 gap-y-10 border-t pt-10 md:grid-cols-2">
-      <div>
-        <h2 className="text-[18px] font-semibold tracking-[-0.015em]">{stepsTitle}</h2>
-        <ol className="mt-4 space-y-4">
-          {steps.map((step, i) => (
-            <li key={step.title} className="flex gap-3">
-              <span className="grid size-6 shrink-0 place-items-center rounded-full border font-mono text-xs">{i + 1}</span>
-              <div>
-                <h3 className="text-[14.5px] font-semibold">{step.title}</h3>
-                <p className="mt-0.5 text-[14px] text-muted-foreground">{step.body}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </div>
-      <div>
-        <h2 className="text-[18px] font-semibold tracking-[-0.015em]">Questions</h2>
-        {/* Closed until asked for: the answers are here for whoever wants them, but
-            they don't push the page down for everyone who just came to use the tool. */}
-        <div className="mt-4 divide-y border-t border-b">
-          {faq.map(({ q, a }) => (
-            <details key={q} className="group">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3 text-[14.5px] font-semibold marker:content-none hover:text-foreground/80 [&::-webkit-details-marker]:hidden">
-                {q}
-                <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
-              </summary>
-              <p className="mt-1 max-w-[80ch] pb-3 text-[14px] text-muted-foreground">{a}</p>
-            </details>
-          ))}
+      <section id="how" className="grid grid-cols-1 items-start gap-x-10 gap-y-12 lg:grid-cols-2">
+        <div>
+          <p className="kicker">Steps</p>
+          <h2 className="mt-2 text-[22px] font-bold tracking-[-0.03em]">{stepsTitle}</h2>
+          {/* Ruled like the mistakes above: a mono number, the step, a line under each */}
+          <ol className="ruled mt-5">
+            {steps.map((step, i) => (
+              <li key={step.title} className="flex gap-4 py-4">
+                <span className="w-7 shrink-0 pt-px font-mono text-[13px] font-semibold text-[var(--sky-ink)]">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <div>
+                  <h3 className="text-[15px] font-semibold">{step.title}</h3>
+                  <p className="mt-0.5 text-[14px] leading-relaxed text-muted-foreground">{step.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </div>
-      </div>
-    </section>
+        <div>
+          <p className="kicker">FAQ</p>
+          <h2 className="mt-2 text-[22px] font-bold tracking-[-0.03em]">Questions</h2>
+          {/* Closed until asked for: the answers are here for whoever wants them, but
+              they don't push the page down for everyone who just came to use the tool. */}
+          <div className="ruled mt-5">
+            {faq.map(({ q, a }) => (
+              <details key={q} className="group">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-4 text-[15px] font-semibold transition-colors marker:content-none hover:text-[var(--sky-ink)] [&::-webkit-details-marker]:hidden">
+                  {q}
+                  <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <p className="max-w-[80ch] pb-4 text-[14px] leading-relaxed text-muted-foreground">{a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
       {sources && sources.length > 0 && (
-        <section id="sources" className="mt-10 border-t pt-8" aria-labelledby="sources-heading">
-          <h2 id="sources-heading" className="text-[15px] font-semibold">
+        <section id="sources" aria-labelledby="sources-heading">
+          <p className="kicker">References</p>
+          <h2 id="sources-heading" className="mt-2 text-[18px] font-bold tracking-[-0.02em]">
             Sources
           </h2>
           <p className="mt-1 max-w-[80ch] text-[14px] text-muted-foreground">The standards and references the tool and the answers above are based on.</p>
@@ -640,23 +692,36 @@ export function ToolGuide({
         </section>
       )}
       {related && related.length > 0 && (
-        <nav className="mt-10 border-t pt-8" aria-label="Related tools">
-          <h2 className="text-[15px] font-semibold">Related tools</h2>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {related.map((id) => {
-              const Icon = TOOL_ICONS[id as ToolPageId];
-              return (
-                <li key={id}>
-                  <a href={pageById(id).path} className="inline-flex h-9 items-center gap-2 rounded-lg border bg-card px-3 text-[14px] transition-colors hover:border-foreground/25">
-                    {Icon && <Icon className={cn('size-4', GROUP_COLORS[groupOf(id) ?? 'Guides']?.text)} aria-hidden="true" />}
-                    {pageById(id).name}
-                  </a>
-                </li>
-              );
-            })}
+        <nav aria-label="Related tools">
+          <p className="kicker">Next</p>
+          <h2 className="mt-2 text-[22px] font-bold tracking-[-0.03em]">Related tools</h2>
+          <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {related.map((id) => (
+              <li key={id} className="flex">
+                <RelatedCard id={id} />
+              </li>
+            ))}
           </ul>
         </nav>
       )}
-    </>
+    </div>
+  );
+}
+
+/** A related page as a small card: icon, name, one line. */
+function RelatedCard({ id }: { id: PageId }) {
+  const page = pageById(id);
+  const group = groupOf(id) ?? 'Guides';
+  const Icon = TOOL_ICONS[id as ToolPageId];
+  return (
+    <a href={page.path} className="surface lift group flex w-full min-w-0 items-start gap-3 p-4">
+      <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl', GROUP_COLORS[group]?.tile)}>
+        {Icon && <Icon className={cn('size-[18px]', GROUP_COLORS[group]?.text)} aria-hidden="true" />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[15px] font-semibold tracking-[-0.01em]">{page.name}</span>
+        <span className="mt-0.5 line-clamp-2 block text-[13.5px] leading-[1.45] text-muted-foreground">{page.blurb}</span>
+      </span>
+    </a>
   );
 }

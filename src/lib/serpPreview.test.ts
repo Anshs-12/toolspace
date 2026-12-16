@@ -22,6 +22,13 @@ describe('wrapLines', () => {
     expect(r.lines[0].length * 10).toBeLessThanOrEqual(100);
   });
   it('handles empty text', () => expect(wrapLines('  ', 100, 2, 20, m)).toEqual({ lines: [], truncated: false }));
+  it('cuts a very long unbroken string with a handful of measurements, not one per character', () => {
+    let calls = 0;
+    const counting: Measure = (t, px) => (calls++, m(t, px));
+    const r = wrapLines('x'.repeat(100_000), 100, 1, 20, counting);
+    expect(r.lines).toEqual(['xxxxxxxxx\u2026']);
+    expect(calls).toBeLessThan(40);
+  });
 });
 
 describe('urlTrail', () => {

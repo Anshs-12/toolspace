@@ -625,8 +625,8 @@ const App: React.FC<{ variant: Variant }> = ({ variant }) => {
             <Paywall />
           </>
         )}
+        <Footer current={isJson ? 'json-diff' : 'diff-checker'} />
       </ToolShell>
-      <Footer current={isJson ? 'json-diff' : 'diff-checker'} />
 
       {printing && result && printModel && (
         <div className="print-only">

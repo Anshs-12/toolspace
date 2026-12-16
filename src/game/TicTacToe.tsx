@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Moon, Sun } from 'lucide-react';
+import { LogoMark } from '@/components/Icons';
+import { useTheme } from '@/lib/theme';
 import { PRESENCE_PATH, SOCKET_PATH, type Command, type Mark, type Update } from './protocol';
 import { activeLabel, showsBadge, timeoutLabel } from './labels';
 
@@ -115,6 +118,19 @@ export default function TicTacToe() {
   // Stop while searching, Leave match during a round, Play again after one: with
   // none of those there is nothing for the left button to do, so it is not drawn.
   const showLeft = searching || playing || !!match?.winner;
+  const { resolved, setChoice } = useTheme();
+
+  // This tab's wins, losses and draws: counted when a round's result appears, kept only in memory
+  const [tally, setTally] = useState({ wins: 0, losses: 0, draws: 0 });
+  const lastWinner = useRef<Mark | 'draw' | null>(null);
+  const winner = match?.winner ?? null;
+  useEffect(() => {
+    const before = lastWinner.current;
+    lastWinner.current = winner;
+    if (!winner || before || !match) return;
+    setTally((t) => winner === 'draw' ? { ...t, draws: t.draws + 1 } : winner === match.mark ? { ...t, wins: t.wins + 1 } : { ...t, losses: t.losses + 1 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [winner]);
 
   function send(command: Command) {
     if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify(command));
@@ -189,48 +205,81 @@ export default function TicTacToe() {
     : 'Play a random stranger.';
 
   return <>
-    <header className="game-header"><a href="/" aria-label="Back to toolspace"><img width="22" height="22" src="/icon.svg" alt="" />toolspace</a></header>
-    <main className="game">
-      <h1>Tic tac toe</h1>
-      <ActivePlayers />
-      <p className="tagline">Strangers from around the world. No names. No chat.</p>
-      <div className="game-status" aria-live="polite" aria-atomic="true">
-        {match && (match.opponentIsBot
-          ? <span className="connection"><span>Practice partner</span></span>
-          : <span className="connection"><Flag country={match.opponent} /> <span>Connected</span></span>)}
-        <span><strong>{status}</strong>{match && !match.winner && <span className="own-mark"> You’re {match.mark}.</span>}</span>
-        {playing && secondsLeft !== null && (
-          <span className="game-clock" data-low={secondsLeft <= 10 ? 'true' : undefined} aria-live="off"
-            title="Time left for this move. When it runs out, the other player wins on time.">
-            {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, '0')} to move
-          </span>
-        )}
-      </div>
-      <div className="board" role="group" aria-label="Tic tac toe board">
-        {Array.from({ length: 9 }, (_, i) => {
-          const mark = match?.board[i];
-          return <button key={i} type="button" className={`cell${match?.line.includes(i) ? ' winning' : ''}`} disabled={!canMove || !!mark}
-            aria-label={`Square ${i + 1}${mark ? `: ${mark}` : ': empty'}`}
-            onClick={() => match && send({ type: 'move', cell: i, round: match.round, revision: match.revision })}>
-            {mark && <Symbol mark={mark} />}
-          </button>;
-        })}
-      </div>
-      <div className={`actions${showLeft ? '' : ' actions-single'}`}>
-        {showLeft && (
-          <button type="button" className="again" disabled={!searching && !playing && (!match?.winner || match.wantsAgain)}
-            onClick={() => searching || playing ? stop() : match && send({ type: 'again', round: match.round })}>
-            {searching ? 'Stop' : playing ? 'Leave match' : match?.wantsAgain ? 'Waiting for them…' : 'Play again'}
-          </button>
-        )}
-        <button type="button" className="next" disabled={searching}
-          onClick={() => socketRef.current?.readyState === WebSocket.OPEN ? send({ type: 'next' }) : connect()}>
-          {searching ? 'Searching…' : match || screen.type === 'left' ? 'Next opponent' : 'Find a match'}
+    <header className="game-header">
+      <a href="/" className="game-brand" aria-label="Back to toolspace"><LogoMark size={26} /><span>toolspace</span></a>
+      <div className="game-header-end">
+        <a href="/" className="game-back"><ArrowLeft aria-hidden="true" />All tools</a>
+        <button type="button" className="game-theme" onClick={() => setChoice(resolved === 'dark' ? 'light' : 'dark')}
+          aria-label={resolved === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
+          {resolved === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
         </button>
       </div>
-      {match?.opponentIsBot
-        ? <p className="game-note" role="status">Nobody else is waiting, so you are playing the practice partner. It plays this round out; press Next opponent afterwards and you will be matched with a person if one is waiting.</p>
-        : (match?.opponentWantsAgain || !match) && <p className="game-note" role="status">{match ? 'Opponent wants a rematch.' : 'Only your country flag is shown to the other player.'}</p>}
+    </header>
+    <main className="game">
+      <div className="game-hero">
+        <div className="game-live"><ActivePlayers /></div>
+        <h1>Tic tac toe <span className="game-h1-marks" aria-hidden="true"><Symbol mark="X" /><Symbol mark="O" /></span></h1>
+        <p className="tagline">Play a stranger from anywhere in the world.<strong>No names. No chat. No sign-up.</strong></p>
+      </div>
+      <section className="game-card" aria-label="Game">
+        <div className="players">
+          <div className="player player-you" data-turn={playing && canMove ? 'true' : undefined}>
+            <span className="player-label">You</span>
+            <span className="player-mark">{match ? <Symbol mark={match.mark} /> : <span className="player-empty">?</span>}</span>
+          </div>
+          <div className="game-status" aria-live="polite" aria-atomic="true">
+            <strong>{status}</strong>
+            {match && !match.winner && <span className="own-mark">You’re {match.mark}.</span>}
+            {playing && secondsLeft !== null && (
+              <span className="game-clock" data-low={secondsLeft <= 10 ? 'true' : undefined} aria-live="off"
+                title="Time left for this move. When it runs out, the other player wins on time.">
+                {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, '0')} to move
+              </span>
+            )}
+          </div>
+          <div className="player player-them" data-turn={playing && !canMove ? 'true' : undefined}>
+            <span className="player-label">{match?.opponentIsBot ? 'Bot' : 'Them'}</span>
+            <span className="player-mark">
+              {match
+                ? (match.opponentIsBot ? <Symbol mark={match.mark === 'X' ? 'O' : 'X'} /> : <span className="connection"><Flag country={match.opponent} /></span>)
+                : <span className="player-empty">{searching ? <span className="player-search" /> : '?'}</span>}
+            </span>
+          </div>
+        </div>
+        <div className="board" role="group" aria-label="Tic tac toe board" data-searching={searching ? 'true' : undefined}>
+          {Array.from({ length: 9 }, (_, i) => {
+            const mark = match?.board[i];
+            return <button key={i} type="button" className={`cell${match?.line.includes(i) ? ' winning' : ''}`} disabled={!canMove || !!mark}
+              data-hint={canMove && !mark ? match?.mark.toLowerCase() : undefined}
+              aria-label={`Square ${i + 1}${mark ? `: ${mark}` : ': empty'}`}
+              onClick={() => match && send({ type: 'move', cell: i, round: match.round, revision: match.revision })}>
+              {mark && <Symbol mark={mark} />}
+            </button>;
+          })}
+        </div>
+        <div className={`actions${showLeft ? '' : ' actions-single'}`}>
+          {showLeft && (
+            <button type="button" className="again" disabled={!searching && !playing && (!match?.winner || match.wantsAgain)}
+              onClick={() => searching || playing ? stop() : match && send({ type: 'again', round: match.round })}>
+              {searching ? 'Stop' : playing ? 'Leave match' : match?.wantsAgain ? 'Waiting for them…' : 'Play again'}
+            </button>
+          )}
+          <button type="button" className="next" disabled={searching}
+            onClick={() => socketRef.current?.readyState === WebSocket.OPEN ? send({ type: 'next' }) : connect()}>
+            {searching ? 'Searching…' : match || screen.type === 'left' ? 'Next opponent' : 'Find a match'}
+          </button>
+        </div>
+        {match?.opponentIsBot
+          ? <p className="game-note" role="status">Nobody else is waiting, so you are playing the practice partner. It plays this round out; press Next opponent afterwards and you will be matched with a person if one is waiting.</p>
+          : (match?.opponentWantsAgain || !match) && <p className="game-note" role="status">{match ? 'Opponent wants a rematch.' : 'Only your country flag is shown to the other player.'}</p>}
+      </section>
+      {tally.wins + tally.losses + tally.draws > 0 && (
+        <dl className="tally" aria-label="Your results in this tab">
+          <div><dt>Wins</dt><dd>{tally.wins}</dd></div>
+          <div><dt>Losses</dt><dd>{tally.losses}</dd></div>
+          <div><dt>Draws</dt><dd>{tally.draws}</dd></div>
+        </dl>
+      )}
       <noscript>Turn on JavaScript to play.</noscript>
     </main>
   </>;

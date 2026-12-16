@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Download, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { pdfPageTotal } from '@/lib/pdfRender';
+import { pdfErrorMessage } from '@/lib/pdfError';
 import { annotatePdf, annotatedName } from '@/lib/pdfAnnotate';
 import { Button } from '@/components/ui/button';
 import { IconButton, StatusLine, downloadFile } from './shared';
@@ -62,7 +63,7 @@ export default function AnnotatePdfTool() {
       });
       downloadFile(new Blob([out as unknown as BlobPart], { type: 'application/pdf' }), annotatedName(file.name), 'application/pdf');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The text could not be added');
+      setError(pdfErrorMessage(e, 'The text could not be added'));
     }
     setBusy(false);
   };

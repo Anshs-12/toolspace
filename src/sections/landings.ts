@@ -117,3 +117,10 @@ export type SectionPageId = keyof typeof SECTION_LANDINGS;
 export function isSectionPage(id: string): id is SectionPageId {
   return id in SECTION_LANDINGS;
 }
+
+/** The section page for a sidebar group, when the group has one. */
+export function sectionPathFor(group: string | undefined): string | undefined {
+  if (!group) return undefined;
+  const entry = (Object.entries(SECTION_LANDINGS) as [SectionPageId, { group: string }][]).find(([, v]) => v.group === group);
+  return entry ? `/${entry[0]}/` : undefined;
+}

@@ -6,7 +6,7 @@ import { htmlToMarkdown } from './html';
 import { codeBlock, link } from './format';
 import { listMarkdownRoutes, MARKDOWN_SKIP, RENDERERS, renderMarkdown } from './registry';
 import { TOOLS } from '@/mcp/tools';
-import { aiTxt, LLMS_FULL_LIMIT, llmsFullTxt, llmsTxt, robotsTxt, siteFiles } from './siteFiles';
+import { aiTxt, LLMS_FULL_LIMIT, llmsFullTxt, llmsTxt, mcpTxt, robotsTxt, siteFiles } from './siteFiles';
 
 const TODAY = '2026-10-26';
 
@@ -158,6 +158,17 @@ describe('site files for agents', () => {
     for (const p of PAGES) expect(full, p.id).toContain(`<!-- source: ${SITE_URL}${p.path} -->\n# `);
     expect(full.length).toBeLessThan(LLMS_FULL_LIMIT);
     expect(full).toContain('## MCP endpoint');
+  });
+
+  it('mcp.txt names the endpoint and every tool with its arguments', () => {
+    const txt = mcpTxt(TODAY);
+    expect(txt).toContain('https://toolspace.tech/mcp');
+    for (const t of TOOLS) expect(txt).toContain(`- ${t.name}: ${t.title}`);
+    expect(txt).toContain('- text (string; required)');
+    expect(siteFiles(TODAY)['mcp.txt']).toBe(txt);
+    expect(llmsTxt()).toContain('/mcp.txt');
+    expect(aiTxt(TODAY)).toContain('/mcp.txt');
+    expect(robotsTxt()).toContain('/mcp.txt');
   });
 
   it('ai.txt and robots.txt agree with llms.txt', () => {

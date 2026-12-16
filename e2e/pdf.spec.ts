@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
-import { PDFArray, PDFDocument, PDFRawStream } from 'pdf-lib';
+import { PDFArray, PDFDocument, PDFRawStream, StandardFonts } from 'pdf-lib';
 import { trackErrors, trackOutgoing } from './helpers';
 import { readPdfInfo } from '../src/lib/pdfInfo';
 
@@ -35,9 +35,9 @@ async function drawnLabels(bytes: Uint8Array): Promise<string[]> {
  * `format` decides whether they arrive as a JPEG (which can go into the PDF as
  * it is) or as a PNG (which has to be stored as pixels).
  */
-async function addPictures(page: Page, count: number, format: 'jpeg' | 'png') {
+async function addPictures(page: Page, count: number, format: 'jpeg' | 'png', input?: string) {
   await page.evaluate(
-    async ({ count, format }) => {
+    async ({ count, format, input: label }) => {
       const files: File[] = [];
       for (let i = 0; i < count; i++) {
         const canvas = document.createElement('canvas');
@@ -52,77 +52,501 @@ async function addPictures(page: Page, count: number, format: 'jpeg' | 'png') {
         const blob: Blob = await new Promise((resolve) => canvas.toBlob((b) => resolve(b!), format === 'jpeg' ? 'image/jpeg' : 'image/png', 0.9));
         files.push(new File([blob], `picture-${i + 1}.${format === 'jpeg' ? 'jpg' : 'png'}`, { type: blob.type }));
       }
-      const input = document.querySelector('input[type=file]') as HTMLInputElement;
+      const input = document.querySelector(label ? `input[aria-label="${label}"]` : 'input[type=file]') as HTMLInputElement;
       const transfer = new DataTransfer();
       for (const file of files) transfer.items.add(file);
       input.files = transfer.files;
       input.dispatchEvent(new Event('change', { bubbles: true }));
     },
-    { count, format },
+    { count, format, input },
   );
 }
 
-async function downloadPdf(page: Page): Promise<Buffer> {
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download PDF' }).click()]);
-  const path = await download.path();
-  expect(path).toBeTruthy();
-  return readFileSync(path!);
+/** Saves the document as it stands in the workspace. */
+async function downloadPdf(page: Page): Promise<{ name: string; bytes: Buffer }> {
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download PDF', exact: true }).click()]);
+  return { name: download.suggestedFilename(), bytes: readFileSync((await download.path())!) };
 }
 
-test('image to PDF turns pictures into one PDF, in the order they were added', async ({ page }) => {
+/*
+ * The PDF tool pages below all open the same workspace: a toolbar of operations, page
+ * thumbnails and a viewer, with the page's own tool already open. "Load example" opens
+ * a 3-page sample (pictures only, no text layer): a wide page, a tall one and a square
+ * one, so the pages can be told apart by their size.
+ */
+
+/** Opens the sample in the workspace and waits for its pages. */
+async function loadSample(page: Page) {
+  await page.getByRole('button', { name: 'Load example' }).click();
+  await expect(page.getByTestId('workspace-pages')).toHaveText('3 pages');
+}
+
+/** A page thumbnail, by its 1-based place in the document. */
+function thumb(page: Page, n: number) {
+  return page.locator('[aria-label="Pages"]').getByRole('button', { name: new RegExp(`^Page ${n}(,|$)`) });
+}
+
+/** Clicks a button and reads the file it downloads. */
+async function saveFrom(page: Page, name: string | RegExp): Promise<{ name: string; bytes: Buffer }> {
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name, exact: typeof name === 'string' }).click()]);
+  return { name: download.suggestedFilename(), bytes: readFileSync((await download.path())!) };
+}
+
+/** A small PDF made here, with pages of the sizes given and an optional line of text on each. */
+async function makePdf(sizes: [number, number][], text?: (n: number) => string): Promise<Buffer> {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  sizes.forEach((size, i) => {
+    const added = doc.addPage(size);
+    if (text) added.drawText(text(i + 1), { x: 40, y: size[1] - 80, size: 18, font });
+  });
+  return Buffer.from(await doc.save());
+}
+
+const sizesOf = async (bytes: Uint8Array) => (await PDFDocument.load(bytes)).getPages().map((p) => [Math.round(p.getWidth()), Math.round(p.getHeight())]);
+const anglesOf = async (bytes: Uint8Array) => (await PDFDocument.load(bytes)).getPages().map((p) => p.getRotation().angle % 360);
+const localOnly = (outgoing: string[]) => outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'));
+
+test('image to PDF turns pictures into one PDF, a page each, in the order they were added', async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto('/image-to-pdf/', { waitUntil: 'networkidle' });
   const outgoing = trackOutgoing(page);
 
   await addPictures(page, 2, 'jpeg');
-  await expect(page.getByTestId('pdf-page')).toHaveCount(2);
-  await expect(page.getByLabel('PDF', { exact: true })).toContainText('2 pages');
+  await expect(page.getByTestId('workspace-pages')).toHaveText('2 pages');
 
-  const bytes = await downloadPdf(page);
-  const text = bytes.toString('latin1');
-  expect(text.startsWith('%PDF-1.4')).toBe(true);
-  expect(text.match(/\/Type \/Page\b/g)).toHaveLength(2);
-  // A baseline JPEG goes in as a JPEG stream, with the picture's own size
-  expect(text.match(/\/Filter \/DCTDecode/g)).toHaveLength(2);
-  expect(text).toContain('/ColorSpace /DeviceRGB');
-  expect(text).toContain('/Count 2');
-  expect(text.trimEnd().endsWith('%%EOF')).toBe(true);
+  const { name, bytes } = await downloadPdf(page);
+  expect(name).toBe('pictures-edited.pdf');
+  // Each page is the picture's own size at 72 dpi, and a JPEG goes in as a JPEG
+  expect(await sizesOf(bytes)).toEqual([[400, 300], [520, 300]]);
+  expect(bytes.toString('latin1').match(/\/DCTDecode/g)).toHaveLength(2);
 
-  // Nothing left the browser
-  expect(outgoing).toEqual([]);
+  expect(localOnly(outgoing)).toEqual([]);
   expect(errors).toEqual([]);
 });
 
-test('image to PDF keeps a PNG as its exact pixels, and follows the page size', async ({ page }) => {
-  await page.goto('/image-to-pdf/', { waitUntil: 'networkidle' });
-  await addPictures(page, 1, 'png');
-  await expect(page.getByTestId('pdf-page')).toHaveCount(1);
-  await expect(page.getByTestId('pdf-page')).toContainText('pixels are stored');
-
-  const portrait = (await downloadPdf(page)).toString('latin1');
-  expect(portrait).toContain('/Filter /FlateDecode');
-  // The picture is wider than it is tall, so auto orientation turns the A4 sheet on its side
-  expect(portrait).toContain('/MediaBox [0 0 841.89 595.28]');
-
-  await page.getByRole('radio', { name: 'Letter' }).click();
-  await expect(page.getByLabel('PDF', { exact: true })).toContainText('1 page');
-  const letter = (await downloadPdf(page)).toString('latin1');
-  expect(letter).toContain('/MediaBox [0 0 792 612]');
-});
-
-test('image to PDF builds a PDF from the example pictures, and pages can be reordered', async ({ page }) => {
+test('image to PDF keeps a PNG as pixels, and the list can be reordered before building', async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto('/image-to-pdf/', { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: 'Load example' }).click();
-  await expect(page.getByTestId('pdf-page')).toHaveCount(2);
-  await expect(page.getByTestId('pdf-page').first()).toContainText('sunset.jpg');
 
-  await page.getByRole('button', { name: 'Move sunset.jpg down' }).click();
-  await expect(page.getByTestId('pdf-page').first()).toContainText('portrait.png');
+  await addPictures(page, 1, 'png');
+  await expect(page.getByTestId('workspace-pages')).toHaveText('1 page');
+  const png = await downloadPdf(page);
+  expect(await sizesOf(png.bytes)).toEqual([[400, 300]]);
+  expect(png.bytes.toString('latin1')).toContain('/FlateDecode');
+  expect(png.bytes.toString('latin1')).not.toContain('/DCTDecode');
 
-  const bytes = await downloadPdf(page);
-  expect(bytes.toString('latin1').match(/\/Type \/Page\b/g)).toHaveLength(2);
+  // The Add pictures row lists the pictures first, so the order can be changed
+  await addPictures(page, 2, 'jpeg', 'Add pictures to turn into pages');
+  await page.getByRole('button', { name: 'Move picture-1.jpg down' }).click();
+  await page.getByRole('button', { name: 'Make a PDF from 2 pictures' }).click();
+  await expect(page.getByTestId('workspace-pages')).toHaveText('2 pages');
+  expect(await sizesOf((await downloadPdf(page)).bytes)).toEqual([[520, 300], [400, 300]]);
   expect(errors).toEqual([]);
+});
+
+test('image to PDF says so when a picture cannot be read', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/image-to-pdf/', { waitUntil: 'networkidle' });
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
+  await expect(page.getByRole('alert')).toContainText('couldn’t be read as an image');
+  await expect(page.getByText('Open a PDF to work on it here')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('merge PDF adds files after the open one, in the order listed', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/merge-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+  await loadSample(page);
+
+  await page.getByLabel('Add PDFs and merge').setInputFiles([
+    { name: 'second.pdf', mimeType: 'application/pdf', buffer: await makePdf([[300, 300], [300, 300]]) },
+    { name: 'third.pdf', mimeType: 'application/pdf', buffer: await makePdf([[200, 400]]) },
+  ]);
+  await page.getByRole('button', { name: 'Move third.pdf up' }).click();
+  await page.getByRole('button', { name: 'Merge 3 files' }).click();
+  await expect(page.getByTestId('workspace-pages')).toHaveText('6 pages');
+
+  const { bytes } = await downloadPdf(page);
+  expect(await sizesOf(bytes)).toEqual([[842, 595], [595, 842], [595, 842], [200, 400], [300, 300], [300, 300]]);
+
+  expect(localOnly(outgoing)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('split PDF cuts the document where a page is clicked, and each part keeps what is on it', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/split-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+  await loadSample(page);
+  await expect(page.getByText('Click the page the first part should end on')).toBeVisible();
+
+  await thumb(page, 1).click();
+  await expect(page.getByRole('button', { name: /^Part \d/ })).toHaveText(['Part 1: pages 1-1', 'Part 2: pages 2-3']);
+  const first = await saveFrom(page, 'Part 1: pages 1-1');
+  expect(first.name).toBe('sample-part-1.pdf');
+  expect(await sizesOf(first.bytes)).toEqual([[842, 595]]);
+
+  // A watermark set in the workspace goes into the parts too
+  await page.getByRole('button', { name: 'Watermark', exact: true }).click();
+  await page.getByLabel('Watermark text').fill('COPY');
+  const second = await saveFrom(page, 'Part 2: pages 2-3');
+  expect(await sizesOf(second.bytes)).toEqual([[595, 842], [595, 842]]);
+  expect(await drawnLabels(second.bytes)).toEqual(['COPY', 'COPY']);
+
+  // Clicking the same page again takes the split away
+  await thumb(page, 1).click();
+  await expect(page.getByRole('button', { name: /^Part \d/ })).toHaveText(['Part 1: pages 1-3']);
+
+  expect(localOnly(outgoing)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('extract pages saves only the pages picked, in document order', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/extract-pages/', { waitUntil: 'networkidle' });
+  await loadSample(page);
+  await expect(page.getByText('Click the pages you want to keep, then Extract pages')).toBeVisible();
+
+  await thumb(page, 3).click();
+  await thumb(page, 1).click({ modifiers: ['ControlOrMeta'] });
+  await expect(page.getByText('2 pages picked')).toBeVisible();
+  const { name, bytes } = await saveFrom(page, 'Extract pages');
+  expect(name).toBe('sample-pages-1-3.pdf');
+  expect(await sizesOf(bytes)).toEqual([[842, 595], [595, 842]]);
+  expect(errors).toEqual([]);
+});
+
+test('organize PDF moves, deletes and undoes, then saves the pages in the new order', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/organize-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+  await loadSample(page);
+
+  await thumb(page, 1).click();
+  await page.getByRole('button', { name: 'Move later' }).click();
+  await expect(thumb(page, 2)).toHaveAttribute('aria-pressed', 'true');
+  expect(await sizesOf((await downloadPdf(page)).bytes)).toEqual([[595, 842], [842, 595], [595, 842]]);
+
+  await page.getByRole('button', { name: 'Delete pages' }).click();
+  await expect(page.getByTestId('workspace-pages')).toHaveText('2 pages');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByTestId('workspace-pages')).toHaveText('3 pages');
+
+  expect(localOnly(outgoing)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('rotate PDF turns every page, or only the pages selected', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/rotate-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+  await loadSample(page);
+
+  await page.getByRole('button', { name: 'Turn right' }).click();
+  const all = await downloadPdf(page);
+  expect(all.name).toBe('sample-edited.pdf');
+  expect(await anglesOf(all.bytes)).toEqual([90, 90, 90]);
+
+  await thumb(page, 2).click();
+  await page.getByRole('button', { name: 'Turn left' }).click();
+  expect(await anglesOf((await downloadPdf(page)).bytes)).toEqual([90, 0, 90]);
+
+  expect(localOnly(outgoing)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('turn individual pages leaves the other pages alone', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/rotate-pages/', { waitUntil: 'networkidle' });
+  await loadSample(page);
+  await thumb(page, 2).click();
+  await page.getByRole('button', { name: 'Turn right' }).click();
+  await page.getByRole('button', { name: 'Turn right' }).click();
+  expect(await anglesOf((await downloadPdf(page)).bytes)).toEqual([0, 180, 0]);
+  expect(errors).toEqual([]);
+});
+
+test('delete PDF pages removes the pages selected, and never all of them', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/delete-pdf-pages/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+  await loadSample(page);
+
+  await page.getByRole('button', { name: 'Delete pages' }).click();
+  await expect(page.getByText('Pick the pages to delete first')).toBeVisible();
+
+  await thumb(page, 1).click();
+  await thumb(page, 3).click({ modifiers: ['Shift'] });
+  await page.getByRole('button', { name: 'Delete pages' }).click();
+  await expect(page.getByText('That would leave no pages')).toBeVisible();
+  await expect(page.getByTestId('workspace-pages')).toHaveText('3 pages');
+
+  await thumb(page, 2).click();
+  await page.getByRole('button', { name: 'Delete pages' }).click();
+  await expect(page.getByTestId('workspace-pages')).toHaveText('2 pages');
+  expect(await sizesOf((await downloadPdf(page)).bytes)).toEqual([[842, 595], [595, 842]]);
+
+  expect(localOnly(outgoing)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('a file that is not a PDF gets a message, not a broken page', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/rotate-pdf/', { waitUntil: 'networkidle' });
+  const input = page.locator('input[type=file]').first();
+  for (const file of [
+    { name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('this is not a pdf at all') },
+    { name: 'empty.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(0) },
+    { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') },
+  ]) {
+    await input.setInputFiles(file);
+    await expect(page.getByRole('alert')).toHaveText('That file is password-protected or not a PDF');
+  }
+  await expect(page.getByText('Open a PDF to work on it here')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('PDF to image draws each page as a picture, and nothing leaves the browser', async ({ page }) => {
+  const errors = trackErrors(page);
+  const requests: string[] = [];
+  page.on('request', (r) => requests.push(`${r.method()} ${new URL(r.url()).pathname}`));
+  await page.goto('/pdf-to-image/', { waitUntil: 'networkidle' });
+  await loadSample(page);
+
+  await page.getByRole('button', { name: 'Draw the pages' }).click();
+  await expect(page.getByRole('button', { name: /^sample-page-\d\.png$/ })).toHaveCount(3, { timeout: 30_000 });
+  const { name, bytes } = await saveFrom(page, 'sample-page-1.png');
+  expect(name).toBe('sample-page-1.png');
+  expect(bytes.subarray(1, 4).toString('latin1')).toBe('PNG');
+  // the wide A4 page at the default 150 dpi
+  expect(bytes.readUInt32BE(16)).toBe(1754);
+  expect(bytes.readUInt32BE(20)).toBe(1240);
+
+  await page.getByLabel('Image format').selectOption('jpeg');
+  await page.getByRole('button', { name: 'Draw the pages' }).click();
+  const jpeg = await saveFrom(page, 'sample-page-2.jpg');
+  expect(jpeg.bytes[0]).toBe(0xff);
+  expect(jpeg.bytes[1]).toBe(0xd8);
+
+  expect(requests.filter((r) => !r.startsWith('GET '))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('add page numbers stamps a number into each page, from the number chosen', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/add-page-numbers/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+  await loadSample(page);
+
+  // On this page the numbers are on from the start
+  await expect(page.getByLabel('Number the pages')).toBeChecked();
+  expect(await drawnLabels((await downloadPdf(page)).bytes)).toEqual(['1', '2', '3']);
+
+  await page.getByLabel('First page number').fill('5');
+  expect(await drawnLabels((await downloadPdf(page)).bytes)).toEqual(['5', '6', '7']);
+
+  await page.getByLabel('Number the pages').uncheck();
+  expect(await drawnLabels((await downloadPdf(page)).bytes)).toEqual(['', '', '']);
+
+  expect(localOnly(outgoing)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('watermark PDF draws the words into every page, and says so when the font cannot write them', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/watermark-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+  await loadSample(page);
+
+  await expect(page.getByLabel('Watermark the pages')).toBeChecked();
+  expect(await drawnLabels((await downloadPdf(page)).bytes)).toEqual(['DRAFT', 'DRAFT', 'DRAFT']);
+
+  await page.getByLabel('Watermark text').fill('CONFIDENTIAL');
+  expect(await drawnLabels((await downloadPdf(page)).bytes)).toEqual(Array(3).fill('CONFIDENTIAL'));
+
+  await page.getByLabel('Watermark text').fill('机密');
+  await page.getByRole('button', { name: 'Download PDF', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('The PDF font cannot write "机"');
+
+  expect(localOnly(outgoing)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('header and footer fills in the page numbers and writes them onto every page', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/header-footer-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+  await loadSample(page);
+
+  await page.getByLabel('Header text').fill('Quarterly report');
+  await page.getByLabel('Footer text').fill('Page {page} of {pages}');
+  await expect(page.getByLabel('Header and footer', { exact: true })).toBeChecked();
+  const { bytes } = await downloadPdf(page);
+  expect(await drawnLabels(bytes)).toEqual(['Quarterly reportPage 1 of 3', 'Quarterly reportPage 2 of 3', 'Quarterly reportPage 3 of 3']);
+
+  expect(localOnly(outgoing)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('crop PDF takes the same margin off every page, as a crop box', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/crop-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+  await loadSample(page);
+
+  for (const side of ['top', 'right', 'bottom', 'left']) await page.getByLabel(`Crop ${side} in points`).fill('28');
+  const { name, bytes } = await saveFrom(page, 'Download cropped PDF');
+  expect(name).toBe('sample-cropped.pdf');
+  const doc = await PDFDocument.load(bytes);
+  expect(doc.getPageCount()).toBe(3);
+  for (const each of doc.getPages()) {
+    const size = each.getSize();
+    const box = each.getCropBox();
+    expect(box.width).toBeCloseTo(size.width - 56, 1);
+    expect(box.height).toBeCloseTo(size.height - 56, 1);
+  }
+
+  expect(localOnly(outgoing)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('resize PDF puts every page on the paper chosen, each its own way round', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/resize-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+  await loadSample(page);
+
+  await page.getByLabel('Paper size').selectOption('letter');
+  const { bytes } = await saveFrom(page, 'Download resized PDF');
+  expect(await sizesOf(bytes)).toEqual([[792, 612], [612, 792], [612, 792]]);
+
+  expect(localOnly(outgoing)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('PDF to text saves the words of every page, and says so when a scan has none', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/pdf-to-text/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  // The sample is pictures only, so there is no text to save
+  await loadSample(page);
+  await page.getByRole('button', { name: 'Download the text' }).click();
+  await expect(page.getByRole('alert')).toContainText('No text found on these pages');
+
+  await page.locator('input[type=file]').first().setInputFiles({
+    name: 'report.pdf',
+    mimeType: 'application/pdf',
+    buffer: await makePdf([[595, 842], [595, 842]], (n) => (n === 1 ? 'Quarterly report' : 'Page two')),
+  });
+  await expect(page.getByTestId('workspace-pages')).toHaveText('2 pages');
+  const { name, bytes } = await saveFrom(page, 'Download the text');
+  expect(name).toBe('report-text.txt');
+  expect(bytes.toString('utf8')).toBe('Quarterly report\n\nPage two\n\n');
+
+  expect(localOnly(outgoing)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('compress PDF redraws every page as a JPEG', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/compress-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+  await loadSample(page);
+
+  const { name, bytes } = await saveFrom(page, 'Download compressed PDF');
+  expect(name).toMatch(/^sample.*\.pdf$/);
+  expect((await PDFDocument.load(bytes)).getPageCount()).toBe(3);
+  expect(bytes.toString('latin1')).toContain('DCTDecode');
+
+  expect(localOnly(outgoing)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('grayscale PDF rebuilds the pages in grey', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/grayscale-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+  await loadSample(page);
+
+  const { name, bytes } = await saveFrom(page, 'Download greyscale PDF');
+  expect(name).toBe('sample-grey.pdf');
+  expect((await PDFDocument.load(bytes)).getPageCount()).toBe(3);
+  expect(bytes.toString('latin1')).toContain('DCTDecode');
+
+  expect(localOnly(outgoing)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('flatten PDF draws the answers into the page, and says so when there are no fields', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/flatten-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+
+  await loadSample(page);
+  await page.getByRole('button', { name: 'Download flattened PDF' }).click();
+  await expect(page.getByText('This PDF has no form fields, so there is nothing to flatten')).toBeVisible();
+
+  const form = await PDFDocument.create();
+  const sheet = form.addPage([400, 300]);
+  const field = form.getForm().createTextField('name');
+  field.setText('Ada');
+  field.addToPage(sheet, { x: 40, y: 200, width: 200, height: 24 });
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'form.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await form.save()) });
+  await expect(page.getByTestId('workspace-pages')).toHaveText('1 page');
+  const { name, bytes } = await saveFrom(page, 'Download flattened PDF');
+  expect(name).toBe('form-flat.pdf');
+  expect((await PDFDocument.load(bytes)).getForm().getFields()).toHaveLength(0);
+
+  expect(localOnly(outgoing)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('pages per sheet puts two or four pages on each sheet', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/n-up-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+  await loadSample(page);
+
+  const two = await saveFrom(page, 'Download 2-up PDF');
+  expect(two.name).toBe('sample-2up.pdf');
+  expect((await PDFDocument.load(two.bytes)).getPageCount()).toBe(2);
+
+  await page.getByLabel('Pages a sheet').selectOption('4');
+  const four = await saveFrom(page, 'Download 4-up PDF');
+  expect((await PDFDocument.load(four.bytes)).getPageCount()).toBe(1);
+
+  expect(localOnly(outgoing)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('extract images lists the JPEGs inside a PDF and saves one untouched', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/extract-images-pdf/', { waitUntil: 'networkidle' });
+  const outgoing = trackOutgoing(page);
+  await loadSample(page);
+
+  await page.getByRole('button', { name: 'Find the pictures' }).click();
+  await expect(page.getByRole('button', { name: /^sample-image-\d\.jpg/ })).toHaveCount(3);
+  await expect(page.getByRole('button', { name: /^sample-image-1\.jpg/ })).toContainText('600x400');
+  const { name, bytes } = await saveFrom(page, /^sample-image-1\.jpg/);
+  expect(name).toBe('sample-image-1.jpg');
+  expect(bytes[0]).toBe(0xff);
+  expect(bytes[1]).toBe(0xd8);
+
+  expect(localOnly(outgoing)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('the PDF toolbar scrolls inside itself and never widens the page', async ({ page }) => {
+  for (const width of [1280, 820, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/merge-pdf/', { waitUntil: 'networkidle' });
+    await loadSample(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `at ${width}px`).toBeLessThanOrEqual(width);
+  }
 });
 
 test('PDF page counter reads a PDF made in the browser', async ({ page }) => {
@@ -163,228 +587,6 @@ async function downloadMerged(page: Page): Promise<Buffer> {
   return readFileSync(path!);
 }
 
-test('merge PDF joins the files in the order they are listed', async ({ page }) => {
-  const errors = trackErrors(page);
-  await page.goto('/merge-pdf/', { waitUntil: 'networkidle' });
-  const outgoing = trackOutgoing(page);
-
-  await page.getByRole('button', { name: 'Load example' }).click();
-  await expect(page.getByTestId('merge-item')).toHaveCount(2);
-  await expect(page.getByTestId('merge-summary')).toContainText('2 files · 5 pages');
-
-  const first = await downloadMerged(page);
-  // pdf-lib writes compressed object streams, so the pages are read back with the reader
-  const merged = await readPdfInfo(new Uint8Array(first));
-  expect(merged.pageCount).toBe(5);
-  expect(merged.sizes.map((s) => Math.round(s.width)).sort()).toEqual([595, 842]);
-
-  // Moving a file changes the order but not the count
-  await page.getByRole('button', { name: 'Move second.pdf up' }).click();
-  await expect(page.getByTestId('merge-item').first()).toContainText('second.pdf');
-  await expect(page.getByTestId('merge-summary')).toContainText('2 files · 5 pages');
-  const reordered = await downloadMerged(page);
-  expect((await readPdfInfo(new Uint8Array(reordered))).pageCount).toBe(5);
-
-  expect(outgoing).toEqual([]);
-  expect(errors).toEqual([]);
-});
-
-async function downloadPart(page: Page, index = 0): Promise<Buffer> {
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByTestId('split-part').nth(index).getByRole('button', { name: 'Download' }).click(),
-  ]);
-  const path = await download.path();
-  expect(path).toBeTruthy();
-  return readFileSync(path!);
-}
-
-test('split PDF makes one file per part, with the pages it holds', async ({ page }) => {
-  const errors = trackErrors(page);
-  await page.goto('/split-pdf/', { waitUntil: 'networkidle' });
-  const outgoing = trackOutgoing(page);
-
-  await page.getByRole('button', { name: 'Load example' }).click();
-  await expect(page.getByTestId('split-source')).toContainText('report.pdf');
-  await expect(page.getByTestId('split-source')).toContainText('5 pages');
-
-  await page.getByLabel('Page ranges').fill('1-2, 3');
-  await page.getByRole('button', { name: 'Split' }).click();
-  await expect(page.getByTestId('split-part')).toHaveCount(2);
-  await expect(page.getByTestId('split-summary')).toContainText('2 files · 3 pages in total');
-  await expect(page.getByTestId('split-part').first()).toContainText('report-pages-1-2.pdf');
-
-  const first = await readPdfInfo(new Uint8Array(await downloadPart(page, 0)));
-  expect(first.pageCount).toBe(2);
-  const second = await readPdfInfo(new Uint8Array(await downloadPart(page, 1)));
-  expect(second.pageCount).toBe(1);
-
-  expect(outgoing).toEqual([]);
-  expect(errors).toEqual([]);
-});
-
-test('split PDF gives one file per page, and extract keeps the order typed', async ({ page }) => {
-  await page.goto('/split-pdf/', { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: 'Load example' }).click();
-
-  await page.getByRole('radio', { name: 'Single pages' }).click();
-  await page.getByRole('button', { name: 'Split' }).click();
-  await expect(page.getByTestId('split-part')).toHaveCount(5);
-
-  await page.getByRole('radio', { name: 'Extract' }).click();
-  await page.getByLabel('Pages to keep').fill('3, 1');
-  await page.getByRole('button', { name: 'Split' }).click();
-  await expect(page.getByTestId('split-part')).toHaveCount(1);
-  const one = await readPdfInfo(new Uint8Array(await downloadPart(page, 0)));
-  expect(one.pageCount).toBe(2);
-
-  await page.getByLabel('Pages to keep').fill('9');
-  await page.getByRole('button', { name: 'Split' }).click();
-  await expect(page.getByText(/has 5 pages, so 9 is past the end/)).toBeVisible();
-});
-
-test('organize PDF deletes, duplicates and turns pages, then saves the result', async ({ page }) => {
-  const errors = trackErrors(page);
-  await page.goto('/organize-pdf/', { waitUntil: 'networkidle' });
-  const outgoing = trackOutgoing(page);
-
-  await page.getByRole('button', { name: 'Load example' }).click();
-  await expect(page.getByTestId('organize-row')).toHaveCount(5);
-  await expect(page.getByTestId('organize-source')).toContainText('report.pdf');
-  await expect(page.getByTestId('organize-source')).toContainText('5 in the result');
-
-  await page.getByRole('button', { name: 'Delete page 2' }).click();
-  await expect(page.getByTestId('organize-row')).toHaveCount(4);
-  await page.getByRole('button', { name: 'Duplicate page 1' }).click();
-  await expect(page.getByTestId('organize-row')).toHaveCount(5);
-  await page.getByRole('button', { name: 'Turn page 1 right' }).click();
-  await expect(page.getByTestId('organize-row').first()).toContainText('turned 90°');
-
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
-  expect(download.suggestedFilename()).toBe('report-organized.pdf');
-  const saved = await readPdfInfo(new Uint8Array(readFileSync((await download.path())!)));
-  expect(saved.pageCount).toBe(5);
-
-  await page.getByRole('button', { name: 'Start over' }).click();
-  await expect(page.getByTestId('organize-row')).toHaveCount(5);
-  await expect(page.getByTestId('organize-row').first()).not.toContainText('turned');
-
-  expect(outgoing).toEqual([]);
-  expect(errors).toEqual([]);
-});
-
-test('rotate PDF turns every page, or only the pages listed', async ({ page }) => {
-  const errors = trackErrors(page);
-  await page.goto('/rotate-pdf/', { waitUntil: 'networkidle' });
-  const outgoing = trackOutgoing(page);
-
-  await page.getByRole('button', { name: 'Load example' }).click();
-  await expect(page.getByTestId('rotate-source')).toContainText('5 pages');
-  await expect(page.getByText('Turns 5 pages a quarter turn to the right')).toBeVisible();
-
-  const [all] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
-  expect(all.suggestedFilename()).toBe('report-rotated.pdf');
-  const every = await readPdfInfo(new Uint8Array(readFileSync((await all.path())!)));
-  expect(every.pageCount).toBe(5);
-
-  await page.getByLabel('Only these pages').fill('2-3');
-  await expect(page.getByText('Turns 2 pages a quarter turn to the right')).toBeVisible();
-  await page.getByRole('button', { name: 'Upside down' }).click();
-  await expect(page.getByText('Turns 2 pages upside down')).toBeVisible();
-
-  await page.getByLabel('Only these pages').fill('9');
-  await expect(page.getByText('Those pages are not in this PDF')).toBeVisible();
-
-  expect(outgoing).toEqual([]);
-  expect(errors).toEqual([]);
-});
-
-test('delete PDF pages removes the pages listed, or keeps only them', async ({ page }) => {
-  const errors = trackErrors(page);
-  await page.goto('/delete-pdf-pages/', { waitUntil: 'networkidle' });
-  const outgoing = trackOutgoing(page);
-
-  await page.getByRole('button', { name: 'Load example' }).click();
-  await expect(page.getByTestId('delete-source')).toContainText('5 pages');
-  await page.getByRole('textbox', { name: 'Pages' }).fill('2, 4-5');
-  await expect(page.getByText('2 of 5 pages kept')).toBeVisible();
-
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
-  expect(download.suggestedFilename()).toBe('report-edited.pdf');
-  expect((await readPdfInfo(new Uint8Array(readFileSync((await download.path())!)))).pageCount).toBe(2);
-
-  await page.getByRole('radio', { name: 'Keep only these pages' }).click();
-  await expect(page.getByText('3 of 5 pages kept')).toBeVisible();
-  await page.getByRole('radio', { name: 'Delete these pages' }).click();
-  await page.getByRole('textbox', { name: 'Pages' }).fill('1-5');
-  await expect(page.getByText('That would leave no pages')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Save PDF' })).toBeDisabled();
-
-  expect(outgoing).toEqual([]);
-  expect(errors).toEqual([]);
-});
-
-test('image to PDF puts several pictures on one page in a grid', async ({ page }) => {
-  const errors = trackErrors(page);
-  await page.goto('/image-to-pdf/', { waitUntil: 'networkidle' });
-  const outgoing = trackOutgoing(page);
-
-  await addPictures(page, 4, 'jpeg');
-  await expect(page.getByTestId('pdf-page')).toHaveCount(4);
-  await expect(page.getByLabel('PDF', { exact: true })).toContainText('4 pages');
-
-  await page.getByRole('spinbutton', { name: 'Columns' }).fill('2');
-  await page.getByRole('spinbutton', { name: 'Rows' }).fill('2');
-  await expect(page.getByLabel('PDF', { exact: true })).toContainText('4 pictures · 1 page');
-
-  const grid = (await downloadPdf(page)).toString('latin1');
-  expect(grid.match(/\/Type \/Page\b/g)).toHaveLength(1);
-  expect(grid.match(/\/Im[0-3] Do/g)).toHaveLength(4);
-  expect(grid).not.toContain(' re W n');
-
-  await page.getByRole('radio', { name: 'Fill' }).click();
-  expect((await downloadPdf(page)).toString('latin1')).toContain(' re W n');
-
-  await page.getByRole('spinbutton', { name: 'Columns' }).fill('16');
-  await page.getByRole('spinbutton', { name: 'Rows' }).fill('16');
-  await expect(page.getByText(/about 12 mm wide on A4/)).toBeVisible();
-  await page.getByRole('spinbutton', { name: 'Columns' }).fill('20');
-  await expect(page.getByRole('spinbutton', { name: 'Columns' })).toHaveValue('16');
-
-  expect(outgoing).toEqual([]);
-  expect(errors).toEqual([]);
-});
-
-test('PDF to image draws each page, and nothing leaves the browser', async ({ page }) => {
-  const errors = trackErrors(page);
-  const requests: string[] = [];
-  page.on('request', (r) => requests.push(`${r.method()} ${new URL(r.url()).pathname}`));
-
-  await page.goto('/pdf-to-image/', { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: 'Load example' }).click();
-  await expect(page.getByTestId('image-source')).toContainText('3 pages');
-
-  await page.getByRole('button', { name: 'Render pages' }).click();
-  await expect(page.getByTestId('image-row')).toHaveCount(3, { timeout: 30_000 });
-  await expect(page.getByTestId('image-summary')).toContainText('3 images · 150 dpi');
-
-  const src = await page.locator('img[alt="Page 1"]').first().getAttribute('src');
-  expect(src?.startsWith('data:image/png;base64,')).toBe(true);
-
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByTestId('image-row').first().getByRole('button', { name: 'Download' }).click(),
-  ]);
-  expect(download.suggestedFilename()).toBe('report-page-1.png');
-  const png = readFileSync((await download.path())!);
-  expect(png.subarray(1, 4).toString('latin1')).toBe('PNG');
-  expect(png.readUInt32BE(16)).toBe(1754);
-  expect(png.readUInt32BE(20)).toBe(1240);
-
-  expect(requests.filter((r) => !r.startsWith('GET '))).toEqual([]);
-  expect(errors).toEqual([]);
-});
-
 test('the pdf.js fallback files are served from this site, not a CDN', async ({ page }) => {
   await page.goto('/pdf-to-image/', { waitUntil: 'domcontentloaded' });
   const files = ['/pdfjs/standard_fonts/LiberationSans-Regular.ttf', '/pdfjs/cmaps/UniJIS-UCS2-H.bcmap', '/pdfjs/wasm/jbig2.wasm'];
@@ -393,193 +595,6 @@ test('the pdf.js fallback files are served from this site, not a CDN', async ({ 
     expect(res.status(), path).toBe(200);
     expect((await res.body()).byteLength, path).toBeGreaterThan(100);
   }
-});
-
-test('add page numbers draws the number into the pages chosen, from the number chosen', async ({ page }) => {
-  const errors = trackErrors(page);
-  await page.goto('/add-page-numbers/', { waitUntil: 'networkidle' });
-  const outgoing = trackOutgoing(page);
-
-  await page.getByRole('button', { name: 'Load example' }).click();
-  await expect(page.getByTestId('numbers-source')).toContainText('5 pages');
-  await expect(page.getByText('Stamps 5 of 5 pages, numbered 1 to 5')).toBeVisible();
-
-  const [all] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
-  expect(all.suggestedFilename()).toBe('report-numbered.pdf');
-  const every = new Uint8Array(readFileSync((await all.path())!));
-  expect((await readPdfInfo(every)).pageCount).toBe(5);
-  // The number is part of each page, not a layer: every page's own stream carries it
-  expect(await drawnLabels(every)).toEqual(['1', '2', '3', '4', '5']);
-
-  // A range that carries on counting: pages 2 and 3, starting at 3
-  await page.getByLabel('Only these pages').fill('2-3');
-  await page.getByLabel('Start at').fill('3');
-  await expect(page.getByText('Stamps 2 of 5 pages, numbered 3 to 4')).toBeVisible();
-
-  const [some] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
-  const two = new Uint8Array(readFileSync((await some.path())!));
-  expect(await drawnLabels(two)).toEqual(['', '3', '4', '', '']);
-
-  // The style changes the words, not just the number
-  await page.getByRole('radio', { name: '1 of 5' }).click();
-  const [styled] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
-  expect(await drawnLabels(new Uint8Array(readFileSync((await styled.path())!)))).toEqual(['', '3 of 5', '4 of 5', '', '']);
-
-  // A page that is not there is refused rather than saved
-  await page.getByLabel('Only these pages').fill('9');
-  await expect(page.getByText('Those pages are not in this PDF')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Save PDF' })).toBeDisabled();
-
-  // The header's star count is a public GET to GitHub, and a dev server fetches its modules with a query string; neither carries the file.
-  const sent = outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/.vite/'));
-  expect(sent).toEqual([]);
-  expect(errors).toEqual([]);
-});
-
-test('watermark PDF draws the words into every page, once or repeated', async ({ page }) => {
-  const errors = trackErrors(page);
-  await page.goto('/watermark-pdf/', { waitUntil: 'networkidle' });
-  const outgoing = trackOutgoing(page);
-
-  await page.getByRole('button', { name: 'Load example' }).click();
-  await expect(page.getByTestId('watermark-source')).toContainText('5 pages');
-  await expect(page.getByText('Writes "CONFIDENTIAL" in the middle of all 5 pages, at 20% opacity')).toBeVisible();
-
-  const [once] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
-  expect(once.suggestedFilename()).toBe('report-watermarked.pdf');
-  const marked = new Uint8Array(readFileSync((await once.path())!));
-  expect((await readPdfInfo(marked)).pageCount).toBe(5);
-  expect(await drawnLabels(marked)).toEqual(Array(5).fill('CONFIDENTIAL'));
-
-  // Repeated: the same words twelve times on each page
-  await page.getByRole('radio', { name: 'Repeated across the page' }).click();
-  await expect(page.getByText('Writes "CONFIDENTIAL" 12 times across all 5 pages, at 20% opacity')).toBeVisible();
-  const [tiled] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
-  expect(await drawnLabels(new Uint8Array(readFileSync((await tiled.path())!)))).toEqual(Array(5).fill('CONFIDENTIAL'.repeat(12)));
-
-  // A logo mark needs a picture before it can save
-  await page.getByRole('radio', { name: 'Logo image' }).click();
-  await expect(page.getByText('Choose a PNG or JPEG for the logo')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Save PDF' })).toBeDisabled();
-
-  // The header's star count is a public GET to GitHub, and a dev server fetches its modules with a query string; neither carries the file.
-  const sent = outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/.vite/'));
-  expect(sent).toEqual([]);
-  expect(errors).toEqual([]);
-});
-
-test('crop PDF takes the margins off every page, as the page is read', async ({ page }) => {
-  const errors = trackErrors(page);
-  await page.goto('/crop-pdf/', { waitUntil: 'networkidle' });
-  const outgoing = trackOutgoing(page);
-
-  await page.getByRole('button', { name: 'Load example' }).click();
-  await expect(page.getByTestId('crop-source')).toContainText('5 pages');
-  await expect(page.getByText('Type a margin on any edge to trim it')).toBeVisible();
-
-  // One box fills all four edges
-  await page.getByLabel('The same on every edge').fill('28');
-  for (const edge of ['Top', 'Right', 'Bottom', 'Left']) await expect(page.getByLabel(edge, { exact: true })).toHaveValue('28');
-  await expect(page.getByText(/Keeps \d+ × \d+ pt/)).toBeVisible();
-
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
-  expect(download.suggestedFilename()).toBe('report-cropped.pdf');
-  const bytes = new Uint8Array(readFileSync((await download.path())!));
-  const doc = await PDFDocument.load(bytes);
-  expect(doc.getPageCount()).toBe(5);
-  for (const each of doc.getPages()) {
-    const size = each.getSize();
-    const box = each.getCropBox();
-    // 28 points off each edge, whichever way the page is turned
-    expect(box.width).toBeCloseTo(size.width - 56, 1);
-    expect(box.height).toBeCloseTo(size.height - 56, 1);
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.y).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(size.width + 0.01);
-    // the page itself is untouched: a crop is a window, not a deletion
-    expect(size.width).toBeGreaterThan(box.width);
-  }
-
-  // Margins that would leave nothing are refused
-  await page.getByLabel('Top', { exact: true }).fill('900');
-  await expect(page.getByText('Those margins would leave nothing of the page')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Save PDF' })).toBeDisabled();
-
-  const sent = outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/.vite/'));
-  expect(sent).toEqual([]);
-  expect(errors).toEqual([]);
-});
-
-test('resize PDF puts every page on the sheet chosen and keeps its way round', async ({ page }) => {
-  const errors = trackErrors(page);
-  await page.goto('/resize-pdf/', { waitUntil: 'networkidle' });
-  const outgoing = trackOutgoing(page);
-
-  await page.getByRole('button', { name: 'Load example' }).click();
-  await expect(page.getByTestId('resize-source')).toContainText('5 pages');
-  await expect(page.getByText(/Puts 5 pages on A4 \(595 × 842 pt/)).toBeVisible();
-
-  const [plain] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
-  expect(plain.suggestedFilename()).toBe('report-resized.pdf');
-  const plainBytes = new Uint8Array(readFileSync((await plain.path())!));
-  const resized = await readPdfInfo(plainBytes);
-  expect(resized.pageCount).toBe(5);
-  // every page is an A4 sheet, in its own orientation
-  for (const each of resized.pages) {
-    const sides = [Math.round(each.width), Math.round(each.height)].sort((a, b) => a - b);
-    expect(sides).toEqual([595, 842]);
-  }
-  // the sample pages are wide, so they come out on an A4 sheet turned sideways
-  expect(Math.round(resized.pages[0]!.width)).toBe(842);
-
-  // A margin leaves the same gap on every side: proved by rendering the result
-  await page.getByLabel('Margin').fill('40');
-  const [inset] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
-  const insetPath = await inset.path();
-
-  await page.goto('/pdf-to-image/', { waitUntil: 'networkidle' });
-  await page.setInputFiles('input[type=file]', insetPath!);
-  await page.getByRole('button', { name: 'Render pages' }).click();
-  await expect(page.getByTestId('image-row').first()).toBeVisible({ timeout: 30_000 });
-  const ink = await page.evaluate(async () => {
-    const img = document.querySelector('img[alt="Page 1"]') as HTMLImageElement | null;
-    if (!img) return null;
-    await img.decode();
-    const canvas = document.createElement('canvas');
-    canvas.width = img.naturalWidth;
-    canvas.height = img.naturalHeight;
-    const ctx = canvas.getContext('2d')!;
-    ctx.drawImage(img, 0, 0);
-    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    let minX = canvas.width;
-    let minY = canvas.height;
-    let maxX = -1;
-    let maxY = -1;
-    for (let y = 0; y < canvas.height; y++) {
-      for (let x = 0; x < canvas.width; x++) {
-        const i = (y * canvas.width + x) * 4;
-        if (data[i]! < 245 || data[i + 1]! < 245 || data[i + 2]! < 245) {
-          if (x < minX) minX = x;
-          if (x > maxX) maxX = x;
-          if (y < minY) minY = y;
-          if (y > maxY) maxY = y;
-        }
-      }
-    }
-    return { width: canvas.width, height: canvas.height, minX, minY, maxX, maxY };
-  });
-  expect(ink).not.toBeNull();
-  // 40 points of A4 is about 6.7% of the short side and 4.8% of the long one
-  expect(ink!.minX / ink!.width).toBeGreaterThan(0.03);
-  expect(ink!.minX / ink!.width).toBeLessThan(0.12);
-  expect(ink!.minY / ink!.height).toBeGreaterThan(0.02);
-  expect(ink!.minY / ink!.height).toBeLessThan(0.10);
-  expect(ink!.maxX / ink!.width).toBeGreaterThan(0.88);
-  expect(ink!.maxY / ink!.height).toBeGreaterThan(0.90);
-
-  const sent = outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'));
-  expect(sent).toEqual([]);
-  expect(errors).toEqual([]);
 });
 
 test('PDF metadata shows what the file says, writes new values and clears them', async ({ page }) => {
@@ -629,92 +644,6 @@ test('PDF metadata shows what the file says, writes new values and clears them',
   expect(errors).toEqual([]);
 });
 
-test('PDF to text reads the words out of every page and saves them as a text file', async ({ page }) => {
-  const errors = trackErrors(page);
-  await page.goto('/pdf-to-text/', { waitUntil: 'networkidle' });
-  const outgoing = trackOutgoing(page);
-
-  await page.getByRole('button', { name: 'Load example' }).click();
-  await expect(page.getByTestId('text-source')).toContainText('3 pages');
-  await expect(page.getByLabel('The text')).toHaveValue(/Quarterly report/);
-  await expect(page.getByLabel('The text')).toHaveValue(/Revenue is up 4% on the last quarter/);
-  await expect(page.getByText(/characters from 3 pages/)).toBeVisible();
-
-  // A page marker between pages
-  await page.getByRole('radio', { name: 'A line between pages' }).click();
-  await expect(page.getByLabel('The text')).toHaveValue(/--- Page 1 ---/);
-  await expect(page.getByLabel('The text')).toHaveValue(/--- Page 3 ---/);
-
-  // Only the pages asked for
-  await page.getByLabel('Only these pages').fill('2');
-  await page.getByRole('button', { name: 'Read again' }).click();
-  await expect(page.getByLabel('The text')).toHaveValue(/Page two/);
-  await expect(page.getByLabel('The text')).not.toHaveValue(/Quarterly report/);
-  await expect(page.getByText(/characters from 1 page/)).toBeVisible();
-
-  // One line per page when line breaks are dropped
-  await page.getByLabel('Only these pages').fill('');
-  await page.getByRole('radio', { name: 'One line per page' }).click();
-  await expect(page.getByRole('radio', { name: 'One line per page' })).toBeChecked();
-  await expect(page.getByLabel('The text')).toHaveValue(/Quarterly report Revenue is up 4%/);
-  await page.getByRole('radio', { name: 'Just the text' }).click();
-  await expect(page.getByLabel('The text')).not.toHaveValue(/--- Page 1 ---/);
-
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Download sample-report\.txt/ }).click()]);
-  expect(download.suggestedFilename()).toBe('sample-report.txt');
-  const saved = readFileSync((await download.path())!);
-  expect(saved.toString('utf8')).toContain('Page two');
-
-  const sent = outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'));
-  expect(sent).toEqual([]);
-  expect(errors).toEqual([]);
-});
-
-test('compress PDF redraws every page as a picture and says whether it shrank', async ({ page }) => {
-  const errors = trackErrors(page);
-  await page.goto('/compress-pdf/', { waitUntil: 'networkidle' });
-  const outgoing = trackOutgoing(page);
-
-  await page.getByRole('button', { name: 'Load example' }).click();
-  await expect(page.getByTestId('compress-source')).toContainText('3 pages');
-  await expect(page.getByText(/Text stops being selectable/)).toBeVisible();
-
-  await page.getByRole('button', { name: 'Compress' }).click();
-  await expect(page.getByText(/became .*(% smaller|It was probably already lean)/)).toBeVisible({ timeout: 60_000 });
-
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
-  expect(download.suggestedFilename()).toBe('sample-compressed.pdf');
-  const bytes = readFileSync((await download.path())!);
-  const doc = await PDFDocument.load(bytes);
-  expect(doc.getPageCount()).toBe(3);
-  // each page is one JPEG now, so the text layer is gone
-  expect(bytes.toString('latin1')).toContain('DCTDecode');
-
-  expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
-  expect(errors).toEqual([]);
-});
-
-test('grayscale PDF rebuilds the pages in grey', async ({ page }) => {
-  const errors = trackErrors(page);
-  await page.goto('/grayscale-pdf/', { waitUntil: 'networkidle' });
-  const outgoing = trackOutgoing(page);
-
-  await page.getByRole('button', { name: 'Load example' }).click();
-  await expect(page.getByTestId('gray-source')).toContainText('3 pages');
-  await page.getByRole('button', { name: 'Make it grey' }).click();
-  await expect(page.getByText(/Every page is now grey/)).toBeVisible({ timeout: 60_000 });
-
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
-  expect(download.suggestedFilename()).toBe('sample-grey.pdf');
-  const bytes = readFileSync((await download.path())!);
-  const doc = await PDFDocument.load(bytes);
-  expect(doc.getPageCount()).toBe(3);
-  expect(bytes.toString('latin1')).toContain('DCTDecode');
-
-  expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
-  expect(errors).toEqual([]);
-});
-
 test('sign PDF needs ink and then puts it on the page asked for', async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto('/sign-pdf/', { waitUntil: 'networkidle' });
@@ -746,94 +675,6 @@ test('sign PDF needs ink and then puts it on the page asked for', async ({ page 
   expect(errors).toEqual([]);
 });
 
-test('header and footer fills in the page numbers and writes them onto every page', async ({ page }) => {
-  const errors = trackErrors(page);
-  await page.goto('/header-footer-pdf/', { waitUntil: 'networkidle' });
-  const outgoing = trackOutgoing(page);
-
-  await page.getByRole('button', { name: 'Load example' }).click();
-  await expect(page.getByTestId('header-source')).toContainText('3 pages');
-
-  await page.getByLabel('Header text').fill('Quarterly report');
-  await page.getByLabel('Footer text').fill('Draft of {page} of {pages}');
-  await expect(page.getByText(/header "Quarterly report" and footer "Draft of 2 of 3   Page 2 of 3"/)).toBeVisible();
-
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
-  expect(download.suggestedFilename()).toBe('sample-headers.pdf');
-  const bytes = readFileSync((await download.path())!);
-  const doc = await PDFDocument.load(bytes);
-  expect(doc.getPageCount()).toBe(3);
-  // the header and footer are real text, so they can be read back out of the file
-  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  const loaded = await pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, useSystemFonts: true }).promise;
-  const second = await loaded.getPage(2);
-  const content = await second.getTextContent();
-  const words = content.items.map((item) => ('str' in item ? item.str : '')).join(' ');
-  expect(words).toContain('Quarterly report');
-  expect(words).toContain('Draft of 2 of 3');
-  expect(words).toContain('Page 2 of 3');
-  void loaded;
-
-  expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
-  expect(errors).toEqual([]);
-});
-
-test('flatten PDF says there is nothing to flatten when a document has no fields', async ({ page }) => {
-  const errors = trackErrors(page);
-  await page.goto('/flatten-pdf/', { waitUntil: 'networkidle' });
-  const outgoing = trackOutgoing(page);
-
-  await page.getByRole('button', { name: 'Load example' }).click();
-  await expect(page.getByTestId('flatten-source')).toContainText('3 pages');
-  await expect(page.getByTestId('flatten-source')).toContainText('0 fillable fields');
-  await expect(page.getByText(/no fillable fields, so there is nothing to flatten/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Flatten and save' })).toBeDisabled();
-
-  expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
-  expect(errors).toEqual([]);
-});
-
-test('pages per sheet puts two pages on each sheet', async ({ page }) => {
-  const errors = trackErrors(page);
-  await page.goto('/n-up-pdf/', { waitUntil: 'networkidle' });
-  const outgoing = trackOutgoing(page);
-
-  await page.getByRole('button', { name: 'Load example' }).click();
-  await expect(page.getByTestId('nup-source')).toContainText('4 pages');
-  await expect(page.getByText(/4 pages become 2 sheets/)).toBeVisible();
-
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
-  expect(download.suggestedFilename()).toBe('sample-2up.pdf');
-  const bytes = readFileSync((await download.path())!);
-  const doc = await PDFDocument.load(bytes);
-  expect(doc.getPageCount()).toBe(2);
-
-  await page.getByLabel('Order').selectOption('booklet');
-  await expect(page.getByText(/4 pages become 2 printed sides/)).toBeVisible();
-
-  expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
-  expect(errors).toEqual([]);
-});
-
-test('extract images lists the JPEGs inside a PDF and saves one untouched', async ({ page }) => {
-  const errors = trackErrors(page);
-  await page.goto('/extract-images-pdf/', { waitUntil: 'networkidle' });
-  const outgoing = trackOutgoing(page);
-
-  await page.getByRole('button', { name: 'Load example' }).click();
-  await expect(page.getByTestId('images-source')).toContainText('3 pictures');
-  await expect(page.getByText(/600 × 400/)).toBeVisible();
-
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save sample-image-1.jpg' }).click()]);
-  expect(download.suggestedFilename()).toBe('sample-image-1.jpg');
-  const bytes = readFileSync((await download.path())!);
-  expect(bytes[0]).toBe(0xff);
-  expect(bytes[1]).toBe(0xd8);
-
-  expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
-  expect(errors).toEqual([]);
-});
-
 test('fill a PDF form says so when there are no fields to type into', async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto('/fill-pdf-form/', { waitUntil: 'networkidle' });
@@ -842,25 +683,6 @@ test('fill a PDF form says so when there are no fields to type into', async ({ p
   await page.getByRole('button', { name: 'Load example' }).click();
   await expect(page.getByText(/has no fillable fields/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save filled PDF' })).toHaveCount(0);
-
-  expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
-  expect(errors).toEqual([]);
-});
-
-test('extract pages copies the pages listed, in that order', async ({ page }) => {
-  const errors = trackErrors(page);
-  await page.goto('/extract-pages/', { waitUntil: 'networkidle' });
-  const outgoing = trackOutgoing(page);
-
-  await page.getByRole('button', { name: 'Load example' }).click();
-  await expect(page.getByTestId('extract-source')).toContainText('4 pages');
-  await page.getByLabel('Pages to keep').fill('2, 4');
-
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save those pages' }).click()]);
-  expect(download.suggestedFilename()).toBe('sample-pages.pdf');
-  const bytes = readFileSync((await download.path())!);
-  const doc = await PDFDocument.load(bytes);
-  expect(doc.getPageCount()).toBe(2);
 
   expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
   expect(errors).toEqual([]);
@@ -895,7 +717,7 @@ test('compare PDF finds the one line that changed', async ({ page }) => {
   const outgoing = trackOutgoing(page);
 
   await page.getByRole('button', { name: 'Load example' }).click();
-  await page.getByRole('button', { name: 'Compare' }).click();
+  await page.getByRole('region', { name: 'Compare two PDFs' }).getByRole('button', { name: 'Compare', exact: true }).click();
   await expect(page.getByText(/1 line added and 1 removed/)).toBeVisible({ timeout: 60_000 });
   const list = page.getByTestId('compare-lines');
   await expect(list).toContainText('Revenue is up 6%');
@@ -975,26 +797,6 @@ test('add a form field leaves the PDF with one fillable field', async ({ page })
   const fields = doc.getForm().getFields();
   expect(fields).toHaveLength(1);
   expect(fields[0]!.getName()).toBe('Your_name');
-
-  expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
-  expect(errors).toEqual([]);
-});
-
-test('turn individual pages leaves the other pages alone', async ({ page }) => {
-  const errors = trackErrors(page);
-  await page.goto('/rotate-pages/', { waitUntil: 'networkidle' });
-  const outgoing = trackOutgoing(page);
-
-  await page.getByRole('button', { name: 'Load example' }).click();
-  await expect(page.getByTestId('rotate-source')).toContainText('3 pages');
-  await page.getByLabel('Pages to turn').fill('2');
-  await expect(page.getByText(/Turns page 2 by 90 degrees/)).toBeVisible();
-
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save PDF' }).click()]);
-  expect(download.suggestedFilename()).toBe('sample-rotated.pdf');
-  const doc = await PDFDocument.load(readFileSync((await download.path())!));
-  const angles = doc.getPages().map((p) => Math.round(p.getRotation().angle) % 360);
-  expect(angles).toEqual([0, 90, 0]);
 
   expect(outgoing.filter((r) => !r.includes('api.github.com') && !r.includes('/node_modules/'))).toEqual([]);
   expect(errors).toEqual([]);

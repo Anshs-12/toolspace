@@ -16,6 +16,7 @@ import { CORS, MARKDOWN_CACHE, markdownNotFound, markdownResponse, optionsRespon
 import { type CounterBinding } from './mcp/counter';
 import { MCP_PATH, handleMcp } from './mcp/server';
 import { STATS_PATH, handleStats } from './mcp/stats';
+import { TOOL_RUNS_PATH, handleToolRuns } from './lib/toolRuns';
 import { type UsageDb } from './mcp/usage';
 import { GAME_PATH, PRESENCE_PATH, SOCKET_PATH } from './game/protocol';
 export { TicTacToeRoom } from './game/room';
@@ -26,6 +27,8 @@ interface Env {
   MCP_USAGE?: CounterBinding;
   /** D1 database behind the /stats page (src/mcp/stats.ts); absent until it exists. */
   USAGE_DB?: UsageDb;
+  /** Umami API key (a Worker secret) behind the home page's tool-run counter (src/lib/toolRuns.ts). */
+  UMAMI_API_KEY?: string;
   TIC_TAC_TOE?: { idFromName(name: string): unknown; get(id: unknown): { fetch(request: Request): Promise<Response> } };
 }
 
@@ -38,7 +41,7 @@ interface Ctx {
 const PAGE_PATHS = new Set(PAGES.map((p) => p.path));
 
 /** The site files for agents, served as plain text with long caching and open CORS. */
-const AGENT_FILES = new Set(['/llms.txt', '/llms-full.txt', '/ai.txt']);
+const AGENT_FILES = new Set(['/llms.txt', '/llms-full.txt', '/ai.txt', '/mcp.txt']);
 
 /**
  * The Official MCP Registry's public verification token for this domain. It is not a
@@ -50,7 +53,7 @@ export const MCP_REGISTRY_TOKEN = 'v=MCPv1; k=ed25519; p=MMqAPqnOXqk4s/OyAwkKq6l
 const MCP_REGISTRY_PATH = '/.well-known/mcp-registry-auth';
 
 /** On every HTML page: where the agent files are. */
-const DESCRIBED_BY = ['/llms.txt', '/llms-full.txt', '/ai.txt'].map((f) => `<${SITE_URL}${f}>; rel="describedby"`).join(', ');
+const DESCRIBED_BY = ['/llms.txt', '/llms-full.txt', '/ai.txt', '/mcp.txt'].map((f) => `<${SITE_URL}${f}>; rel="describedby"`).join(', ');
 
 /** A page's markdown from the build output, or the markdown 404. */
 async function serveMarkdown(env: Env, request: Request, pagePath: string, negotiated: boolean): Promise<Response> {
@@ -97,6 +100,8 @@ export default {
     if (pathname === MCP_PATH) return handleMcp(request, env, ctx);
     // The usage counts page (src/mcp/stats.ts): server-rendered, noindex, opened by URL only
     if (pathname === STATS_PATH) return handleStats(request, env.USAGE_DB);
+    // The home page's live counter: Umami's tool-run total, the key kept on this side
+    if (pathname === TOOL_RUNS_PATH) return handleToolRuns(request, env);
     const read = request.method === 'GET' || request.method === 'HEAD';
 
     // The MCP registry token: the file as built, as plain text, never as a download

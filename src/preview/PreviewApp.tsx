@@ -592,7 +592,7 @@ export default function PreviewApp({ dir }: { dir: Dir }) {
         </div>
         <div className="bar-right">
           {DIRS.map((d) => (
-            <a key={d} href={`/preview/${d}`} className={d === dir ? 'switch on' : 'switch'} aria-current={d === dir ? 'page' : undefined}>
+            <a key={d} href={`/preview/${d}/`} className={d === dir ? 'switch on' : 'switch'} aria-current={d === dir ? 'page' : undefined}>
               {d.toUpperCase()}
             </a>
           ))}

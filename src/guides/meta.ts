@@ -1,6 +1,6 @@
 /** Titles and dates of guides and other text pages, kept free of React so the build config can read them. */
 
-export type GuideId = 'guide-compare-json' | 'guide-json-to-csv' | 'guide-compare-files' | 'guide-json-errors' | 'guide-pdf-tools' | 'changelog' | 'about' | 'contact' | 'mcp';
+export type GuideId = 'guide-compare-json' | 'guide-json-to-csv' | 'guide-compare-files' | 'guide-json-errors' | 'guide-pdf-tools' | 'changelog' | 'about' | 'contact' | 'mcp' | 'privacy' | 'terms';
 
 export { CONTACT_EMAIL } from '../site';
 
@@ -51,6 +51,18 @@ export const GUIDE_META: Record<GuideId, { h1: string; lede: string; published: 
     h1: 'Connect an AI client to toolspace',
     lede: 'toolspace publishes its tools as an MCP endpoint: one URL, Streamable HTTP, no key, no account and no session.',
     published: '2026-12-10',
+    kind: 'about',
+  },
+  privacy: {
+    h1: 'Privacy policy',
+    lede: 'What toolspace collects, what it never sees, and where the little it counts goes.',
+    published: '2026-12-16',
+    kind: 'about',
+  },
+  terms: {
+    h1: 'Terms of use',
+    lede: 'The plain terms for using toolspace: free, open source, and provided as it is.',
+    published: '2026-12-16',
     kind: 'about',
   },
   contact: {

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Download, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { pdfPageTotal } from '@/lib/pdfRender';
+import { pdfErrorMessage } from '@/lib/pdfError';
 import { addTextField, fieldedName } from '@/lib/pdfField';
 import { Button } from '@/components/ui/button';
 import { IconButton, StatusLine, downloadFile } from './shared';
@@ -59,7 +60,7 @@ export default function AddFieldPdfTool() {
       });
       downloadFile(new Blob([out as unknown as BlobPart], { type: 'application/pdf' }), fieldedName(file.name), 'application/pdf');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The field could not be added');
+      setError(pdfErrorMessage(e, 'The field could not be added'));
     }
     setBusy(false);
   };

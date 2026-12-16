@@ -25,8 +25,9 @@ export const CSP_DIRECTIVES = [
   // The web app manifest (public/site.webmanifest), which lists the icons
   "manifest-src 'self'",
   "font-src 'self'",
-  // Umami's endpoint, Clarity's (whose host differs per project: a.clarity.ms, h.clarity.ms ...), and GitHub's API for the star count
-  `connect-src ${UMAMI_HOST} https://*.clarity.ms https://api.github.com`,
+  // This site (the tool-run counter, src/lib/toolRuns.ts), Umami's endpoint, Clarity's (whose host differs per project:
+  // a.clarity.ms, h.clarity.ms ...), and GitHub's API for the star count
+  `connect-src 'self' ${UMAMI_HOST} https://*.clarity.ms https://api.github.com`,
   "base-uri 'none'",
   "form-action 'none'",
 ];

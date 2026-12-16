@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { startClarity } from '@/lib/clarity';
 import {
   ArrowUp,
+  Coffee,
   Check,
   Columns2,
   Eraser,
@@ -11,12 +12,17 @@ import {
   Keyboard,
   Link2,
   Palette,
+  Search,
   Sparkles,
   TextCursorInput,
   TextSelect,
   WrapText,
 } from 'lucide-react';
-import { pageById, REPO_URL, type PageId } from '@/site';
+import { AUTHOR_URL, COFFEE_URL, pageById, REPO_URL, type PageId } from '@/site';
+import { CoffeePrompt } from '@/components/CoffeePrompt';
+import { LogoMark } from '@/components/Icons';
+import { SECTION_LANDINGS, type SectionPageId } from '@/sections/landings';
+import { openToolSearch, useModKey } from '@/lib/toolSearch';
 
 const Key: React.FC<{ children: React.ReactNode }> = ({ children }) => <kbd className="kbd-inline">{children}</kbd>;
 
@@ -251,51 +257,99 @@ export const Paywall: React.FC = () => (
 const external = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
 export const Footer: React.FC<{ current: PageId }> = ({ current }) => {
+  const mod = useModKey();
   // Clarity records the landing page only. On a tool page it downloaded two third-party
   // scripts after load and did its work on the main thread while the visitor was trying to
   // use the tool; tool pages report through Umami, which is first-party and small.
   useEffect(() => {
     if (current === 'home') startClarity();
   }, [current]);
-  const links: { label: string; href: string; id?: PageId; out?: boolean; wide?: boolean }[] = [
-    { label: 'All tools', href: '/', id: 'home' },
-    { label: 'About', href: pageById('about').path, id: 'about' },
-    { label: 'Contact', href: pageById('contact').path, id: 'contact' },
-    { label: 'MCP server', href: pageById('mcp').path, id: 'mcp' },
-    { label: 'What changed', href: pageById('changelog').path, id: 'changelog' },
-    { label: 'GitHub', href: REPO_URL, out: true },
-    { label: 'Report a bug or request a feature', href: `${REPO_URL}/issues`, out: true, wide: true },
+  const cols: { title: string; links: { label: string; href: string; id?: PageId; out?: boolean }[] }[] = [
+    {
+      title: 'Sections',
+      links: (Object.keys(SECTION_LANDINGS) as SectionPageId[]).map((id) => ({ label: SECTION_LANDINGS[id].label, href: pageById(id).path, id })),
+    },
+    {
+      title: 'toolspace',
+      links: [
+        { label: 'All tools', href: '/', id: 'home' },
+        { label: 'About', href: pageById('about').path, id: 'about' },
+        { label: 'What changed', href: pageById('changelog').path, id: 'changelog' },
+        { label: 'Contact', href: pageById('contact').path, id: 'contact' },
+        { label: 'Play tic tac toe', href: pageById('tic-tac-toe').path, id: 'tic-tac-toe' },
+        { label: 'Privacy policy', href: pageById('privacy').path, id: 'privacy' },
+        { label: 'Terms of use', href: pageById('terms').path, id: 'terms' },
+      ],
+    },
+    {
+      title: 'Build with it',
+      links: [
+        { label: 'MCP server', href: pageById('mcp').path, id: 'mcp' },
+        { label: 'GitHub', href: REPO_URL, out: true },
+        { label: 'Report a bug or request a feature', href: `${REPO_URL}/issues`, out: true },
+      ],
+    },
   ];
   return (
-    <footer className="mt-8 border-t" data-clarity-unmask="True">
-      <div className="page flex flex-col gap-6 py-10 md:flex-row md:items-start md:justify-between">
-        <div className="max-w-[36ch]">
-          <a href="/" className="inline-flex items-center gap-2 text-[16px] font-semibold tracking-[-0.02em]">
-            <img src="/icon.svg" alt="" width={22} height={22} className="rounded-md" />
+    <footer className="mt-20 pb-8" data-clarity-unmask="True">
+      <div className="pixel-rule" aria-hidden="true" />
+      <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[1.1fr_2fr]">
+        <div className="max-w-[340px]">
+          <a href="/" className="inline-flex items-center gap-2 text-[18px] font-bold tracking-[-0.03em]">
+            <LogoMark size={26} />
             toolspace
           </a>
-          <p className="mt-2 text-[13.5px] text-muted-foreground">Free, open source developer tools that run in your browser. No sign-up, no uploads.</p>
+          <p className="mt-3 text-[14.5px] leading-relaxed text-muted-foreground">
+            Free, open source developer tools that run in your browser. No sign-up, no uploads.
+          </p>
+          <button
+            type="button"
+            onClick={openToolSearch}
+            className="mt-5 inline-flex h-10 items-center gap-2 rounded-full border bg-background px-4 text-[13.5px] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+          >
+            <Search className="size-4" aria-hidden="true" />
+            Find a tool
+            <kbd className="ml-1 rounded-md border bg-[var(--bg-subtle)] px-1.5 font-mono text-[11px]">{mod} K</kbd>
+          </button>
+          <a href={COFFEE_URL} {...external} className="coffee-button mt-3 w-fit px-5">
+            <Coffee className="size-4" aria-hidden="true" />
+            Buy me a coffee
+          </a>
         </div>
-        <nav className="grid grid-cols-2 gap-x-6 gap-y-2.5 text-[14px] sm:flex sm:flex-wrap sm:gap-x-6" aria-label="Footer">
-          {links.map((l) => (
-            <a
-              key={l.label}
-              href={l.href}
-              {...(l.out ? external : {})}
-              aria-current={l.id && l.id === current ? 'page' : undefined}
-              className={`text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground ${l.wide ? 'col-span-2 sm:col-span-1' : ''}`}
-            >
-              {l.label}
-            </a>
+        <nav className="grid grid-cols-2 gap-8 text-[14px] sm:grid-cols-3" aria-label="Footer">
+          {cols.map((c) => (
+            <div key={c.title} className={c.title === 'Sections' ? 'col-span-2 sm:col-span-1' : undefined}>
+              <p className="kicker">{c.title}</p>
+              <ul className={c.title === 'Sections' ? 'mt-4 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-1' : 'mt-4 flex flex-col gap-2'}>
+                {c.links.map((l) => (
+                  <li key={l.label}>
+                    <a
+                      href={l.href}
+                      {...(l.out ? external : {})}
+                      aria-current={l.id && l.id === current ? 'page' : undefined}
+                      className="tool-link text-foreground/75 hover:text-foreground aria-[current=page]:font-semibold aria-[current=page]:text-foreground"
+                    >
+                      {l.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
         </nav>
       </div>
-      <div className="page flex items-center justify-between gap-4 border-t py-5 text-[12.5px] text-muted-foreground">
-        <span>MIT licensed · tools run in your browser</span>
+      <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t pt-6 text-[12.5px] text-muted-foreground sm:flex-row sm:items-center">
+        <span className="font-mono">
+          MIT licensed · made by{' '}
+          <a href={AUTHOR_URL} {...external} className="underline decoration-[var(--line-strong)] underline-offset-2 hover:text-foreground">
+            Anshs-12
+          </a>
+        </span>
         <a href="#top" className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap hover:text-foreground">
           Back to top <ArrowUp className="size-3.5" aria-hidden="true" />
         </a>
       </div>
+      <CoffeePrompt />
     </footer>
   );
 };

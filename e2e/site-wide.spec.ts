@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { PAGES } from '../src/site';
+import { SIDEBAR_PAGES } from './helpers';
 
 test('every page is prerendered with its own title, description, canonical and h1, and is in the sitemap', async ({ request }) => {
   const sitemap = await (await request.get('/sitemap.xml')).text();
@@ -24,8 +25,9 @@ test('every page is prerendered with its own title, description, canonical and h
 
 test('the home page links to every tool', async ({ page }) => {
   await page.goto('/');
-  const tools = page.locator('#tools');
-  for (const p of PAGES.filter((p) => !['home', 'about', 'contact'].includes(p.id) && !p.id.startsWith('guide-'))) {
+  // Every tool and guide is in the sidebar
+  const tools = page.getByRole('complementary', { name: 'Tools' });
+  for (const p of SIDEBAR_PAGES) {
     await expect(tools.locator(`a[href="${p.path}"]`), p.path).toHaveCount(1);
   }
 });
