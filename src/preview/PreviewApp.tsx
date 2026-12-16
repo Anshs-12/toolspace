@@ -353,7 +353,7 @@ const CSS = `
 .preview .foot { max-width: 1240px; margin: 0 auto; padding: 0 20px 40px; font-size: 12.5px; color: var(--muted); }
 
 /* shared cell */
-.preview .cell { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px;
+.preview .cell { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; min-height: 156px;
   padding: 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--edge); overflow: hidden;
   text-decoration: none; color: inherit; transition: transform 170ms cubic-bezier(.2,.7,.3,1), box-shadow 170ms, border-color 170ms; }
 .preview .cell:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--ink) 22%, var(--edge));
@@ -390,7 +390,7 @@ const CSS = `
 .preview .cell.lg\:col-span-2 .ill { transform: scale(1.12); }
 .preview .cell.lg\:col-span-2:hover .ill { transform: rotate(-2.2deg) scale(1.17); }
 .preview .grid-a { display: grid; gap: 12px; grid-template-columns: minmax(0,1fr); }
-@media (min-width: 640px) { .preview .grid-a { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (min-width: 640px) { .preview .grid-a { grid-template-columns: repeat(2, minmax(0,1fr)); grid-auto-rows: 168px; } }
 @media (min-width: 1024px) { .preview .grid-a { grid-template-columns: repeat(4, minmax(0,1fr)); grid-auto-rows: 168px; } }
 @media (max-width: 639px) { .preview .grid-a .cell { min-height: 150px; } }
 /* On a phone the grid is the hero: the headline gets the whole width */
@@ -426,7 +426,7 @@ const CSS = `
   background-position: 0 0; border-radius: 4px; }
 :root[data-theme='dark'] .preview .dir-c { --i1: #7f9cff; --i2: #7f9cff; --i3: #35507f; }
 .preview .grid-c { display: grid; gap: 8px; grid-template-columns: minmax(0,1fr); }
-@media (min-width: 640px) { .preview .grid-c { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+@media (min-width: 640px) { .preview .grid-c { grid-template-columns: repeat(3, minmax(0,1fr)); grid-auto-rows: 178px; } }
 @media (min-width: 1024px) { .preview .grid-c { grid-template-columns: repeat(6, minmax(0,1fr)); grid-auto-rows: 178px; } }
 @media (max-width: 639px) { .preview .grid-c .cell { min-height: 150px; } }
 .preview .dir-c .cell { border-radius: 3px; background:
