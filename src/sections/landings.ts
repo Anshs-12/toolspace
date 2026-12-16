@@ -73,6 +73,15 @@ export const SECTION_LANDINGS = {
     visual: 'waveform',
     layout: 'tall' as const,
   },
+  'video-tools': {
+    group: 'Video',
+    label: 'Video',
+    tagline:
+      'Turn a clip into the piece you need: a GIF at the width and frame rate you choose, a 512px square sticker from the frame you pick, a run of PNG stills at an interval, or a trimmed and compressed copy. Trim and compress replay the clip and record it, so they take as long as the part you keep; the file never leaves the tab.',
+    featured: ['video-to-gif', 'trim-video', 'compress-video'],
+    visual: 'film',
+    layout: 'tall' as const,
+  },
   'web-tools': {
     group: 'Web',
     label: 'Web',

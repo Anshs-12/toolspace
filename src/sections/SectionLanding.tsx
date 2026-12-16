@@ -127,6 +127,21 @@ const VISUALS: Record<string, ReactNode> = {
     </svg>
   ),
 
+  // A filmstrip with the middle frame playing, one frame lifted out as a square
+  film: (
+    <svg viewBox="0 0 220 140" className="h-full w-full" aria-hidden="true" fill="none">
+      <rect x="14" y="42" width="150" height="56" rx="6" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M26 42v7M44 42v7M62 42v7M80 42v7M98 42v7M116 42v7M134 42v7M150 42v7" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.5" />
+      <path d="M26 91v7M44 91v7M62 91v7M80 91v7M98 91v7M116 91v7M134 91v7M150 91v7" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.5" />
+      <path d="M44 54v32M64 54v32M84 54v32M104 54v32M124 54v32M144 54v32" stroke="currentColor" strokeOpacity="0.22" strokeWidth="1.5" />
+      <path d="M92 60l16 10-16 10z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" fill="currentColor" fillOpacity="0.1" />
+      <path d="M166 70h6" stroke="currentColor" strokeOpacity="0.4" strokeWidth="1.5" strokeDasharray="3 4" />
+      <path d="M172 65l5 5-5 5" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="184" y="38" width="32" height="32" rx="4" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M196 48l10 6-10 6z" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeLinejoin="round" />
+    </svg>
+  ),
+
   // A page, and the tags it carries into a search result
   markup: (
     <svg viewBox="0 0 220 140" className="h-full w-full" aria-hidden="true" fill="none">

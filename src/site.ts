@@ -49,6 +49,7 @@ export type PageId =
   | 'formatters-tools'
   | 'design-tools'
   | 'audio-tools'
+  | 'video-tools'
   | 'case-converter'
   | 'title-case'
   | 'word-counter'
@@ -1548,6 +1549,17 @@ export const PAGES: Page[] = [
       'Trim, fade, normalise and speed audio, convert MP3, M4A, OGG or FLAC to WAV, and save the waveform as a picture. Runs in your browser, nothing uploaded.',
     name: 'Audio tools',
     blurb: 'Trim, fade, normalise, respeed, convert to WAV and draw the waveform.',
+    priority: 0.7,
+    lastmod: '2026-12-16',
+  },
+  {
+    id: 'video-tools',
+    path: '/video-tools/',
+    title: 'Video tools - GIF, frames, trim, compress | toolspace',
+    description:
+      'Turn a clip into a GIF, PNG stills or a square sticker, or trim and compress it in your browser. Nothing is uploaded; the file stays in the tab.',
+    name: 'Video tools',
+    blurb: 'GIF, stills, a square sticker, and a trimmed or smaller copy.',
     priority: 0.7,
     lastmod: '2026-12-16',
   },
