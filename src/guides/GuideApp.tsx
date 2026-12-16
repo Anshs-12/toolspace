@@ -17,8 +17,9 @@ export default function GuideApp({ page }: { page: GuideId }) {
         title={guide.h1}
         description={guide.lede}
         tool={<article className="guide" data-clarity-unmask="True">{guide.body}</article>}
-      />
-      <Footer current={page} />
+      >
+        <Footer current={page} />
+      </ToolShell>
     </TooltipProvider>
   );
 }

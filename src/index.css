@@ -261,6 +261,12 @@
 
     /* The panel is a column: its header never moves, and the list scrolls in the
        space under it. Nothing can slide under the header and disappear. */
+    /* Short pages still get a full-height column: the shell is at least the screen
+       under the header, so the rail never stops short of the bottom edge. */
+    .tool-shell {
+      min-height: calc(100svh - 65px);
+    }
+
     .tool-sidebar {
       display: flex;
       flex-direction: column;
@@ -1614,8 +1620,10 @@ main :is(textarea, input:not([type='checkbox']))::placeholder {
     justify-content: center;
   }
 
-  /* The rail already separates the content; no extra inset on top of it. */
+  /* The rail separates the content but is too narrow to be the gutter as well:
+     content starts 24px clear of the rail's right edge, the same on every page and
+     in both themes. The open panel keeps its own, wider gutter. */
   .tool-shell[data-sidebar='closed'] > main {
-    padding-left: 0;
+    padding-left: 24px;
   }
 }
