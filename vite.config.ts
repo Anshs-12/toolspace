@@ -386,7 +386,7 @@ export default defineConfig({
         ...Object.fromEntries(PAGES.map((p) => [p.id, path.resolve(__dirname, htmlFile(p))])),
         // Landing previews: built so they can be looked at, kept out of PAGES so they
         // never reach the sitemap, the sidebar, the catalog or the live landing.
-        ...Object.fromEntries(['a', 'b', 'c'].map((d) => [`preview-${d}`, path.resolve(__dirname, `preview/${d}/index.html`)])),
+        ...Object.fromEntries(['a', 'b', 'c', 'd', 'e', 'f'].map((d) => [`preview-${d}`, path.resolve(__dirname, `preview/${d}/index.html`)])),
       },
     },
   },

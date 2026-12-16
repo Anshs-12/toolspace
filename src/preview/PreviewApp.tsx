@@ -9,7 +9,7 @@ import { Ill, type IllName } from './illustrations';
  * site. Nothing here is wired into the real landing.
  */
 
-type Dir = 'a' | 'b' | 'c';
+type Dir = 'a' | 'b' | 'c' | 'd' | 'e' | 'f';
 
 const MCP = 'https://toolspace.tech/mcp';
 
@@ -17,7 +17,32 @@ const LABELS: Record<Dir, { name: string; line: string }> = {
   a: { name: 'A · Illustrated bento', line: 'A dense mosaic of small cells, each with its own drawn object, so the grid reads as a bento box in one glance.' },
   b: { name: 'B · Editorial', line: 'One big drawn scene and very few cells, with the type doing the work and a lot of quiet space.' },
   c: { name: 'C · Line-art grid', line: 'A structured, blueprint-like grid: hairline rules, one accent, monospace labels and diagram drawings.' },
+  d: { name: 'D · Search first', line: 'One clear search field, then the six most common jobs as small quiet cells. Plain words, no jargon.' },
+  e: { name: 'E · Plain rows', line: 'A short list of plain-language jobs as rows, one drawing each. No grid at all, and a lot of air.' },
+  f: { name: 'F · Even small grid', line: 'Eight identical small tiles, nothing highlighted, quiet type and generous space. A utility, not a portfolio.' },
 };
+
+/** Plain-language jobs, for the three directions that are not for people who love tools. */
+const JOBS: { id: PageId; label: string; ill: IllName; note: string }[] = [
+  { id: 'merge-pdf', label: 'Merge PDFs', ill: 'pages', note: 'Two or more files into one' },
+  { id: 'image-compressor', label: 'Shrink a photo', ill: 'frame', note: 'Smaller file, same picture' },
+  { id: 'sign-pdf', label: 'Sign a PDF', ill: 'sign', note: 'Draw or type your name' },
+  { id: 'video-to-gif', label: 'Make a GIF', ill: 'film', note: 'A few seconds, on a loop' },
+  { id: 'word-counter', label: 'Count words', ill: 'type', note: 'Words, characters, reading time' },
+  { id: 'ocr-pdf', label: 'Read a scan', ill: 'scan', note: 'Get the text out of a scan' },
+  { id: 'split-pdf', label: 'Split a PDF', ill: 'scissors', note: 'One file per page' },
+  { id: 'qr-code', label: 'Make a QR code', ill: 'qr', note: 'For a link or a wifi network' },
+  { id: 'image-resizer', label: 'Resize a photo', ill: 'frame', note: 'Exact pixels, either side' },
+  { id: 'trim-video', label: 'Cut a video down', ill: 'film', note: 'Keep the part you want' },
+  { id: 'compress-pdf', label: 'Make a PDF smaller', ill: 'pages', note: 'For an email limit' },
+  { id: 'rotate-pdf', label: 'Turn pages upright', ill: 'pages', note: 'Sideways scans, fixed' },
+  { id: 'exif-remover', label: 'Remove photo location', ill: 'frame', note: 'Before you share a picture' },
+  { id: 'pdf-to-text', label: 'Copy text out of a PDF', ill: 'type', note: 'As plain text' },
+  { id: 'password-generator', label: 'Make a password', ill: 'key', note: 'Strong, and never sent anywhere' },
+  { id: 'image-to-pdf', label: 'Photos into a PDF', ill: 'pages', note: 'One page each' },
+  { id: 'case-converter', label: 'Change capitals', ill: 'type', note: 'Upper, lower, title' },
+  { id: 'audio-to-wav', label: 'Convert audio to WAV', ill: 'cassette', note: 'From MP3, M4A, OGG or FLAC' },
+];
 
 const SECTIONS: { id: PageId; label: string }[] = [
   { id: 'pdf-tools', label: 'PDF' },
@@ -105,10 +130,10 @@ function SectionStrip({ tone }: { tone: 'a' | 'b' | 'c' }) {
   );
 }
 
-function CellLink({ cell, className = '' }: { cell: Cell; className?: string }) {
+function CellLink({ cell, className = '', reveal = true }: { cell: Cell; className?: string; reveal?: boolean }) {
   const page = pageById(cell.id);
   return (
-    <a href={page.path} className={`cell ${className}`} data-reveal>
+    <a href={page.path} className={`cell ${className}`} {...(reveal ? { 'data-reveal': true } : {})}>
       <span className="cell-ill">
         <Ill name={cell.ill} className="ill" />
       </span>
@@ -295,6 +320,105 @@ function DirectionC() {
   );
 }
 
+/* ── D: search first ──────────────────────────────────────────────────────── */
+
+function DirectionD() {
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  const hits = q ? JOBS.filter((j) => j.label.toLowerCase().includes(q) || j.note.toLowerCase().includes(q)) : JOBS.slice(0, 6);
+  return (
+    <div className="dir dir-d">
+      <header className="d-hero">
+        <h1>What do you need to do?</h1>
+        <p>Merge a PDF, shrink a photo, sign a page. Everything runs in your browser.</p>
+        <label className="d-search">
+          <span aria-hidden="true" className="d-search-icon">
+            <Ill name="search" className="ill" />
+          </span>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search for a job, like merge a PDF"
+            aria-label="Search for a job"
+          />
+        </label>
+      </header>
+
+      {hits.length ? (
+        <div className="d-grid">
+          {hits.slice(0, 9).map((j) => (
+            <CellLink key={j.id} reveal={false} cell={{ id: j.id, label: j.label, ill: j.ill, span: '', note: j.note }} />
+          ))}
+        </div>
+      ) : (
+        <p className="d-empty">Nothing here matches that yet. <a href="/all-tools/">See every tool</a>.</p>
+      )}
+
+      <p className="d-more">
+        <a href="/all-tools/">See all tools</a>
+      </p>
+    </div>
+  );
+}
+
+/* ── E: plain-language rows ───────────────────────────────────────────────── */
+
+function DirectionE() {
+  const rows = JOBS.slice(0, 7);
+  return (
+    <div className="dir dir-e">
+      <header className="e-hero">
+        <h1>What do you want to do?</h1>
+        <p>Pick a job. Each one opens a page that does it here, in this tab, with nothing sent anywhere.</p>
+      </header>
+
+      <div className="e-list">
+        {rows.map((j) => (
+          <a key={j.id} href={pageById(j.id).path} className="e-row">
+            <span className="e-row-ill">
+              <Ill name={j.ill} className="ill" />
+            </span>
+            <span>
+              <span className="e-row-label">{j.label}</span>
+              <span className="e-row-hint">{j.note}</span>
+            </span>
+            <span className="e-row-arrow" aria-hidden="true">→</span>
+          </a>
+        ))}
+      </div>
+
+      <p className="d-more">
+        <a href="/all-tools/">See all tools</a>
+      </p>
+    </div>
+  );
+}
+
+/* ── F: even small grid ───────────────────────────────────────────────────── */
+
+function DirectionF() {
+  const tiles = JOBS.slice(0, 8);
+  return (
+    <div className="dir dir-f">
+      <header className="f-hero">
+        <h1>Simple tools for everyday files.</h1>
+        <p>Merge a PDF, shrink a photo, sign a page. Nothing is uploaded and nothing is kept.</p>
+      </header>
+
+      <div className="f-grid">
+        {tiles.map((j) => (
+          <CellLink key={j.id} cell={{ id: j.id, label: j.label, ill: j.ill, span: '' }} />
+        ))}
+      </div>
+
+      <p className="d-more">
+        <a href="/all-tools/">See all tools</a>
+      </p>
+    </div>
+  );
+}
+
 /* ── the preview shell ────────────────────────────────────────────────────── */
 
 export default function PreviewApp({ dir }: { dir: Dir }) {
@@ -311,7 +435,7 @@ export default function PreviewApp({ dir }: { dir: Dir }) {
           <span className="bar-line">{meta.line}</span>
         </div>
         <div className="bar-right">
-          {(['a', 'b', 'c'] as Dir[]).map((d) => (
+          {(['a', 'b', 'c', 'd', 'e', 'f'] as Dir[]).map((d) => (
             <a key={d} href={`/preview/${d}`} className={d === dir ? 'switch on' : 'switch'} aria-current={d === dir ? 'page' : undefined}>
               {d.toUpperCase()}
             </a>
@@ -325,6 +449,9 @@ export default function PreviewApp({ dir }: { dir: Dir }) {
       {dir === 'a' && <DirectionA />}
       {dir === 'b' && <DirectionB />}
       {dir === 'c' && <DirectionC />}
+      {dir === 'd' && <DirectionD />}
+      {dir === 'e' && <DirectionE />}
+      {dir === 'f' && <DirectionF />}
 
       <p className="foot">Preview only. Nothing on this page is linked from the site.</p>
     </div>
@@ -376,6 +503,55 @@ const CSS = `
 .preview .mcp-url { font: 500 12.5px/1.35 ui-monospace, monospace; word-break: break-all; background: none; padding: 0; }
 .preview .mcp-line { font-size: 12.5px; color: var(--muted); max-width: 44ch; }
 .preview .mcp-compact .mcp-line { max-width: 60ch; }
+
+/* D, E, F: for people with a file to deal with, not people who like tools */
+.preview .dir-d, .preview .dir-e, .preview .dir-f { max-width: 940px; }
+.preview .dir-d .cell-ill, .preview .dir-f .cell-ill { position: static; inset: auto; height: 46px; }
+.preview .d-hero, .preview .f-hero { text-align: center; padding: 30px 0 6px; }
+.preview .e-hero { padding: 34px 0 6px; }
+.preview .d-hero h1, .preview .e-hero h1, .preview .f-hero h1 {
+  font-size: clamp(25px, 3.2vw, 36px); line-height: 1.1; letter-spacing: -.02em; font-weight: 650; }
+.preview .d-hero p, .preview .e-hero p, .preview .f-hero p {
+  margin-top: 10px; font-size: 15px; line-height: 1.5; color: var(--muted); }
+.preview .e-hero p, .preview .f-hero p { max-width: 54ch; }
+.preview .f-hero p { margin-left: auto; margin-right: auto; }
+
+.preview .d-search { display: flex; align-items: center; gap: 10px; margin: 22px auto 0; max-width: 520px; height: 52px;
+  padding: 0 14px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.preview .d-search:focus-within { border-color: color-mix(in srgb, var(--ink) 30%, var(--edge)); }
+.preview .d-search-icon { width: 20px; height: 20px; flex: none; color: var(--muted); }
+.preview .d-search-icon .ill { width: 20px; height: 20px; }
+.preview .d-search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: inherit;
+  font-size: 15px; color: var(--ink); }
+.preview .d-search input::placeholder { color: var(--muted); }
+
+.preview .d-grid, .preview .f-grid { display: grid; gap: 14px; margin-top: 26px; grid-template-columns: minmax(0,1fr); }
+.preview .f-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+@media (min-width: 620px) { .preview .d-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (min-width: 900px) { .preview .d-grid { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+@media (min-width: 820px) { .preview .f-grid { grid-template-columns: repeat(4, minmax(0,1fr)); } }
+.preview .d-grid .cell, .preview .f-grid .cell { align-items: center; justify-content: center; text-align: center;
+  gap: 9px; padding: 16px 12px; min-height: 156px; }
+.preview .d-grid .cell-label, .preview .f-grid .cell-label { font-size: 15px; font-weight: 600; letter-spacing: -.005em; }
+.preview .d-grid .cell-note { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.preview .f-grid .cell { min-height: 168px; border-radius: 14px; }
+.preview .f-grid .cell-label { font-size: 14.5px; font-weight: 550; color: color-mix(in srgb, var(--ink) 88%, var(--muted)); }
+
+.preview .e-list { margin-top: 26px; border-top: 1px solid var(--edge); }
+.preview .e-row { display: grid; grid-template-columns: 46px minmax(0,1fr) 16px; align-items: center; gap: 18px;
+  padding: 19px 4px; border-bottom: 1px solid var(--edge); text-decoration: none; color: inherit;
+  transition: background 160ms ease; }
+.preview .e-row:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.preview .e-row-ill { width: 42px; height: 30px; color: var(--ink); }
+.preview .e-row-label { display: block; font-size: 16.5px; font-weight: 600; letter-spacing: -.01em; }
+.preview .e-row-hint { display: block; margin-top: 3px; font-size: 13px; color: var(--muted); }
+.preview .e-row-arrow { color: var(--muted); font-size: 15px; }
+
+.preview .d-more { margin-top: 22px; text-align: center; font-size: 14px; }
+.preview .d-more a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.preview .d-empty { margin-top: 26px; text-align: center; font-size: 14px; color: var(--muted); }
+.preview .d-empty a { color: var(--ink); }
+
 
 /* sections */
 .preview .sections { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--edge); }

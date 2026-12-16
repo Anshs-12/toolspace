@@ -15,6 +15,17 @@ const S = {
 };
 
 const D: Record<string, ReactNode> = {
+  // A page with a signature line and a pen stroke across it
+  sign: (
+    <>
+      <path d="M34 18c0-1.4 1-2.4 2.4-2.4h44l16 15.6V86c0 1.4-1 2.4-2.4 2.4H36.4c-1.4 0-2.4-1-2.4-2.4Z" {...S} fill="var(--i1)" fillOpacity="0.1" />
+      <path d="M80 15.6v15.4h15.6" {...S} />
+      <path d="M46 40h34M46 50h24" {...S} opacity="0.5" />
+      <path d="M46 74c6-10 10 6 16-2s8-8 12-2 8 2 12-4" {...S} stroke="var(--i2)" strokeWidth="2.6" />
+      <path d="M42 82h52" {...S} opacity="0.35" />
+    </>
+  ),
+
   // Two pages, the front one with a face
   pages: (
     <>
