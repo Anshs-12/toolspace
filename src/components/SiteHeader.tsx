@@ -66,6 +66,8 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ current, app = false, resolvedT
   const [mod, setMod] = useState('⌘');
   // Set once the keyboard shortcut is listening (pages are prerendered, so the HTML arrives first)
   const [ready, setReady] = useState(false);
+  // The rule under the header only shows once the page has moved
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     if (!/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) setMod('Ctrl');
@@ -77,11 +79,17 @@ const SiteHeader: React.FC<SiteHeaderProps> = ({ current, app = false, resolvedT
     };
     window.addEventListener('keydown', onKey);
     setReady(true);
-    return () => window.removeEventListener('keydown', onKey);
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', onScroll);
+    };
   }, []);
 
   return (
-    <header className="site-header" data-ready={ready || undefined} data-clarity-unmask="True">
+    <header className="site-header" data-ready={ready || undefined} data-scrolled={scrolled || undefined} data-clarity-unmask="True">
       <div className={cn(app ? 'page-wide' : 'page', 'flex h-16 items-center gap-3')}>
         <a
           href={current === 'home' ? '#top' : '/'}

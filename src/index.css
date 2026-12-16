@@ -428,23 +428,19 @@
 
   /* Header */
 
+  /* Opaque, always: text scrolling underneath must never be readable through the
+     bar. No backdrop blur, because there is nothing left to see through. The rule
+     under it appears only once the page has moved, so the top of the page is flat. */
   .site-header {
     position: sticky;
     top: 0;
     z-index: 50;
-    border-bottom: 1px solid var(--border);
-    background: color-mix(in srgb, var(--bg) 92%, transparent);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid transparent;
+    background: var(--bg);
   }
 
-  /* Phones: an opaque bar, so text scrolling underneath never shows through */
-  @media (max-width: 1023px) {
-    .site-header {
-      background: var(--bg);
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-    }
+  .site-header[data-scrolled] {
+    border-bottom-color: var(--border);
   }
 
   .live-dot {
