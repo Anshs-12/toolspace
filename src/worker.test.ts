@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import worker from './worker';
+import worker, { MCP_REGISTRY_TOKEN } from './worker';
 import { SITE_URL } from './site';
 
 const env = { ASSETS: { fetch: async (r: Request) => new Response(`asset ${new URL(r.url).pathname}`) } };
@@ -25,6 +25,32 @@ describe('worker', () => {
     const res = await worker.fetch(new Request(`${SITE_URL}/word-counter/`), env);
     expect(res.status).toBe(200);
     expect(await res.text()).toBe('asset /word-counter/');
+  });
+});
+
+describe('worker: MCP registry token', () => {
+  it('serves the token as plain text, not a download, with the exact bytes', async () => {
+    const withFile = { ASSETS: { fetch: async () => new Response(MCP_REGISTRY_TOKEN, { headers: { 'Content-Type': 'application/octet-stream' } }) } };
+    const res = await worker.fetch(new Request(`${SITE_URL}/.well-known/mcp-registry-auth`), withFile);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toBe('text/plain; charset=utf-8');
+    expect(res.headers.get('Content-Disposition')).toBeNull();
+    expect(await res.text()).toBe('v=MCPv1; k=ed25519; p=MMqAPqnOXqk4s/OyAwkKq6l93RLC7lfxpc0Jsut/eLU=\n');
+  });
+
+  it('answers the same when the asset layer cannot serve the dot-directory', async () => {
+    const noAssets = { ASSETS: { fetch: async () => new Response('nope', { status: 404 }) } };
+    const res = await worker.fetch(new Request(`${SITE_URL}/.well-known/mcp-registry-auth`), noAssets);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe(MCP_REGISTRY_TOKEN);
+  });
+
+  it('keeps the file in public/ and the constant identical', async () => {
+    const { readFileSync } = await import('node:fs');
+    const onDisk = readFileSync('public/.well-known/mcp-registry-auth', 'utf8');
+    expect(onDisk).toBe(MCP_REGISTRY_TOKEN);
+    expect(onDisk.endsWith('\n')).toBe(true);
+    expect(onDisk.trimEnd().includes('\n')).toBe(false);
   });
 });
 

@@ -40,6 +40,15 @@ const PAGE_PATHS = new Set(PAGES.map((p) => p.path));
 /** The site files for agents, served as plain text with long caching and open CORS. */
 const AGENT_FILES = new Set(['/llms.txt', '/llms-full.txt', '/ai.txt']);
 
+/**
+ * The Official MCP Registry's public verification token for this domain. It is not a
+ * secret; the registry fetches it to prove the domain belongs to the server listing.
+ * Kept here as well as in public/.well-known/mcp-registry-auth so the answer never
+ * depends on the asset layer's handling of dot-directories; a test keeps the two equal.
+ */
+export const MCP_REGISTRY_TOKEN = 'v=MCPv1; k=ed25519; p=MMqAPqnOXqk4s/OyAwkKq6l93RLC7lfxpc0Jsut/eLU=\n';
+const MCP_REGISTRY_PATH = '/.well-known/mcp-registry-auth';
+
 /** On every HTML page: where the agent files are. */
 const DESCRIBED_BY = ['/llms.txt', '/llms-full.txt', '/ai.txt'].map((f) => `<${SITE_URL}${f}>; rel="describedby"`).join(', ');
 
@@ -89,6 +98,21 @@ export default {
     // The usage counts page (src/mcp/stats.ts): server-rendered, noindex, opened by URL only
     if (pathname === STATS_PATH) return handleStats(request, env.USAGE_DB);
     const read = request.method === 'GET' || request.method === 'HEAD';
+
+    // The MCP registry token: the file as built, as plain text, never as a download
+    if (pathname === MCP_REGISTRY_PATH) {
+      if (!read) return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
+      const res = await env.ASSETS.fetch(new Request(new URL(MCP_REGISTRY_PATH, request.url)));
+      const body = res.ok ? await res.text() : MCP_REGISTRY_TOKEN;
+      return new Response(request.method === 'HEAD' ? null : body, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'X-Content-Type-Options': 'nosniff',
+          'Cache-Control': 'public, max-age=300',
+        },
+      });
+    }
 
     // Markdown: /api/md/…, then anything ending in .md (the site has no real .md files)
     const apiPage = pageForApiPath(pathname);
