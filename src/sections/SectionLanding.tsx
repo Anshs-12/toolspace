@@ -3,7 +3,7 @@ import { ArrowRight, BookOpen } from 'lucide-react';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import SiteHeader from '@/components/SiteHeader';
 import { Footer } from '@/components/Landing';
-import { GROUP_COLORS, Sidebar, TOOL_GROUPS, TOOL_ICONS, groupOf, useSidebarOpen, type ToolPageId } from '@/components/ToolShell';
+import { GROUP_COLORS, Sidebar, TOOL_GROUPS, TOOL_ICONS, groupOf, type ToolPageId } from '@/components/ToolShell';
 import { pageById, type PageId } from '@/site';
 import { useTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
@@ -185,7 +185,6 @@ function ToolCard({ id, visual, band }: { id: ToolPageId; visual?: ReactNode; ba
 
 export default function SectionLanding({ page }: { page: PageId }) {
   const { resolved, setChoice: setTheme } = useTheme();
-  const [sidebarOpen, toggleSidebar] = useSidebarOpen();
   if (!isSectionPage(page)) return null;
   const landing = SECTION_LANDINGS[page];
   const group = TOOL_GROUPS.find((g) => g.label === landing.group)!;
@@ -201,9 +200,9 @@ export default function SectionLanding({ page }: { page: PageId }) {
   return (
     <TooltipProvider delayDuration={300}>
       <SiteHeader current={page} app resolvedTheme={resolved} onThemeChange={setTheme} />
-      <div className="page-wide tool-shell" data-sidebar={sidebarOpen ? 'open' : 'closed'}>
-        <Sidebar current={page} open={sidebarOpen} onToggle={toggleSidebar} />
-        <main id="top" className="min-w-0 pt-10 lg:pl-10" data-clarity-unmask="True">
+      <div className="page-wide tool-shell">
+        <Sidebar current={page} />
+        <main id="top" className="min-w-0 pt-10 lg:pl-8" data-clarity-unmask="True">
           <section className={cn('rounded-2xl p-6 sm:p-8', colour?.tile, colour?.text)}>
             <div className="flex items-baseline gap-3">
               <span className="font-mono text-[12.5px] tabular-nums opacity-70">{number}</span>

@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useSidebarOpen } from './sidebarStore';
 import {
   Asterisk,
   Binary,
@@ -10,8 +9,6 @@ import {
   Globe,
   Heading,
   Image as ImageIcon,
-  PanelLeftClose,
-  PanelLeftOpen,
   Sparkles,
   Type,
   Info,
@@ -417,38 +414,22 @@ export function useOpenGroups() {
     });
   }, []);
 
-  const openSection = useCallback((label: string) => {
-    setOpen(label);
-    try {
-      sessionStorage.setItem(OPEN_GROUPS_KEY, label);
-    } catch {
-      // Storage unavailable: the choice lasts for this page only
-    }
-  }, []);
-
-  return [open, toggle, openSection] as const;
+  return [open, toggle] as const;
 }
 
 /** Left navigation listing every tool (desktop; on small screens the header menu has them). */
 export function Sidebar({
   current,
-  open: sidebarOpen,
-  onToggle,
   topOnly,
 }: {
   current: PageId;
-  open: boolean;
-  /** Collapses or opens the sidebar; the control lives in the sidebar's own header row. */
-  onToggle: () => void;
   /** Show only the first few tools of each section, for a page that lists them all anyway. */
   topOnly?: number;
 }) {
   const ref = useRef<HTMLElement>(null);
   const navRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
-  const [open, toggle, openSection] = useOpenGroups();
-  // A section picked from the collapsed rail, scrolled to once the panel is back
-  const [pending, setPending] = useState<string | null>(null);
+  const [open, toggle] = useOpenGroups();
   // The list is the scroller now, so it is what gets restored and saved
   useSidebarScroll(navRef, current !== 'home');
 
@@ -475,80 +456,6 @@ export function Sidebar({
     [open, toggle],
   );
 
-  // Picking a section in the rail opens the panel on it, scrolled into view
-  useEffect(() => {
-    if (!sidebarOpen || !pending) return;
-    const slug = pending.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    const nav = navRef.current;
-    const button = nav?.querySelector<HTMLElement>(`[aria-controls="sidebar-group-${slug}"]`);
-    if (nav && button) {
-      const top = button.getBoundingClientRect().top - nav.getBoundingClientRect().top;
-      nav.scrollTo({ top: nav.scrollTop + top - 8, behavior: 'smooth' });
-    }
-    setPending(null);
-  }, [sidebarOpen, pending]);
-
-  /**
-   * Collapsed, the panel is a rail of section icons: no labels, no chevrons, the
-   * current section marked, and a divider before the way back to all tools.
-   */
-  if (!sidebarOpen) {
-    const activeGroup = current === 'home' ? null : groupOf(current as ToolPageId);
-    return (
-      <aside ref={ref} id="tool-sidebar" className="tool-sidebar" aria-label="Tools" data-open={false} data-clarity-unmask="True">
-        <div className="sidebar-head flex items-center justify-center">
-          <button
-            type="button"
-            onClick={onToggle}
-            aria-expanded={false}
-            aria-controls="tool-sidebar"
-            aria-label="Expand the tools list"
-            title="Expand the tools list"
-            className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
-          >
-            <PanelLeftOpen className="size-4" aria-hidden="true" />
-          </button>
-        </div>
-        <nav className="sidebar-rail flex flex-1 flex-col items-center gap-1" aria-label="Sections">
-          {TOOL_GROUPS.map((group) => {
-            const Icon = GROUP_ICONS[group.label] ?? LayoutGrid;
-            const active = activeGroup === group.label;
-            return (
-              <button
-                key={group.label}
-                type="button"
-                title={group.label}
-                aria-label={group.label}
-                aria-current={active ? 'true' : undefined}
-                onClick={() => {
-                  openSection(group.label);
-                  setPending(group.label);
-                  onToggle();
-                }}
-                className={cn('flex size-8 items-center justify-center rounded-lg transition-colors', active ? 'bg-muted' : 'hover:bg-muted/60')}
-              >
-                <Icon className={cn('size-[18px]', GROUP_COLORS[group.label]?.text)} aria-hidden="true" />
-              </button>
-            );
-          })}
-          <span className="mt-auto mb-1 h-px w-5 bg-border" aria-hidden="true" />
-          <a
-            href="/"
-            title="All tools"
-            aria-label="All tools"
-            aria-current={current === 'home' ? 'page' : undefined}
-            className={cn(
-              'flex size-8 items-center justify-center rounded-lg transition-colors',
-              current === 'home' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
-            )}
-          >
-            <LayoutGrid className="size-[18px]" aria-hidden="true" />
-          </a>
-        </nav>
-      </aside>
-    );
-  }
-
   return (
     <aside
       ref={ref}
@@ -556,28 +463,11 @@ export function Sidebar({
       className="tool-sidebar"
       aria-label="Tools"
       data-clarity-unmask="True"
-      data-open={sidebarOpen}
-      // Collapsed, the rail is 44px: 8px each side leaves the 28px control centred with
-      // nothing else in it. Set here rather than in CSS so a utility class cannot win.
-      style={sidebarOpen ? undefined : { paddingLeft: 8, paddingRight: 8 }}
     >
-      {/* The panel control, the way an app sidebar collapses: a panel icon with its chevron */}
-      <div ref={headRef} className={cn('sidebar-head mb-1 flex items-center gap-2', sidebarOpen ? 'justify-between px-1' : 'justify-center px-0')}>
-        {sidebarOpen && (
-          <div className="sidebar-title flex items-baseline gap-2">
-            <span className="text-[17px] font-semibold tracking-[-0.015em]">Tools</span>
-          </div>
-        )}
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-expanded={sidebarOpen}
-          aria-controls="tool-sidebar"
-          aria-label={sidebarOpen ? 'Collapse the tools list' : 'Expand the tools list'}
-          className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
-        >
-          {sidebarOpen ? <PanelLeftClose className="size-4" aria-hidden="true" /> : <PanelLeftOpen className="size-4" aria-hidden="true" />}
-        </button>
+      <div ref={headRef} className="sidebar-head mb-1 flex items-center gap-2 px-1">
+        <div className="sidebar-title flex items-baseline gap-2">
+          <span className="text-[17px] font-semibold tracking-[-0.015em]">Tools</span>
+        </div>
       </div>
       <nav className="flex min-h-0 flex-1 flex-col" aria-label="Tools">
         <div ref={navRef} className="sidebar-list flex min-h-0 flex-1 flex-col gap-2">
@@ -634,7 +524,6 @@ export function Sidebar({
   );
 }
 
-export { useSidebarOpen } from './sidebarStore';
 
 /**
  * App-style layout for a tool: sidebar on the left; on the right a compact
@@ -661,11 +550,9 @@ export default function ToolShell({
   /** Content below the tool. */
   children?: React.ReactNode;
 }) {
-  const [sidebarOpen, toggleSidebar] = useSidebarOpen();
-
   return (
-    <div className="page-wide tool-shell" data-sidebar={sidebarOpen ? 'open' : 'closed'}>
-      <Sidebar current={current} open={sidebarOpen} onToggle={toggleSidebar} />
+    <div className="page-wide tool-shell">
+      <Sidebar current={current} />
       <main id="top" className="min-w-0 pt-6 lg:pl-8">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           {/* Static text, shown in Clarity recordings; the tool below stays masked (src/lib/clarity.ts) */}

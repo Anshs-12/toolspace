@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import SiteHeader from '@/components/SiteHeader';
 import { Footer } from '@/components/Landing';
-import { GROUP_COLORS, Sidebar, TOOL_ICONS, TOOL_ONLY_GROUPS, groupOf, useSidebarOpen, type ToolPageId } from '@/components/ToolShell';
+import { GROUP_COLORS, Sidebar, TOOL_ICONS, TOOL_ONLY_GROUPS, groupOf, type ToolPageId } from '@/components/ToolShell';
 
 /** The most-used tools, shown large at the top. */
 export const POPULAR: ToolPageId[] = ['diff-checker', 'json-formatter', 'base64', 'qr-code', 'word-counter', 'password-generator'];
@@ -49,16 +49,15 @@ export const PROMISES = [
 /** The home page: sidebar of tools; popular tools; every tool by category. */
 export default function HomeApp() {
   const { resolved, setChoice: setTheme } = useTheme();
-  const [sidebarOpen, toggleSidebar] = useSidebarOpen();
   const [showMoreBadges, setShowMoreBadges] = useState(false);
 
   return (
     <TooltipProvider delayDuration={300}>
       <SiteHeader current="home" app resolvedTheme={resolved} onThemeChange={setTheme} />
-      <div className="page-wide tool-shell" data-sidebar={sidebarOpen ? 'open' : 'closed'}>
+      <div className="page-wide tool-shell">
         {/* Navigation, not a second catalogue: the top few tools per section, and All tools for the rest */}
-        <Sidebar current="home" open={sidebarOpen} onToggle={toggleSidebar} />
-        <main id="top" className="min-w-0 pt-10 lg:pl-10" data-clarity-unmask="True">
+        <Sidebar current="home" />
+        <main id="top" className="min-w-0 pt-10 lg:pl-8" data-clarity-unmask="True">
           <section className="text-center lg:pt-4">
             <h1 className="text-[clamp(30px,4.6vw,50px)] leading-[1.08] font-semibold tracking-[-0.04em]">
               All the developer tools, in one place.
@@ -91,7 +90,7 @@ export default function HomeApp() {
             {/* The page lists the popular few; the whole catalogue is one click away. The sidebar exists only from
                 1024px up, where the header menu is hidden, so the line names whichever one the visitor can see. */}
             <p className="mt-4 text-[13.5px] text-muted-foreground">
-              <span className="hidden lg:inline">{sidebarOpen ? 'Every tool is in the sidebar.' : 'Every tool is in the icons on the left.'}</span>
+              <span className="hidden lg:inline">Every tool is in the sidebar.</span>
               <span className="lg:hidden">Every tool is in the menu.</span>
             </p>
           </section>
