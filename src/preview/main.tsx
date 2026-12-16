@@ -8,7 +8,7 @@ import PreviewApp from './PreviewApp';
 // Entry for the landing previews (/preview/a, /preview/b, /preview/c). Not part of
 // the site: noindex, in no sitemap, linked from nothing.
 const root = document.getElementById('root')!;
-const dir = (root.dataset.preview || 'a') as 'a' | 'b' | 'c' | 'd' | 'e' | 'f';
+const dir = (root.dataset.preview || 'a') as 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i';
 
 ReactDOM.createRoot(root).render(
   <React.StrictMode>
