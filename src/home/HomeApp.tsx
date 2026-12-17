@@ -114,8 +114,91 @@ function BlockHeading({ id, kicker, title, children }: { id: string; kicker: str
   );
 }
 
+/** Which of the three reviewed fixes a preview route is showing. Nothing here changes the live home. */
+export type HomePreview = {
+  /** Fix 1: the three benefit cards, as one line inside the hero, or moved below the tool grid. */
+  benefits?: 'cards' | 'inline' | 'below';
+  /** Fix 2: the Every section block as a compact directory instead of feature cards. */
+  directory?: boolean;
+  /** Fix 3: every bento card illustrated, or every one uniformly compact. */
+  bento?: 'mixed' | 'illustrated' | 'compact';
+  /** Fix 1 also needs the hero to give back some height, or nothing fits above the fold. */
+  compactHero?: boolean;
+};
+
+/** The tic tac toe invitation, kept in one place because the compact hero moves it. */
+function TicTacToeStrip() {
+  return (
+    <p className="mt-4 flex justify-center">
+      <a
+        href="/tic-tac-toe/"
+        className="group inline-flex items-center gap-3 rounded-full border bg-card py-2 pr-4 pl-2 text-[14.5px] font-medium shadow-[var(--card-shadow)] transition-colors hover:border-[var(--sky)]"
+      >
+        <span className="grid size-8 place-items-center rounded-full bg-[var(--sky-soft)] font-mono text-[13px] font-bold text-[var(--sky-ink)]" aria-hidden="true">
+          ✕○
+        </span>
+        Take a break: play tic tac toe online
+        <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+      </a>
+    </p>
+  );
+}
+
+/** The three benefit cards, in whichever place the variant asks for. */
+function Promises() {
+  return (
+    <ul id="why" className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3" aria-label="Why toolspace">
+      {PROMISES.map(({ Icon, title, lead, accent, body }) => (
+        <li key={title} className="surface promise flex flex-col gap-3 p-5 sm:p-6">
+          <Icon className="size-5 text-[var(--sky-ink)]" aria-hidden="true" />
+          <span className="text-[clamp(21px,1.9vw,26px)] leading-[1.15] font-semibold tracking-[-0.035em]">
+            {lead} <em className="promise-accent">{accent}</em>
+          </span>
+          <span className="text-[14.5px] leading-relaxed text-foreground/70">{body}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The illustrations a fully illustrated bento cycles through, so no two neighbours repeat. */
+const ILLUSTRATION_CYCLE = ['braces', 'pages', 'pixels', 'transform', 'lines', 'split', 'swatch'];
+
+/** The bento cells for a variant: mixed as drawn, every card illustrated, or every card compact. */
+function bentoCells(cells: BentoCell[], style: NonNullable<HomePreview['bento']>): BentoCell[] {
+  if (style === 'illustrated') return cells.map((c, i) => ({ ...c, size: 'wide' as const, visual: c.visual ?? ILLUSTRATION_CYCLE[i % ILLUSTRATION_CYCLE.length] }));
+  if (style === 'compact') return cells.map((c) => ({ ...c, size: 'sm' as const, visual: undefined }));
+  return cells;
+}
+
+/** Every section and every tool as a plain directory: same links, a fraction of the weight. */
+function Directory() {
+  return (
+    <div className="mt-5 columns-2 gap-x-8 md:columns-3 xl:columns-4">
+      {TOOL_ONLY_GROUPS.map((g) => (
+        <div key={g.label} className="mb-4 break-inside-avoid">
+          <p className="font-mono text-[10.5px] tracking-[0.1em] text-muted-foreground uppercase">{g.label}</p>
+          <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5">
+            {g.ids.map((id) => (
+              <li key={id}>
+                <a href={pageById(id).path} className="text-[12.5px] leading-[1.6] text-foreground/70 transition-colors hover:text-foreground">
+                  {pageById(id).name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** The home page: the sidebar, a pixel-field hero, the popular tools as a bento, then every section. */
-export default function HomeApp() {
+export default function HomeApp({ preview }: { preview?: HomePreview } = {}) {
+  const benefits = preview?.benefits ?? 'cards';
+  const directory = preview?.directory ?? false;
+  const bentoStyle = preview?.bento ?? 'mixed';
+  const compactHero = preview?.compactHero ?? false;
   const { resolved, setChoice: setTheme } = useTheme();
   const [showMoreBadges, setShowMoreBadges] = useState(false);
   const mod = useModKey();
@@ -129,14 +212,16 @@ export default function HomeApp() {
       <div className="page-wide tool-shell">
         <Sidebar current="home" />
         <main id="top" className="min-w-0 pt-5 lg:pl-8" data-clarity-unmask="True">
-          <section className="hero-card isolate">
+          <section className="hero-card isolate" style={compactHero ? ({ ['--hero-max' as string]: '62px' } as React.CSSProperties) : undefined}>
             <PixelField theme={resolved} />
-            <div className="relative flex flex-col items-center px-5 py-16 text-center sm:px-10 sm:py-20">
+            <div className={compactHero ? 'relative flex flex-col items-center px-5 py-9 text-center sm:px-10 sm:py-11' : 'relative flex flex-col items-center px-5 py-16 text-center sm:px-10 sm:py-20'}>
               <p className="inline-flex items-center gap-2.5 rounded-full border bg-background/80 px-4 py-2 text-[clamp(15px,1.3vw,18px)] font-semibold tracking-[-0.01em] text-foreground backdrop-blur-sm">
                 <span className="inline-block size-2.5 bg-[var(--sky)]" aria-hidden="true" />
                 No sign-up <span className="text-[var(--sky)]" aria-hidden="true">·</span> No ads
               </p>
-              <h1 className="mt-6 max-w-[17ch] text-balance text-[clamp(34px,5.2vw,70px)] leading-[1] font-semibold tracking-[-0.05em]">
+              <h1
+                className={`${compactHero ? 'mt-5' : 'mt-6'} max-w-[17ch] text-balance text-[clamp(34px,5.2vw,var(--hero-max,70px))] leading-[1] font-semibold tracking-[-0.05em]`}
+              >
                 Everyday dev tools, without the upload.
                 <span className="mt-[0.22em] flex flex-wrap justify-center gap-x-[0.24em] gap-y-[0.1em] text-[0.6em] tracking-[-0.04em]">
                   <span className="inline-block rounded-[0.18em] bg-[var(--sky-soft)] px-[0.24em] pb-[0.06em] text-[var(--sky-ink)] shadow-[inset_0_0_0_1px_var(--sky-line)]">Free.</span>
@@ -150,10 +235,12 @@ export default function HomeApp() {
                   </a>
                 </span>
               </h1>
-              <p className="mt-6 max-w-[54ch] text-[clamp(15px,1.3vw,17.5px)] leading-relaxed text-muted-foreground">
+              <p
+                className={`${compactHero ? 'mt-4' : 'mt-6'} max-w-[54ch] text-[clamp(15px,1.3vw,17.5px)] leading-relaxed text-muted-foreground`}
+              >
                 Format JSON and code, diff files, and edit PDFs, images, audio and video, right on your own machine, with nothing to install.
               </p>
-              <div className="mt-8 flex w-full max-w-[520px] flex-col gap-3 sm:flex-row">
+              <div className={compactHero ? 'mt-6 flex w-full max-w-[520px] flex-col gap-3 sm:flex-row' : 'mt-8 flex w-full max-w-[520px] flex-col gap-3 sm:flex-row'}>
                 <button
                   type="button"
                   onClick={openToolSearch}
@@ -170,43 +257,43 @@ export default function HomeApp() {
                   Browse the tools <ArrowRight className="size-4" aria-hidden="true" />
                 </a>
               </div>
-              <ToolRunsCounter />
+              {benefits === 'inline' && (
+                <ul className="mt-7 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[13px] text-muted-foreground" aria-label="Why toolspace">
+                  {PROMISES.map(({ Icon, title, lead, accent }, i) => (
+                    <li key={title} className="inline-flex items-center gap-2">
+                      {i > 0 && <span aria-hidden="true" className="mr-1 text-foreground/25">·</span>}
+                      <Icon className="size-3.5 text-[var(--sky-ink)]" aria-hidden="true" />
+                      <span>
+                        {lead} <em className="not-italic font-semibold text-foreground/85">{accent}</em>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {!compactHero && <ToolRunsCounter />}
             </div>
           </section>
 
-          <ul id="why" className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3" aria-label="Why toolspace">
-            {PROMISES.map(({ Icon, title, lead, accent, body }) => (
-              <li key={title} className="surface promise flex flex-col gap-3 p-5 sm:p-6">
-                <Icon className="size-5 text-[var(--sky-ink)]" aria-hidden="true" />
-                <span className="text-[clamp(21px,1.9vw,26px)] leading-[1.15] font-semibold tracking-[-0.035em]">
-                  {lead} <em className="promise-accent">{accent}</em>
-                </span>
-                <span className="text-[14.5px] leading-relaxed text-foreground/70">{body}</span>
-              </li>
-            ))}
-          </ul>
+          {benefits === 'cards' && <Promises />}
 
-          <p className="mt-4 flex justify-center">
-            <a
-              href="/tic-tac-toe/"
-              className="group inline-flex items-center gap-3 rounded-full border bg-card py-2 pr-4 pl-2 text-[14.5px] font-medium shadow-[var(--card-shadow)] transition-colors hover:border-[var(--sky)]"
-            >
-              <span className="grid size-8 place-items-center rounded-full bg-[var(--sky-soft)] font-mono text-[13px] font-bold text-[var(--sky-ink)]" aria-hidden="true">
-                ✕○
-              </span>
-              Take a break: play tic tac toe online
-              <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-            </a>
-          </p>
+          {!compactHero && <TicTacToeStrip />}
 
           <section className="mt-16" aria-labelledby="popular-heading">
             <BlockHeading id="popular-heading" kicker="Start here" title="Popular tools" />
             <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {bento.map((b) => (
+              {bentoCells(bento, bentoStyle).map((b) => (
                 <BentoTool key={b.id} id={b.id} size={b.size} visual={b.visual ? VISUALS[b.visual] : undefined} />
               ))}
             </div>
           </section>
+
+          {benefits === 'below' && <Promises />}
+          {compactHero && (
+            <div className="mt-6 flex flex-col items-center gap-3">
+              <ToolRunsCounter />
+              <TicTacToeStrip />
+            </div>
+          )}
 
           <section id="tools" className="mt-16 scroll-mt-20" aria-labelledby="tools-heading">
             <BlockHeading id="tools-heading" kicker="Browse" title="Every section">
@@ -220,12 +307,16 @@ export default function HomeApp() {
                 <kbd className="rounded border bg-[var(--bg-subtle)] px-1 font-mono text-[10.5px]">{mod} K</kbd>
               </button>
             </BlockHeading>
-            {/* Columns, not a grid: the cards differ in height, so they stack like a masonry wall */}
-            <div className="mt-6 columns-1 gap-3 md:columns-2 2xl:columns-3">
-              {TOOL_ONLY_GROUPS.map((g) => (
-                <SectionCard key={g.label} label={g.label} ids={g.ids} className="mb-3 break-inside-avoid" />
-              ))}
-            </div>
+            {directory ? (
+              <Directory />
+            ) : (
+              /* Columns, not a grid: the cards differ in height, so they stack like a masonry wall */
+              <div className="mt-6 columns-1 gap-3 md:columns-2 2xl:columns-3">
+                {TOOL_ONLY_GROUPS.map((g) => (
+                  <SectionCard key={g.label} label={g.label} ids={g.ids} className="mb-3 break-inside-avoid" />
+                ))}
+              </div>
+            )}
             <McpCell />
             <p className="mt-4 flex flex-wrap items-center gap-2 text-[13px]">
               <a href={pageById('changelog').path} className="rounded-full border px-3 py-1.5 text-muted-foreground transition-colors hover:text-foreground">
