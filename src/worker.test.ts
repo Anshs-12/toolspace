@@ -28,6 +28,58 @@ describe('worker', () => {
   });
 });
 
+describe('worker: old section-prefixed tool URLs', () => {
+  it('sends a prefixed tool path to the tool itself, permanently, keeping the query', async () => {
+    const res = await worker.fetch(new Request(`${SITE_URL}/pdf-tools/merge-pdf/?x=1`), env);
+    expect(res.status).toBe(301);
+    expect(res.headers.get('location')).toBe(`${SITE_URL}/merge-pdf/?x=1`);
+  });
+
+  it('covers every section that has a page of its own', async () => {
+    const cases: [string, string][] = [
+      ['pdf-tools/merge-pdf', 'merge-pdf'],
+      ['image-tools/image-compressor', 'image-compressor'],
+      ['json-tools/json-formatter', 'json-formatter'],
+      ['text-tools/word-counter', 'word-counter'],
+      ['encode-tools/base64-encode-decode', 'base64-encode-decode'],
+      ['web-tools/robots-txt-generator', 'robots-txt-generator'],
+      ['design-tools/color-converter', 'color-converter'],
+      ['formatters-tools/sql-formatter', 'sql-formatter'],
+      ['audio-tools/audio-to-wav', 'audio-to-wav'],
+      ['video-tools/video-to-gif', 'video-to-gif'],
+      ['code-tools/regex-tester', 'regex-tester'],
+    ];
+    for (const [from, to] of cases) {
+      const res = await worker.fetch(new Request(`${SITE_URL}/${from}/`), env);
+      expect(res.status, from).toBe(301);
+      expect(res.headers.get('location'), from).toBe(`${SITE_URL}/${to}/`);
+    }
+  });
+
+  it('lands in one hop, because the target is a page and not another redirect', async () => {
+    const first = await worker.fetch(new Request(`${SITE_URL}/pdf-tools/merge-pdf/`), env);
+    const second = await worker.fetch(new Request(first.headers.get('location')!), env);
+    expect(second.status).toBe(200);
+    expect(second.headers.get('location')).toBeNull();
+  });
+
+  it('leaves the section pages themselves alone', async () => {
+    for (const section of ['pdf-tools', 'image-tools', 'json-tools', 'code-tools']) {
+      const res = await worker.fetch(new Request(`${SITE_URL}/${section}/`), env);
+      expect(res.status, section).toBe(200);
+      expect(await res.text(), section).toBe(`asset /${section}/`);
+    }
+  });
+
+  it('does not invent a redirect for a path that is not a page', async () => {
+    const res = await worker.fetch(new Request(`${SITE_URL}/pdf-tools/not-a-tool/`), env);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('asset /pdf-tools/not-a-tool/');
+    const twoSegments = await worker.fetch(new Request(`${SITE_URL}/about/merge-pdf/`), env);
+    expect(twoSegments.status).toBe(200);
+  });
+});
+
 describe('worker: MCP registry token', () => {
   it('serves the token as plain text, not a download, with the exact bytes', async () => {
     const withFile = { ASSETS: { fetch: async () => new Response(MCP_REGISTRY_TOKEN, { headers: { 'Content-Type': 'application/octet-stream' } }) } };

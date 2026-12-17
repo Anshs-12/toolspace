@@ -63,6 +63,24 @@ async function serveMarkdown(env: Env, request: Request, pagePath: string, negot
   return markdownResponse(await res.text(), { canonical: `${SITE_URL}${pagePath}`, negotiated, method: request.method });
 }
 
+/**
+ * Old section-prefixed tool URLs. The tools have always lived at the root
+ * (/merge-pdf/), but links of the form /pdf-tools/merge-pdf/ exist in the wild and
+ * used to 404. A two-segment path whose first segment is a real section page and
+ * whose second is a real page goes to the second segment, permanently. A path that
+ * is a real page of its own is never shadowed, and the target is always one segment,
+ * so a redirect cannot loop.
+ */
+function legacySectionPath(pathname: string): string | null {
+  const parts = pathname.split('/').filter(Boolean);
+  if (parts.length !== 2) return null;
+  const [section, tool] = parts;
+  // Only a section page can be the first segment, so /about/<tool>/ is left alone
+  if (!section.endsWith('-tools') || !PAGE_PATHS.has(`/${section}/`)) return null;
+  if (!PAGE_PATHS.has(`/${tool}/`)) return null;
+  return `/${tool}/`;
+}
+
 /** Copies a response so its headers can be changed. */
 function withHeaders(res: Response, headers: Record<string, string>): Response {
   const out = new Response(res.body, res);
@@ -82,6 +100,9 @@ export default {
       return Response.redirect(`${SITE_URL}${url.pathname}${url.search}`, 301);
     }
     const { pathname } = url;
+    // /pdf-tools/merge-pdf/ and its siblings: permanent, straight to the tool's own route
+    const legacy = legacySectionPath(pathname);
+    if (legacy) return Response.redirect(`${SITE_URL}${legacy}${url.search}`, 301);
     if (pathname === SOCKET_PATH || pathname === PRESENCE_PATH) {
       const drop = (status: number) => new Response(null, { status, headers: { 'Cache-Control': 'no-store' } });
       if (request.method !== 'GET' || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return drop(426);
