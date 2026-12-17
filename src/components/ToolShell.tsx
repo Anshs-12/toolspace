@@ -344,10 +344,12 @@ const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : use
  * time. Keep its scroll position across pages, and make sure the current
  * tool is in view.
  */
-function useSidebarScroll(ref: React.RefObject<HTMLElement | null>, revealActive: boolean) {
+function useSidebarScroll(ref: React.RefObject<HTMLElement | null>, revealActive: boolean, ready: boolean) {
   useIsoLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    // Wait for the saved section to be open: restored any earlier, the list is all
+    // closed and too short, so the position is cut down and then saved that way
+    if (!el || !ready) return;
     try {
       const saved = Number(sessionStorage.getItem(SCROLL_KEY));
       // The home page always starts at the top
@@ -355,7 +357,8 @@ function useSidebarScroll(ref: React.RefObject<HTMLElement | null>, revealActive
     } catch {
       // Storage unavailable: start at the top
     }
-    const active = revealActive ? el.querySelector<HTMLElement>('[aria-current="page"]') : null;
+    // Only a tool in the open section can be shown; a closed one has no height
+    const active = revealActive ? el.querySelector<HTMLElement>('.sidebar-group-panel[data-open="true"] [aria-current="page"]') : null;
     if (active) {
       const top = active.getBoundingClientRect().top - el.getBoundingClientRect().top;
       if (top < 0 || top + active.offsetHeight > el.clientHeight) el.scrollTop += top - el.clientHeight / 3;
@@ -373,7 +376,7 @@ function useSidebarScroll(ref: React.RefObject<HTMLElement | null>, revealActive
       el.removeEventListener('scroll', save);
       window.removeEventListener('pagehide', save);
     };
-  }, [ref, revealActive]);
+  }, [ref, revealActive, ready]);
 }
 
 const OPEN_GROUPS_KEY = 'toolspace-sidebar-open';
@@ -429,11 +432,47 @@ export function Sidebar({
   topOnly?: number;
 }) {
   const navRef = useRef<HTMLDivElement>(null);
+  const [open, toggle, restored] = useOpenGroups();
+  // Motion only once the visitor opens or closes a section, never for the one restored on load
+  const [animate, setAnimate] = useState(false);
   // The list is the scroller now, so it is what gets restored and saved
-  useSidebarScroll(navRef, current !== 'home');
+  useSidebarScroll(navRef, current !== 'home', restored);
+
+  /**
+   * Open a section at the top of the list. The panel sits below the section's own
+   * header, so if the header is low on screen the tools open off the bottom edge
+   * and the click looks like it did nothing. Scrolling first means the header is
+   * near the top and the tools fill the panel.
+   */
+  const onSectionClick = useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>, label: string) => {
+      const opening = open !== label;
+      setAnimate(true);
+      toggle(label);
+      if (!opening) return;
+      const scroller = navRef.current;
+      if (!scroller) return;
+      const button = event.currentTarget;
+      // The section open now closes as this one opens. Above it, everything under it,
+      // this header included, moves up by its height, so measure where the header lands.
+      const closing = scroller.querySelector<HTMLElement>('.sidebar-group-panel[data-open="true"]');
+      const shift = closing && closing.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING ? closing.offsetHeight : 0;
+      const box = scroller.getBoundingClientRect();
+      const top = button.getBoundingClientRect().top - box.top - shift;
+      if (top >= 0 && box.height - top >= Math.min(360, box.height * 0.6)) return;
+      scroller.scrollTo({ top: scroller.scrollTop + top - 8, behavior: 'smooth' });
+    },
+    [open, toggle],
+  );
 
   return (
-    <aside id="tool-sidebar" className="tool-sidebar" aria-label="Tools" data-clarity-unmask="True">
+    <aside
+      id="tool-sidebar"
+      className="tool-sidebar"
+      aria-label="Tools"
+      data-clarity-unmask="True"
+      data-animate={animate || undefined}
+    >
       <nav className="flex min-h-0 flex-1 flex-col" aria-label="Tools">
         <div className="sidebar-head mb-2">
           <SideLink href="/" active={current === 'home'} Icon={LayoutGrid}>
@@ -441,36 +480,56 @@ export function Sidebar({
           </SideLink>
         </div>
         <div ref={navRef} className="sidebar-list flex min-h-0 flex-1 flex-col gap-1">
-        {TOOL_GROUPS.map((group) => (
-          <div key={group.label} className="sidebar-group">
-            {/* Fixed open: every section shows its tools, always. There is no chevron,
-                no toggle and no stored open/closed state. */}
-            <div className="sidebar-group-head flex w-full items-center gap-2.5 rounded-xl px-1.5 py-1.5 text-[14.5px] font-semibold tracking-[-0.01em] text-foreground">
-              <span className={cn('grid size-6 shrink-0 place-items-center rounded-md', GROUP_COLORS[group.label]?.tile)}>
-                <PixelGlyph name={group.label} className={cn('size-3.5', GROUP_COLORS[group.label]?.text)} />
-              </span>
-              <span className="flex-1 text-left">{group.label}</span>
-            </div>
-            <div className="sidebar-group-panel mt-0.5">
-              {/* The tools read as a tree: a hairline under the section mark */}
-              <div className="sidebar-tree flex flex-col gap-px">
+        {TOOL_GROUPS.map((group) => {
+          const expanded = open === group.label;
+          const here = (group.ids as string[]).includes(current);
+          const panelId = `sidebar-group-${group.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+          return (
+            <div key={group.label} className="sidebar-group" data-open={expanded}>
+                <button
+                  type="button"
+                  onClick={(event) => onSectionClick(event, group.label)}
+                  aria-expanded={expanded}
+                  aria-controls={panelId}
+                  className={cn(
+                    'sidebar-section group flex w-full items-center gap-2.5 rounded-xl px-1.5 py-1.5 text-[14.5px] font-semibold tracking-[-0.01em] transition-colors',
+                    // An open section keeps its own tint; only a closed one lights up under the pointer
+                    expanded ? 'text-foreground' : 'text-foreground/80 hover:bg-muted/70 hover:text-foreground',
+                  )}
+                >
+                  <span className={cn('grid size-6 shrink-0 place-items-center rounded-md', GROUP_COLORS[group.label]?.tile)}>
+                    <PixelGlyph name={group.label} className={cn('size-3.5', GROUP_COLORS[group.label]?.text)} />
+                  </span>
+                  <span className="side-label flex-1 text-left">{group.label}</span>
+                  {!expanded && here && (
+                    <span className="side-label size-1.5 shrink-0 bg-[var(--sky)]" title="This page is in this section" aria-hidden="true" />
+                  )}
+                  <ChevronDown
+                    className={cn('side-label size-4 shrink-0 text-muted-foreground transition-transform duration-[180ms]', expanded && 'rotate-180')}
+                    aria-hidden="true"
+                  />
+                </button>
+              <div id={panelId} inert={!expanded} data-open={expanded} className="sidebar-group-panel mt-0.5">
+                {/* The open section reads as a tree: a dotted guide under the section icon, a stub to each tool */}
+                <div className="sidebar-tree flex flex-col gap-px">
                 {(topOnly ? group.ids.slice(0, topOnly) : group.ids).map((id) => (
                   <SideLink key={id} href={pageById(id).path} active={id === current} Icon={TOOL_ICONS[id]} iconClass={GROUP_COLORS[group.label]?.text}>
                     {pageById(id).name}
                   </SideLink>
                 ))}
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
         </div>
         <div className="mt-2 flex flex-col gap-0.5 border-t pt-2">
-          <SideLink href={pageById('tic-tac-toe').path} Icon={Gamepad2}>
-            Play tic tac toe
-          </SideLink>
-          <SideLink href={`${REPO_URL}/issues`} external Icon={Lightbulb}>
-            Suggest a tool
-          </SideLink>
+            <SideLink href={pageById('tic-tac-toe').path} Icon={Gamepad2}>
+              Play tic tac toe
+            </SideLink>
+            <SideLink href={`${REPO_URL}/issues`} external Icon={Lightbulb}>
+              Suggest a tool
+            </SideLink>
         </div>
       </nav>
     </aside>

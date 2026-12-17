@@ -24,7 +24,7 @@ function writeState(value: string) {
   }
 }
 
-/** Whether the prompt may show now: never after "No thanks", not while a "Later" is running. */
+/** Whether the prompt may show now: not after a coffee, not while a "Later" is running. An old "No thanks" ('never') is still honoured. */
 function allowed(): boolean {
   // Automated browsers (tests, crawlers) never get it
   if (typeof navigator !== 'undefined' && navigator.webdriver) return false;
@@ -94,9 +94,6 @@ export function CoffeePrompt() {
         </a>
         <button type="button" onClick={() => close(String(Date.now() + SNOOZE_MS))} className="coffee-prompt-btn">
           Later
-        </button>
-        <button type="button" onClick={() => close('never')} className="coffee-prompt-btn">
-          No thanks
         </button>
       </div>
     </div>

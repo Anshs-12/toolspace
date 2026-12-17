@@ -54,11 +54,12 @@ test.describe('search and sharing', () => {
     await expect(page.getByRole('heading', { name: 'Popular tools' })).toBeVisible();
     await expect(page.getByRole('complementary', { name: 'Tools' }).getByRole('link', { name: 'All tools' })).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('heading', { level: 1 }).getByRole('link', { name: 'Open source.' })).toHaveAttribute('href', /github\.com\/Anshs-12\/toolspace$/);
-    // The sidebar holds every tool, every section open
+    // The sidebar holds every tool, a section at a time
     const tools = page.getByRole('complementary', { name: 'Tools' });
     for (const path of ['/diff-checker/', '/json-diff/', '/json-formatter/', '/json-validator/', '/json-to-csv/', '/json-to-yaml/', '/json-viewer/']) {
       await expect(tools.locator(`a[href="${path}"]`)).toHaveCount(1);
     }
+    await tools.getByRole('button', { name: 'JSON', exact: true }).click();
     await tools.getByRole('link', { name: /JSON viewer/ }).click();
     await expect(page).toHaveURL(/\/json-viewer\/$/);
     // The logo leads back home

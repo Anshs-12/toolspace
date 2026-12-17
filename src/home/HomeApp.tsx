@@ -144,7 +144,7 @@ export default function HomeApp() {
                     href={REPO_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-block rounded-[0.18em] bg-background px-[0.24em] pb-[0.06em] shadow-[inset_0_0_0_1px_var(--line-strong)] transition-colors hover:bg-[var(--sky-soft)] hover:text-[var(--sky-ink)]"
+                    className="inline-block rounded-[0.18em] bg-background px-[0.24em] pb-[0.06em] shadow-[inset_0_0_0_1px_var(--line-strong)] transition-colors hover:bg-[#ffdd00] hover:text-[#1c1c1a] hover:shadow-[inset_0_0_0_1px_#e6c700]"
                   >
                     Open source.
                   </a>

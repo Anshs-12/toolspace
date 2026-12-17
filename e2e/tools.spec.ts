@@ -153,7 +153,8 @@ test('sidebar links to every tool on desktop, the menu on mobile', async ({ page
   await page.goto('/json-to-yaml/');
   const sidebar = page.getByRole('complementary', { name: 'Tools' });
   await expect(sidebar.getByRole('link', { name: 'JSON to YAML' })).toHaveAttribute('aria-current', 'page');
-  // Every section is open: its tools are links straight away
+  // Every section starts closed; open one to reach its tools
+  await sidebar.getByRole('button', { name: 'JSON', exact: true }).click();
   await sidebar.getByRole('link', { name: 'JSON viewer' }).click();
   await expect(page).toHaveURL(/\/json-viewer\/$/);
   await expect(page.getByRole('button', { name: 'Menu' })).toBeHidden();
@@ -161,8 +162,10 @@ test('sidebar links to every tool on desktop, the menu on mobile', async ({ page
   await expect(sidebar).toBeHidden();
   await page.getByRole('button', { name: 'Menu' }).click();
   // One row per section (it opens in place), then all tools, about, contact, MCP, changelog, tic tac toe and GitHub.
-  // The sidebar's sections are always open, so nothing carries over: the menu's start closed
+  // The JSON section opened in the sidebar is still open here (the choice is kept for the session).
   const json = page.getByRole('menuitem', { name: 'JSON', exact: true });
+  await expect(json).toHaveAttribute('aria-expanded', 'true');
+  await json.click();
   await expect(json).toHaveAttribute('aria-expanded', 'false');
   const sections = await page.locator('[role="menuitem"][aria-expanded]').count();
   expect(sections).toBeGreaterThan(10);

@@ -86,13 +86,14 @@ test('the sidebar keeps its scroll position from page to page', async ({ page })
   await page.setViewportSize({ width: 1440, height: 600 });
   await page.goto('/json-formatter/');
   await page.locator('header[data-ready]').waitFor();
-  // The section list is what scrolls; every section is open, so it is long
+  // The section list is what scrolls; every section starts closed, so open a long one
   const sidebar = page.getByRole('complementary', { name: 'Tools' });
+  await sidebar.getByRole('button', { name: 'PDF', exact: true }).click();
   const list = sidebar.locator('.sidebar-list');
   await expect.poll(() => list.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(100);
   // The last tool of the section, scrolled to the bottom of the list
   const target = sidebar.getByRole('link', { name: 'Rotate pages' });
-  // Scroll again until the page's own reveal of the current tool has settled
+  // Opening a section scrolls it into view smoothly; scroll again until that has settled
   await expect(async () => {
     await target.evaluate((el) => el.scrollIntoView({ block: 'end', behavior: 'instant' }));
     await expect(target).toBeInViewport({ timeout: 500 });
@@ -102,7 +103,8 @@ test('the sidebar keeps its scroll position from page to page', async ({ page })
   await target.click();
   await expect(page).toHaveURL(/\/rotate-pages\/$/);
   await page.locator('header[data-ready]').waitFor();
-  // The list goes back to where it was
+  // The saved section opens first, then the list goes back to where it was
+  await expect(page.getByRole('complementary', { name: 'Tools' }).getByRole('button', { name: 'PDF', exact: true })).toHaveAttribute('aria-expanded', 'true');
   const after = page.getByRole('complementary', { name: 'Tools' }).locator('.sidebar-list');
   await expect.poll(async () => Math.abs((await after.evaluate((el) => el.scrollTop)) - before)).toBeLessThan(40);
   await expect(page.getByRole('complementary', { name: 'Tools' }).getByRole('link', { name: 'Rotate pages' })).toBeInViewport();
