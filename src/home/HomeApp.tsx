@@ -9,6 +9,7 @@ import { Footer } from '@/components/Landing';
 import { McpCell } from '@/components/McpCell';
 import { Sidebar, TOOL_ONLY_GROUPS, type ToolPageId } from '@/components/ToolShell';
 import { BentoTool, SectionCard } from '@/components/ToolCards';
+import { sectionPathFor } from '@/sections/landings';
 import { VISUALS } from '@/components/visuals';
 import { openToolSearch, useModKey } from '@/lib/toolSearch';
 import PixelField from './PixelField';
@@ -175,9 +176,18 @@ function bentoCells(cells: BentoCell[], style: NonNullable<HomePreview['bento']>
 function Directory() {
   return (
     <div className="mt-5 columns-2 gap-x-8 md:columns-3 xl:columns-4">
-      {TOOL_ONLY_GROUPS.map((g) => (
+      {TOOL_ONLY_GROUPS.map((g) => {
+        const href = sectionPathFor(g.label);
+        return (
         <div key={g.label} className="mb-4 break-inside-avoid">
-          <p className="font-mono text-[10.5px] tracking-[0.1em] text-muted-foreground uppercase">{g.label}</p>
+          {/* The section's own page stays linked, so the directory keeps every link the cards had */}
+          {href ? (
+            <a href={href} className="font-mono text-[10.5px] tracking-[0.1em] text-muted-foreground uppercase transition-colors hover:text-foreground">
+              {g.label}
+            </a>
+          ) : (
+            <p className="font-mono text-[10.5px] tracking-[0.1em] text-muted-foreground uppercase">{g.label}</p>
+          )}
           <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5">
             {g.ids.map((id) => (
               <li key={id}>
@@ -188,7 +198,8 @@ function Directory() {
             ))}
           </ul>
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
