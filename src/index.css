@@ -2002,3 +2002,41 @@ main :is(textarea, input:not([type='checkbox']))::placeholder {
 @media (prefers-reduced-motion: reduce) {
   .run-counter-dot { animation: none; }
 }
+
+/* The LaTeX editor is the page, not a box on it: the panes take the screen's height
+   under the header and the heading, and the text is set at reading size rather than
+   the compact size the small converters use. Unlayered on purpose: it has to win over
+   Tailwind's utilities (the panel title's own text size) and over CodeMirror's own
+   theme, which is injected after this file. */
+@media (min-width: 901px) {
+  .latex-tool .tool-panes {
+    /* The source is the thing being written, so it gets the larger half; the PDF fits
+       whatever width it is given. Narrow screens keep the stacked layout. */
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.latex-tool .tool-editor {
+  height: clamp(560px, calc(100svh - 215px), 1400px);
+  min-height: 560px;
+}
+
+.latex-tool .tool-editor .cm-editor .cm-scroller {
+  font-size: 16px;
+  line-height: 26px;
+}
+
+.latex-tool .tool-panes > div > div:first-child > span {
+  font-size: 13.5px;
+}
+
+.latex-tool .latex-status {
+  font-size: 14px;
+}
+
+@media (max-width: 900px) {
+  .latex-tool .tool-editor {
+    height: 62svh;
+    min-height: 420px;
+  }
+}

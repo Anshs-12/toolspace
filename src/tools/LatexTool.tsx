@@ -202,7 +202,7 @@ export default function LatexTool() {
   const busy = state === 'working';
 
   return (
-    <>
+    <div className="latex-tool">
       <ToolBar
         onExample={() => {
           setSource(EXAMPLE);
@@ -239,7 +239,7 @@ export default function LatexTool() {
           <Preview pdf={pdf} busy={busy} />
         </Panel>
       </div>
-      <div className={cn('border-t px-3 py-2', state === 'failed' && problems.length > 0 && 'bg-destructive/5')}>
+      <div className={cn('latex-status border-t px-3 py-2', state === 'failed' && problems.length > 0 && 'bg-destructive/5')}>
         <StatusLine tone={busy ? 'muted' : state === 'failed' ? 'error' : state === 'ok' ? 'ok' : 'muted'}>
           {busy
             ? status || 'Compiling'
@@ -260,6 +260,6 @@ export default function LatexTool() {
           </ul>
         )}
       </div>
-    </>
+    </div>
   );
 }
