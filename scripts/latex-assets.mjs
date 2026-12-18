@@ -130,7 +130,7 @@ export async function latexAssets(dist = 'dist', archive = 'latex/texlive.tar.gz
     }
   }
   for (const [id, names] of index) {
-    fs.writeFileSync(path.join(out, String(id), '_index.json'), JSON.stringify(names.sort()));
+    fs.writeFileSync(path.join(out, String(id), 'index.json'), JSON.stringify(names.sort()));
   }
   return written;
 }

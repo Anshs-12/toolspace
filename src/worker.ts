@@ -90,13 +90,13 @@ const KPSE_EXTENSIONS: Record<number, string[]> = {
 /** On every HTML page: where the agent files are. */
 const DESCRIBED_BY = ['/llms.txt', '/llms-full.txt', '/ai.txt', '/mcp.txt'].map((f) => `<${SITE_URL}${f}>; rel="describedby"`).join(', ');
 
-/** File names per format id, read once per isolate from the build's _index.json files. */
+/** File names per format id, read once per isolate from the build's index.json files. */
 const latexIndexes = new Map<number, Promise<Set<string> | null>>();
 
 function latexIndex(env: Env, request: Request, id: number): Promise<Set<string> | null> {
   let pending = latexIndexes.get(id);
   if (!pending) {
-    pending = env.ASSETS.fetch(new Request(new URL(`${LATEX_ASSETS}${id}/_index.json`, request.url)))
+    pending = env.ASSETS.fetch(new Request(new URL(`${LATEX_ASSETS}${id}/index.json`, request.url)))
       .then(async (res) => (res.ok ? new Set((await res.json()) as string[]) : null))
       .catch(() => null);
     latexIndexes.set(id, pending);
