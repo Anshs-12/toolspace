@@ -80,6 +80,10 @@ const FORMATS = {
   '.bltxml': 58,
 };
 
+/** Extensions per format id, for names that arrive without one. */
+const EXTENSIONS = {};
+for (const [ext, id] of Object.entries(FORMATS)) (EXTENSIONS[id] ??= []).push(ext);
+
 /** Streams the archive and writes dist/latex/tl; returns how many files it wrote. */
 export async function latexAssets(dist = 'dist', archive = 'latex/texlive.tar.gz') {
   if (!fs.existsSync(archive)) throw new Error(`missing ${archive}`);
@@ -89,6 +93,8 @@ export async function latexAssets(dist = 'dist', archive = 'latex/texlive.tar.gz
   const seen = new Set();
   /** file names per format id, so the worker can resolve a request without probing */
   const index = new Map();
+  /** "id/name" to the file's path inside the TeX tree, for the core bundle */
+  const paths = new Map();
   let written = 0;
   let rest = Buffer.alloc(0);
 
@@ -106,6 +112,7 @@ export async function latexAssets(dist = 'dist', archive = 'latex/texlive.tar.gz
     fs.writeFileSync(path.join(out, String(id), base), body.data);
     if (!index.has(id)) index.set(id, []);
     index.get(id).push(base);
+    paths.set(key, body.name);
     written++;
   };
 
@@ -132,7 +139,64 @@ export async function latexAssets(dist = 'dist', archive = 'latex/texlive.tar.gz
   for (const [id, names] of index) {
     fs.writeFileSync(path.join(out, String(id), 'index.json'), JSON.stringify(names.sort()));
   }
+  await coreBundle(dist, paths);
   return written;
+}
+
+/** A tar header for one file (ustar, no long names: every TeX path here is short). */
+function header(name, size) {
+  const block = Buffer.alloc(512);
+  block.write(name, 0, 100, 'utf8');
+  block.write('0000644\0', 100, 8, 'ascii');
+  block.write('0000000\0', 108, 8, 'ascii');
+  block.write('0000000\0', 116, 8, 'ascii');
+  block.write(size.toString(8).padStart(11, '0') + '\0', 124, 12, 'ascii');
+  block.write(Math.floor(Date.now() / 1000).toString(8).padStart(11, '0') + '\0', 136, 12, 'ascii');
+  block.write('        ', 148, 8, 'ascii');
+  block.write('0', 156, 1, 'ascii');
+  block.write('ustar\0', 257, 6, 'ascii');
+  block.write('00', 263, 2, 'ascii');
+  let sum = 0;
+  for (const byte of block) sum += byte;
+  block.write(sum.toString(8).padStart(6, '0') + '\0 ', 148, 8, 'ascii');
+  return block;
+}
+
+/**
+ * One small archive with the files a typical document loads (latex/core-files.txt),
+ * so a first compile is one download instead of two hundred requests. The engine
+ * still asks for anything else through the remote endpoint.
+ */
+async function coreBundle(dist, paths) {
+  const list = 'latex/core-files.txt';
+  const target = path.join(dist, 'latex', 'core.tar.gz');
+  if (!fs.existsSync(list)) return;
+  const wanted = fs.readFileSync(list, 'utf8').split('\n').map((line) => line.trim()).filter(Boolean);
+  const parts = [];
+  let count = 0;
+  for (const key of wanted) {
+    // kpathsea asks for a font without its extension, so the list may too
+    const [id, name] = key.split('/');
+    const candidates = [key, ...(FORMATS[path.extname(name).toLowerCase()] ? [] : (EXTENSIONS[Number(id)] ?? []).map((ext) => `${id}/${name}${ext}`))];
+    let source;
+    let real = key;
+    for (const candidate of candidates) {
+      const found = paths.get(candidate.toLowerCase());
+      if (found) {
+        source = found;
+        real = candidate;
+        break;
+      }
+    }
+    if (!source) continue;
+    const body = fs.readFileSync(path.join(dist, 'latex', 'tl', ...real.split('/')));
+    // source is texmf-dist/..., the path the engine will see
+    parts.push(header(source, body.length), body, Buffer.alloc((512 - (body.length % 512)) % 512));
+    count++;
+  }
+  parts.push(Buffer.alloc(1024));
+  fs.writeFileSync(target, zlib.gzipSync(Buffer.concat(parts), { level: 9 }));
+  console.log(`latex: core bundle ${count} files, ${(fs.statSync(target).size / 1048576).toFixed(2)} MB`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

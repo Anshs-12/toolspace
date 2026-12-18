@@ -20,7 +20,7 @@ const TL = '/latex/tl';
 const TEXMF = '/texlive/texmf-dist';
 const PROJECT = '/home/web_user/project_dir';
 
-/** [where it goes in the engine's filesystem, path under /latex/tl] */
+/** What the engine needs before it can ask for anything else, when the bundle is unavailable. */
 const CORE = [
   [`${TEXMF}/web2c/texmf.cnf`, '8/texmf.cnf'],
   [`${TEXMF}/texmf-var/web2c/pdftex/pdflatex.fmt`, '10/pdflatex.fmt'],
@@ -49,19 +49,74 @@ let starting = null;
 let stdout = '';
 let memHeader = null;
 
-/** The engine's wasm, gzipped to fit what a static asset may be. */
-async function wasmBytes() {
-  const res = await fetch('/latex/busytex.wasm.gz');
-  if (!res.ok) throw new Error(`engine download failed (${res.status})`);
+/** A gzipped file from this site, decompressed in memory. */
+async function gunzip(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url} failed (${res.status})`);
   if (!res.body) return new Uint8Array(await res.arrayBuffer());
   const plain = res.body.pipeThrough(new DecompressionStream('gzip'));
   return new Uint8Array(await new Response(plain).arrayBuffer());
 }
 
+/** The files in a tar archive: { name, data }. */
+function untar(tar) {
+  const out = [];
+  const decoder = new TextDecoder();
+  let offset = 0;
+  while (offset + 512 <= tar.length) {
+    const header = tar.subarray(offset, offset + 512);
+    const name = decoder.decode(header.subarray(0, 100)).replace(/\0.*$/, '');
+    if (!name) break;
+    const size = parseInt(decoder.decode(header.subarray(124, 136)).replace(/\0.*$/, '').trim() || '0', 8);
+    const type = String.fromCharCode(header[156] || 48);
+    if (type === '0' || type === '\0') out.push({ name, data: tar.subarray(offset + 512, offset + 512 + size) });
+    offset += 512 + Math.ceil(size / 512) * 512;
+  }
+  return out;
+}
+
+/** ls-R over the files that are in the engine's memory, so kpathsea finds them without a request. */
+function lsR(files) {
+  const dirs = new Map();
+  for (const path of files) {
+    const cut = path.lastIndexOf('/');
+    const dir = path.slice(0, cut);
+    if (!dirs.has(dir)) dirs.set(dir, []);
+    dirs.get(dir).push(path.slice(cut + 1));
+  }
+  const lines = ['% ls-R -- filename database for kpathsea; do not change this line.', ''];
+  for (const [dir, names] of dirs) {
+    lines.push(`./${dir}:`);
+    lines.push(...names.sort());
+    lines.push('');
+  }
+  return lines.join('\n');
+}
+
+/**
+ * The files a typical document loads, in one archive (latex/core-files.txt, built
+ * into dist/latex/core.tar.gz). Without it a first compile makes one request per
+ * file, in sequence, because the engine blocks on each miss.
+ */
+function untarInto(mod, tar) {
+  const written = [];
+  for (const { name, data } of untar(tar)) {
+    if (!name.startsWith('texmf-dist/')) continue;
+    const path = `/texlive/${name}`;
+    mod.FS.createPath('/', path.slice(0, path.lastIndexOf('/')));
+    mod.FS.writeFile(path, data);
+    written.push(name.slice('texmf-dist/'.length));
+  }
+  mod.FS.writeFile(`${TEXMF}/ls-R`, lsR(written));
+  return written.length;
+}
+
 async function start() {
   postMessage({ type: 'status', step: 'engine' });
   importScripts('/latex/busytex.js');
-  const compiled = await WebAssembly.compile(await wasmBytes());
+  // The engine and the core files travel together, in parallel
+  const [wasm, core] = await Promise.all([gunzip('/latex/busytex.wasm.gz'), gunzip('/latex/core.tar.gz').catch(() => null)]);
+  const compiled = await WebAssembly.compile(wasm);
   const Module = {
     thisProgram: '/bin/busytex',
     noInitialRun: true,
@@ -97,13 +152,17 @@ async function start() {
   mod.FS.createPath('/', '/tmp');
   mod.FS.createPath('/', PROJECT);
   for (const dir of [`${TEXMF}`, `${TEXMF}/texmf-var`, `${TEXMF}/web2c`]) mod.FS.createPath('/', dir);
-  mod.FS.writeFile(`${TEXMF}/ls-R`, LS_R);
   postMessage({ type: 'status', step: 'files' });
-  for (const [path, url] of CORE) {
-    const res = await fetch(`${TL}/${url}`);
-    if (!res.ok) throw new Error(`TeX file missing: ${url} (${res.status})`);
-    mod.FS.createPath('/', path.slice(0, path.lastIndexOf('/')));
-    mod.FS.writeFile(path, new Uint8Array(await res.arrayBuffer()));
+  const bundled = core ? untarInto(mod, core) : 0;
+  if (!bundled) {
+    // No bundle: the three files kpathsea needs before it can fetch anything else
+    mod.FS.writeFile(`${TEXMF}/ls-R`, LS_R);
+    for (const [path, url] of CORE) {
+      const res = await fetch(`${TL}/${url}`);
+      if (!res.ok) throw new Error(`TeX file missing: ${url} (${res.status})`);
+      mod.FS.createPath('/', path.slice(0, path.lastIndexOf('/')));
+      mod.FS.writeFile(path, new Uint8Array(await res.arrayBuffer()));
+    }
   }
   // The endpoint is read from the module's own env object, which is not the config object above
   mod.ENV.TEXLIVE_REMOTE_ENDPOINT = TL;
