@@ -70,6 +70,7 @@ const SMALL: ToolPageId[] = [
   'image-resizer',
   'video-to-gif',
   'markdown-preview',
+  'latex-editor',
 ];
 
 function shuffled<T>(list: readonly T[]): T[] {

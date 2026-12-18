@@ -1,5 +1,6 @@
 /** Page text for the newer tools, one file per tool (merged into TOOL_CONTENT in ../content.ts). */
 import type { ToolContent } from '../content';
+import latex_editor from './latex-editor';
 import uuid_generator from './uuid-generator';
 import hash_generator from './hash-generator';
 import cron_generator from './cron-generator';
@@ -182,4 +183,5 @@ export const NEW_TOOL_CONTENT = {
   'trim-video': trim_video,
   'compress-video': compress_video,
   'video-to-gif': video_to_gif,
+  'latex-editor': latex_editor,
 } satisfies Record<string, ToolContent>;

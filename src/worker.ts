@@ -52,6 +52,41 @@ const AGENT_FILES = new Set(['/llms.txt', '/llms-full.txt', '/ai.txt', '/mcp.txt
 export const MCP_REGISTRY_TOKEN = 'v=MCPv1; k=ed25519; p=MMqAPqnOXqk4s/OyAwkKq6l93RLC7lfxpc0Jsut/eLU=\n';
 const MCP_REGISTRY_PATH = '/.well-known/mcp-registry-auth';
 
+/** Where the LaTeX editor's TeX files live (scripts/latex-assets.mjs writes them there). */
+const LATEX_ASSETS = '/latex/tl/';
+
+/** A kpathsea format id's file extensions, for requests that arrive without one. */
+const KPSE_EXTENSIONS: Record<number, string[]> = {
+  0: ['.gf'],
+  1: ['.pk'],
+  3: ['.tfm'],
+  4: ['.afm'],
+  5: ['.base'],
+  6: ['.bib'],
+  7: ['.bst'],
+  8: ['.cnf'],
+  10: ['.fmt'],
+  11: ['.map'],
+  13: ['.mf'],
+  16: ['.mp'],
+  20: ['.ofm', '.tfm'],
+  23: ['.ovf', '.vf'],
+  26: ['.tex', '.sty', '.cls', '.fd', '.def', '.cfg', '.ltx', '.dtx', '.ldf', '.clo', '.bbx', '.cbx', '.lbx', '.dbx', '.rtx'],
+  32: ['.pfa', '.pfb'],
+  33: ['.vf'],
+  35: ['.ist'],
+  36: ['.ttf', '.ttc', '.dfont'],
+  44: ['.enc'],
+  46: ['.sfd'],
+  47: ['.otf'],
+  49: ['.lig'],
+  50: ['.lua', '.pl', '.rb', '.py'],
+  51: ['.lua', '.luc', '.luatex', '.texlua', '.tlu'],
+  52: ['.fea'],
+  53: ['.cid', '.cidmap'],
+  57: ['.ris'],
+};
+
 /** On every HTML page: where the agent files are. */
 const DESCRIBED_BY = ['/llms.txt', '/llms-full.txt', '/ai.txt', '/mcp.txt'].map((f) => `<${SITE_URL}${f}>; rel="describedby"`).join(', ');
 
@@ -124,6 +159,32 @@ export default {
     // The home page's live counter: Umami's tool-run total, the key kept on this side
     if (pathname === TOOL_RUNS_PATH) return handleToolRuns(request, env);
     const read = request.method === 'GET' || request.method === 'HEAD';
+
+    // The LaTeX editor's TeX files (dist/latex/tl, built by scripts/latex-assets.mjs). The
+    // engine asks for a file by name and kpathsea format id, often without an extension
+    // (`cmr10` for cmr10.tfm), so each format's own extensions are tried in turn. These
+    // files never change between deployments of the same engine, so they cache for a year.
+    if (pathname.startsWith(LATEX_ASSETS)) {
+      if (!read) return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
+      const [id, ...rest] = pathname.slice(LATEX_ASSETS.length).split('/');
+      const name = decodeURIComponent(rest.join('/'));
+      if (!/^\d+$/.test(id ?? '') || !name || name.includes('/')) return new Response('Not found', { status: 404 });
+      const candidates = [name, ...(KPSE_EXTENSIONS[Number(id)] ?? []).map((ext) => name + ext)];
+      for (const candidate of candidates) {
+        const res = await env.ASSETS.fetch(new Request(new URL(`${LATEX_ASSETS}${id}/${candidate}`, request.url)));
+        if (!res.ok) continue;
+        return new Response(request.method === 'HEAD' ? null : res.body, {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/octet-stream',
+            'Content-Length': res.headers.get('Content-Length') ?? '',
+            'Cache-Control': 'public, max-age=31536000, immutable',
+            'X-Content-Type-Options': 'nosniff',
+          },
+        });
+      }
+      return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'public, max-age=3600' } });
+    }
 
     // The MCP registry token: the file as built, as plain text, never as a download
     if (pathname === MCP_REGISTRY_PATH) {

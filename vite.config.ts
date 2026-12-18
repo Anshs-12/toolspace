@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -51,6 +52,22 @@ function pdfjsAssets(): Plugin {
         if (!fs.existsSync(from)) continue;
         fs.cpSync(from, path.join('dist', 'pdfjs', dir), { recursive: true });
       }
+    },
+  };
+}
+
+/**
+ * The LaTeX engine's TeX files: one archive in the repository, unpacked into
+ * dist/latex/tl/<kpathsea id>/<name> so the engine can fetch them one at a time
+ * from this site (scripts/latex-assets.mjs).
+ */
+function latexAssetsPlugin(): Plugin {
+  return {
+    name: 'latex-assets',
+    apply: 'build',
+    closeBundle() {
+      // A child process: unpacking the archive is I/O heavy and would sit on this build's heap
+      execFileSync(process.execPath, ['scripts/latex-assets.mjs', 'dist'], { stdio: 'inherit' });
     },
   };
 }
@@ -422,7 +439,7 @@ async function repoStarsAtBuild(): Promise<number | null> {
 
 export default defineConfig(async () => ({
   define: { __REPO_STARS__: JSON.stringify(await repoStarsAtBuild()) },
-  plugins: [wasmInline(), react(), tailwindcss(), contentSecurityPolicy(), pages(), prerender(), pdfjsAssets()],
+  plugins: [wasmInline(), react(), tailwindcss(), contentSecurityPolicy(), pages(), prerender(), pdfjsAssets(), latexAssetsPlugin()],
   // The dev server renders llms.txt and friends through SSR; bundle the CommonJS ones it imports
   ssr: { noExternal: ['lz-string'] },
   resolve: {

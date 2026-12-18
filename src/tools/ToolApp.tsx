@@ -69,6 +69,7 @@ const TOOL_LOADERS = {
   'css-gradient': () => import('./GradientTool'),
   'code-beautifier': () => import('./BeautifyTool'),
   'markdown-preview': () => import('./MarkdownTool'),
+  'latex-editor': () => import('./LatexTool'),
   'uuid-generator': () => import('./UuidTool'),
   'hash-generator': () => import('./HashTool'),
   'cron-generator': () => import('./CronTool'),

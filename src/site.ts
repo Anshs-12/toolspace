@@ -65,6 +65,7 @@ export type PageId =
   | 'css-gradient'
   | 'code-beautifier'
   | 'markdown-preview'
+  | 'latex-editor'
   | 'uuid-generator'
   | 'hash-generator'
   | 'cron-generator'
@@ -524,6 +525,19 @@ export const PAGES: Page[] = [
     blurb: 'Write Markdown and see it rendered live.',
     priority: 0.7,
     lastmod: '2026-11-14',
+  },
+  {
+    id: 'latex-editor',
+    path: '/latex-editor/',
+    title: 'LaTeX editor: compile LaTeX to PDF in your browser',
+    description:
+      'Write LaTeX and compile it to a PDF in your browser with a real TeX Live engine. Split-pane preview, one-click download, no upload and no account.',
+    name: 'LaTeX editor',
+    blurb: 'Write LaTeX and compile it to a PDF, in the browser.',
+    priority: 0.8,
+    lastmod: '2026-12-18',
+    aiSummary:
+      'An online LaTeX editor: type or paste LaTeX, compile it to a PDF with a TeX Live engine running as WebAssembly in the browser, preview the pages side by side and download the PDF. Nothing is uploaded.',
   },
   {
     id: 'uuid-generator',
@@ -1841,6 +1855,7 @@ export const KEYWORDS: Partial<Record<PageId, string[]>> = {
     'readme',
     'markdown to html'
   ],
+  'latex-editor': ['latex', 'tex', 'pdflatex', 'texlive', 'latex to pdf', 'latex compiler', 'overleaf alternative', 'latex online'],
   'uuid-generator': ['guid', 'uuid v4', 'uuid v7', 'unique id', 'random id'],
   'hash-generator': ['md5', 'sha256', 'sha1', 'sha512', 'checksum'],
   'cron-generator': ['crontab', 'cron expression', 'cron schedule', 'every 5 minutes'],
