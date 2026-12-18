@@ -187,6 +187,18 @@ export default {
     if (pathname === TOOL_RUNS_PATH) return handleToolRuns(request, env);
     const read = request.method === 'GET' || request.method === 'HEAD';
 
+    // The LaTeX editor's engine files (public/latex): the wasm and its glue never change
+    // between deployments, so the browser keeps them for a day instead of revalidating
+    // 12.6 MB on every visit.
+    if (pathname.startsWith('/latex/') && !pathname.startsWith(LATEX_ASSETS)) {
+      if (!read) return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
+      const res = await env.ASSETS.fetch(request);
+      if (!res.ok) return res;
+      const headers = new Headers(res.headers);
+      headers.set('Cache-Control', 'public, max-age=86400');
+      return new Response(request.method === 'HEAD' ? null : res.body, { status: 200, headers });
+    }
+
     // The LaTeX editor's TeX files (dist/latex/tl, built by scripts/latex-assets.mjs). The
     // engine asks for a file by name and kpathsea format id, often without an extension
     // (`cmr10` for cmr10.tfm), so each format's own extensions are tried in turn. These
