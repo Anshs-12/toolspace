@@ -90,6 +90,33 @@ const KPSE_EXTENSIONS: Record<number, string[]> = {
 /** On every HTML page: where the agent files are. */
 const DESCRIBED_BY = ['/llms.txt', '/llms-full.txt', '/ai.txt', '/mcp.txt'].map((f) => `<${SITE_URL}${f}>; rel="describedby"`).join(', ');
 
+/** File names per format id, read once per isolate from the build's _index.json files. */
+const latexIndexes = new Map<number, Promise<Set<string> | null>>();
+
+function latexIndex(env: Env, request: Request, id: number): Promise<Set<string> | null> {
+  let pending = latexIndexes.get(id);
+  if (!pending) {
+    pending = env.ASSETS.fetch(new Request(new URL(`${LATEX_ASSETS}${id}/_index.json`, request.url)))
+      .then(async (res) => (res.ok ? new Set((await res.json()) as string[]) : null))
+      .catch(() => null);
+    latexIndexes.set(id, pending);
+  }
+  return pending;
+}
+
+/** The TeX file the engine asked for: its exact name, or its name with one of the format's extensions. */
+async function latexFile(env: Env, request: Request, id: number, name: string): Promise<{ body: ReadableStream | null; size: string | null } | null> {
+  const names = await latexIndex(env, request, id);
+  const tries = names
+    ? [name, ...(KPSE_EXTENSIONS[id] ?? []).map((ext) => name + ext)].filter((candidate) => names.has(candidate))
+    : [name, ...(KPSE_EXTENSIONS[id] ?? []).map((ext) => name + ext)];
+  for (const candidate of tries) {
+    const res = await env.ASSETS.fetch(new Request(new URL(`${LATEX_ASSETS}${id}/${candidate}`, request.url)));
+    if (res.ok) return { body: res.body, size: res.headers.get('Content-Length') };
+  }
+  return null;
+}
+
 /** A page's markdown from the build output, or the markdown 404. */
 async function serveMarkdown(env: Env, request: Request, pagePath: string, negotiated: boolean): Promise<Response> {
   if (!PAGE_PATHS.has(pagePath)) return markdownNotFound(pagePath, SITE_URL, request.method);
@@ -169,21 +196,17 @@ export default {
       const [id, ...rest] = pathname.slice(LATEX_ASSETS.length).split('/');
       const name = decodeURIComponent(rest.join('/'));
       if (!/^\d+$/.test(id ?? '') || !name || name.includes('/')) return new Response('Not found', { status: 404 });
-      const candidates = [name, ...(KPSE_EXTENSIONS[Number(id)] ?? []).map((ext) => name + ext)];
-      for (const candidate of candidates) {
-        const res = await env.ASSETS.fetch(new Request(new URL(`${LATEX_ASSETS}${id}/${candidate}`, request.url)));
-        if (!res.ok) continue;
-        return new Response(request.method === 'HEAD' ? null : res.body, {
-          status: 200,
-          headers: {
-            'Content-Type': 'application/octet-stream',
-            'Content-Length': res.headers.get('Content-Length') ?? '',
-            'Cache-Control': 'public, max-age=31536000, immutable',
-            'X-Content-Type-Options': 'nosniff',
-          },
-        });
-      }
-      return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'public, max-age=3600' } });
+      const file = await latexFile(env, request, Number(id), name);
+      if (!file) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'public, max-age=3600' } });
+      return new Response(request.method === 'HEAD' ? null : file.body, {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'Content-Length': file.size ?? '',
+          'Cache-Control': 'public, max-age=31536000, immutable',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      });
     }
 
     // The MCP registry token: the file as built, as plain text, never as a download

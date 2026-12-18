@@ -87,6 +87,8 @@ export async function latexAssets(dist = 'dist', archive = 'latex/texlive.tar.gz
   fs.mkdirSync(out, { recursive: true });
   const made = new Set();
   const seen = new Set();
+  /** file names per format id, so the worker can resolve a request without probing */
+  const index = new Map();
   let written = 0;
   let rest = Buffer.alloc(0);
 
@@ -102,6 +104,8 @@ export async function latexAssets(dist = 'dist', archive = 'latex/texlive.tar.gz
       made.add(id);
     }
     fs.writeFileSync(path.join(out, String(id), base), body.data);
+    if (!index.has(id)) index.set(id, []);
+    index.get(id).push(base);
     written++;
   };
 
@@ -124,6 +128,9 @@ export async function latexAssets(dist = 'dist', archive = 'latex/texlive.tar.gz
       }
       rest = rest.subarray(end);
     }
+  }
+  for (const [id, names] of index) {
+    fs.writeFileSync(path.join(out, String(id), '_index.json'), JSON.stringify(names.sort()));
   }
   return written;
 }
