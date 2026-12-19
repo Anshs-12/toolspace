@@ -15,6 +15,7 @@ import { TOOL_ONLY_GROUPS } from '@/components/ToolShell';
 import { LIMITS } from '@/mcp/limits';
 import { MCP_PATH } from '@/mcp/server';
 import { TOOLS } from '@/mcp/tools';
+import { changelogFeed } from '@/lib/changelog';
 import { link } from './format';
 import { listMarkdownRoutes, renderMarkdown } from './registry';
 import { CATALOG_PATH, markdownFile, markdownPath } from './negotiate';
@@ -269,6 +270,7 @@ export function siteFiles(today: string): Record<string, string> {
     'ai.txt': aiTxt(today),
     'mcp.txt': mcpTxt(today),
     '_md/_catalog.json': catalogJson(),
+    'changelog/feed.xml': changelogFeed(),
   };
   for (const p of PAGES) files[markdownFile(p.path).slice(1)] = renderMarkdown(p.id, today);
   return files;

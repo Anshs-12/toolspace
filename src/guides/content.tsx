@@ -2,6 +2,7 @@ import React from 'react';
 import { REPO_URL, pageById, type PageId } from '@/site';
 import ToolLink from './ToolLink';
 import ContactCard from './ContactCard';
+import { CHANGES } from '@/lib/changelog';
 import { GUIDE_META, type GuideId } from './meta';
 
 export type { GuideId } from './meta';
@@ -65,65 +66,6 @@ const PDF_HUB: { h: string; note: string; ids: PageId[] }[] = [
  * only work a visitor would notice. Read from the repository's own history, so the
  * dates are the days those changes shipped.
  */
-const CHANGES: { date: string; label: string; items: string[] }[] = [
-  {
-    date: '2026-12-16',
-    label: '16 December 2026',
-    items: [
-      'The white cover is described as what it is: paint over the page, not redaction. It hides the page on screen and on paper, and the text underneath stays in the file and can still be extracted. Every page that offers the cover says so, and so does the row you see while a cover is selected.',
-    ],
-  },
-  {
-    date: '2026-12-15',
-    label: '15 December 2026',
-    items: [
-      'The PDF pages open one workspace: type on the page, draw freehand, highlight a band, cover an area with white, or drag a line of text that is already there to a new place. A moved line is moved inside the page, so it stays text and still searches, and Put it back returns it.',
-      'Every PDF page now says the file can be edited there, and the pages that redraw the file say plainly that the text stops being selectable.',
-      'A link can be pasted instead of a file, in the PDF, image, audio, video and text tools.',
-      'The sidebar shows one section at a time, drawn as a tree, with a collapse control that stays in reach.',
-      'Tool pages keep their questions behind dropdowns, and the page opens with its own tool loading alongside it rather than after it.',
-    ],
-  },
-  {
-    date: '2026-12-14',
-    label: '14 December 2026',
-    items: [
-      'Every page has its own link-preview card, so a shared link shows that page rather than one picture for the whole site.',
-      'Tic tac toe has a practice partner for when nobody else is around, a 30 second clock on each move, and a count of who is in the room.',
-      'On a phone the tool list moves into the header menu, where the header already carries the tools.',
-    ],
-  },
-  {
-    date: '2026-12-13',
-    label: '13 December 2026',
-    items: [
-      'The rest of the PDF tools: compress, greyscale, sign, header and footer, flatten, pages per sheet, extract pictures, fill a form, extract pages, watermark a picture, text on a page, OCR, compare, drop blank pages, trim margins, to Markdown, add a field, split by bookmarks, fit a size limit, and turn a single page.',
-      'A PDF hub at /pdf-tools/ that lists them by the job you have.',
-      'Audio: fade, normalise, speed, and a WAV converter.',
-      'Video: GIF, frames, trim, compress, and a frame saved as a sticker.',
-      'Tic tac toe, played live against whoever else is on the site.',
-    ],
-  },
-  {
-    date: '2026-12-11',
-    label: '11 December 2026',
-    items: [
-      'PDF to image, page numbers, watermark, crop, resize, and reading or clearing what a PDF says about itself.',
-      'Image to PDF: several pictures to a page, with columns, rows, and fit or fill.',
-      'Trim audio, and an audio file drawn as a picture.',
-    ],
-  },
-  {
-    date: '2026-12-10',
-    label: '10 December 2026',
-    items: [
-      'The first PDF tools: page counter, merge, split, organise, rotate, and delete pages.',
-      'Image to PDF: pictures into one file.',
-      'An MCP endpoint at /mcp, so an assistant can call the JSON, Base64, URL, text and timestamp tools directly, and /stats for the calls it made.',
-    ],
-  },
-];
-
 export const GUIDES: Record<GuideId, Guide> = {
   'guide-pdf-tools': {
     ...GUIDE_META['guide-pdf-tools'],
@@ -707,6 +649,9 @@ df.to_csv("data.csv", index=False, encoding="utf-8-sig")`}</Code>
     ...GUIDE_META['changelog'],
     body: (
       <>
+        <p>
+          Follow the same list as a feed: <a href="/changelog/feed.xml">RSS</a>. It carries one item per day, newest first.
+        </p>
         {CHANGES.map((day) => (
           <React.Fragment key={day.date}>
             <h2>{day.label}</h2>

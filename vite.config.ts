@@ -244,6 +244,15 @@ function headTags(page: Page): HtmlTagDescriptor[] {
     { tag: 'link', attrs: { rel: 'icon', href: '/icon.svg', type: 'image/svg+xml' }, injectTo: 'head' },
     { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }, injectTo: 'head' },
     { tag: 'link', attrs: { rel: 'manifest', href: '/site.webmanifest' }, injectTo: 'head' },
+    ...(page.id === 'changelog'
+      ? [
+          {
+            tag: 'link',
+            attrs: { rel: 'alternate', type: 'application/rss+xml', title: 'toolspace changelog', href: '/changelog/feed.xml' },
+            injectTo: 'head',
+          } as HtmlTagDescriptor,
+        ]
+      : []),
     ...(page.id === 'tic-tac-toe'
       ? [
           // The game is its own page: no sidebar to restore and no service worker to register, but it is a page
