@@ -6,13 +6,14 @@ const content: ToolContent = {
   steps: [
     { title: 'Search or filter', body: 'Type a number (404, or 40 for all 40x codes) or words like “redirect” or “rate limit”. Or pick a class: 1xx to 5xx.' },
     { title: 'Read the entry', body: 'Each code has a plain explanation, when to use it, the document that defines it, and whether responses are cacheable by default.' },
-    { title: 'Copy or link', body: 'Copy the code line, or link to it with the code as the anchor, like /http-status-codes/#404.' },
+    { title: 'Copy, link or download', body: 'Copy the code line, or link to it with the code as the anchor, like /http-status-codes/#404. The CSV and JSON buttons download the whole list.' },
   ],
   faq: [
     { q: 'What’s the difference between 401 and 403?', a: '401 Unauthorized means the request has no valid credentials: log in and try again. 403 Forbidden means the server knows who you are (or doesn’t care) and still refuses; logging in again won’t help.' },
     { q: 'Should I use 301 or 308, 302 or 307?', a: '301 and 302 let clients change a POST into a GET when following the redirect; 308 and 307 require the same method and body. For ordinary page redirects 301 and 302 work fine; for APIs that redirect POST or PUT, use 308 or 307.' },
     { q: 'What does “cacheable by default” mean?', a: 'RFC 9110 lets caches store responses with these codes and reuse them for a while even without explicit Cache-Control or Expires headers. Other codes are only cached when headers say so.' },
     { q: 'When should an API return 400 versus 422?', a: '400 is for requests that can’t be read at all, like broken JSON. 422 is for a well-formed request whose content fails validation, like a missing required field. Many APIs use 400 for both, which is also fine.' },
+    { q: 'Can I download the whole list?', a: 'Yes. CSV downloads every code with its meaning, when to use it and the document that defines it, ready for a spreadsheet. JSON downloads the same fields as JSON. Both files are built in your browser, so nothing is uploaded.' },
     { q: 'Is 418 a real status code?', a: '418 I’m a teapot came from an April Fools’ joke RFC in 1998. It was never a real HTTP code, but RFC 9110 reserves the number so it isn’t reused.' },
   ],
   mistakes: [

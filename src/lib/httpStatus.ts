@@ -141,3 +141,34 @@ export function filterCodes(codes: StatusCode[], cls: string, query: string): St
 
 /** "404 Not Found" */
 export const codeLine = (c: StatusCode) => `${c.code} ${c.name}`;
+
+/** The CSV cell rule from RFC 4180: quote when the value holds a comma, quote or newline. */
+const csvCell = (v: string | number | undefined): string => {
+  const s = v === undefined ? '' : String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+/** The whole list as CSV, one row per code: what the page shows, in the order it shows it. */
+export function codesToCsv(codes: StatusCode[]): string {
+  const head = ['code', 'name', 'class', 'meaning', 'use', 'spec', 'cacheable', 'unofficial'];
+  const rows = codes.map((c) => [c.code, c.name, `${String(c.code)[0]}xx`, c.meaning, c.use, c.spec, c.cacheable ? 'yes' : '', c.unofficial]);
+  return [head, ...rows].map((r) => r.map(csvCell).join(',')).join('\n') + '\n';
+}
+
+/** The whole list as JSON: the same fields the CSV carries, as numbers and booleans. */
+export function codesToJson(codes: StatusCode[]): string {
+  return JSON.stringify(
+    codes.map((c) => ({
+      code: c.code,
+      name: c.name,
+      class: `${String(c.code)[0]}xx`,
+      meaning: c.meaning,
+      use: c.use,
+      spec: c.spec,
+      ...(c.cacheable ? { cacheable: true } : {}),
+      ...(c.unofficial ? { unofficial: c.unofficial } : {}),
+    })),
+    null,
+    2,
+  ) + '\n';
+}

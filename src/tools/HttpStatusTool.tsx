@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Copy, Link } from 'lucide-react';
-import { CLASSES, STATUS_CODES, UNOFFICIAL_CODES, codeLine, filterCodes, type StatusCode } from '@/lib/httpStatus';
+import { Copy, Download, Link } from 'lucide-react';
+import { CLASSES, STATUS_CODES, UNOFFICIAL_CODES, codeLine, codesToCsv, codesToJson, filterCodes, type StatusCode } from '@/lib/httpStatus';
 import { cn } from '@/lib/utils';
-import { IconButton, StatusLine, copyText } from './shared';
+import { Button } from '@/components/ui/button';
+import { IconButton, StatusLine, copyText, downloadFile } from './shared';
 import ToolBar from './ToolBar';
 import { useSaved } from './saved';
 import { useToolRun } from '@/lib/analytics';
@@ -81,6 +82,7 @@ export default function HttpStatusTool() {
 
   const standard = useMemo(() => filterCodes(STATUS_CODES, cls, query), [cls, query]);
   const unofficial = useMemo(() => filterCodes(UNOFFICIAL_CODES, cls, query), [cls, query]);
+  const all = useMemo(() => [...STATUS_CODES, ...UNOFFICIAL_CODES], []);
   const groups = CLASSES.map((c) => ({ ...c, codes: standard.filter((s) => String(s.code)[0] === c.id) })).filter((g) => g.codes.length);
   const total = standard.length + unofficial.length;
   useToolRun(query.trim() && total ? `${cls}\u0000${query.trim()}\u0000${[...standard, ...unofficial].map((c) => c.code).join(',')}` : null);
@@ -88,6 +90,26 @@ export default function HttpStatusTool() {
   return (
     <>
       <ToolBar
+        extra={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              title="Download every code as a spreadsheet"
+              onClick={() => downloadFile(codesToCsv(all), 'http-status-codes.csv', 'text/csv;charset=utf-8')}
+            >
+              <Download /> CSV
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              title="Download every code as JSON"
+              onClick={() => downloadFile(codesToJson(all), 'http-status-codes.json', 'application/json')}
+            >
+              <Download /> JSON
+            </Button>
+          </>
+        }
         onExample={() => {
           setCls('all');
           setQuery('redirect');

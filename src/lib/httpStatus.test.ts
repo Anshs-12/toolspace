@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STATUS_CODES, UNOFFICIAL_CODES, codeLine, filterCodes } from './httpStatus';
+import { STATUS_CODES, UNOFFICIAL_CODES, codeLine, codesToCsv, codesToJson, filterCodes } from './httpStatus';
 
 describe('data', () => {
   it('has unique codes in order, each with text', () => {
@@ -55,5 +55,25 @@ describe('filterCodes', () => {
   });
   it('formats a code line', () => {
     expect(codeLine(STATUS_CODES.find((c) => c.code === 404)!)).toBe('404 Not Found');
+  });
+});
+
+describe('downloads', () => {
+  const all = [...STATUS_CODES, ...UNOFFICIAL_CODES];
+  it('writes CSV with a header and one row per code', () => {
+    const lines = codesToCsv(all).trimEnd().split('\n');
+    expect(lines[0]).toBe('code,name,class,meaning,use,spec,cacheable,unofficial');
+    expect(lines.length).toBe(all.length + 1);
+    for (const line of lines.slice(1)) expect(line).toMatch(/^\d{3},/);
+  });
+  it('quotes CSV cells that hold a comma, quote or newline', () => {
+    const csv = codesToCsv([{ code: 499, name: 'Odd, "quoted"', meaning: 'a\nb', use: 'x', spec: 'y' }]);
+    expect(csv).toContain('"Odd, ""quoted"""');
+    expect(csv).toContain('"a\nb"');
+  });
+  it('writes JSON that parses back to the same codes in the same order', () => {
+    const out = JSON.parse(codesToJson(all)) as { code: number; class: string }[];
+    expect(out.map((c) => c.code)).toEqual(all.map((c) => c.code));
+    expect(out[0]!.class).toBe(`${String(all[0]!.code)[0]}xx`);
   });
 });
