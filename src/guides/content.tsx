@@ -697,6 +697,30 @@ df.to_csv("data.csv", index=False, encoding="utf-8-sig")`}</Code>
           </p>
         </details>
 
+        <details>
+          <summary>Check the claim yourself</summary>
+          <p>
+            “Nothing is uploaded” is the kind of claim a page can make and not mean, so here are two ways to check it in a
+            minute, without trusting this text.
+          </p>
+          <ol>
+            <li>
+              Open your browser’s developer tools (F12), go to the Network tab, then use any tool on this site. No request
+              carries what you typed or the file you opened. What you will see is a page view count to Umami and, on
+              pages where it is loaded, Clarity’s recording, both described under Analytics above.
+            </li>
+            <li>
+              Turn off your connection, or set the browser offline in the same Network tab, and use the tool again. It
+              still works, because the work happens in the tab.
+            </li>
+          </ol>
+          <p>
+            The code is open source too: <a href="https://github.com/Anshs-12/toolspace" target="_blank" rel="noopener noreferrer">github.com/Anshs-12/toolspace</a>{' '}
+            is the same code this site is built from, including the analytics calls named above and the one server-side
+            path, <code>/mcp</code>.
+          </p>
+        </details>
+
         <details id="analytics">
           <summary>Analytics and cookies</summary>
           <p>
